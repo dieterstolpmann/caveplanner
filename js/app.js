@@ -513,7 +513,7 @@ async function monatAbschliessen(monat) {
   // auch gelöschte Einträge dieses Monats werden mit abgeschlossen, damit sie nicht später in den Monat zurückkehren
   await speicher.setzeEintraege(imMonat.map(e => ({ ...e, abschluss: id })));
   neuerAbschluss = id;
-  bereich = 'finanzen'; tab = 'archiv';
+  geheZu('finanzen', 'archiv');
   zeichne();
 }
 
@@ -523,7 +523,7 @@ async function abschlussWiederOeffnen(id) {
   const betroffen = S.eintraege.filter(e => e.abschluss === id).map(e => { const { abschluss, ...rest } = e; return rest; });
   await speicher.setzeEintraege(betroffen);
   await speicher.loescheAbschluss(id);
-  bereich = 'finanzen'; tab = 'abrechnung';
+  geheZu('finanzen', 'abrechnung');
   zeichne();
 }
 
@@ -545,7 +545,7 @@ async function csvEinlesen(datei) {
   const neu = [];
   for (const e of r.neu) neu.push({ ...e, id: neueId(), nr: await speicher.neueNr(), angelegtVon: e.zahler, angelegtAm: jetzt });
   await speicher.setzeEintraege(neu);
-  bereich = 'finanzen'; tab = 'uebersicht';
+  geheZu('finanzen', 'uebersicht');
   zeichne();
 }
 
@@ -568,16 +568,59 @@ async function sicherungEinlesen(datei) {
   if (ok) await speicher.ersetzeAlles(neu);
 }
 
-// ---------- Ereignisse ----------
+// ---------- Zurück-Taste ----------
+// Jede Seitenänderung (unten/oben) und jeder geöffnete Dialog bekommt einen Eintrag im Verlauf.
+// So geht „Zurück“ (Handy-Taste oder Wischgeste) eine Seite zurück bzw. schließt den Dialog, statt die App zu verlassen.
 
 const dlg = $('#dlg');
+let ausstehend = 0; // selbst ausgelöste history.back()-Schritte, auf die noch gewartet wird
+let nachBack = []; // Verlaufs-Einträge, die erst nach diesen Schritten angelegt werden dürfen
+let dlgZaehler = 0;
+const nachHistory = f => { if (ausstehend > 0) nachBack.push(f); else f(); };
+function zurueck() { ausstehend++; history.back(); }
+
+function geheZu(b, tb) {
+  const geaendert = b !== bereich || tb !== tab;
+  bereich = b; tab = tb;
+  if (geaendert) nachHistory(() => history.pushState({ b, t: tb }, ''));
+}
+
+const showModalOriginal = HTMLDialogElement.prototype.showModal;
+HTMLDialogElement.prototype.showModal = function () {
+  showModalOriginal.call(this);
+  const id = ++dlgZaehler;
+  let gepusht = false;
+  this._eintrag = id;
+  nachHistory(() => { if (this._eintrag === id) { history.pushState({ dlg: id }, ''); gepusht = true; } });
+  this.addEventListener('close', () => {
+    if (this._eintrag !== id) return;
+    this._eintrag = 0;
+    if (gepusht) zurueck(); // Dialog per Knopf geschlossen: den Verlaufs-Eintrag wieder entfernen
+  }, { once: true });
+};
+
+window.addEventListener('popstate', ev => {
+  if (ausstehend > 0) {
+    ausstehend--;
+    if (!ausstehend) { const f = nachBack; nachBack = []; f.forEach(x => x()); }
+    return;
+  }
+  const offen = [$('#bestaetigung'), dlg].find(d => d.open);
+  if (offen) { offen._eintrag = 0; offen.close(); return; } // „Zurück“ schließt den obersten Dialog
+  const s = ev.state;
+  if (s?.dlg) { zurueck(); return; } // übrig gebliebener Dialog-Eintrag: überspringen
+  if (s?.b) { bereich = s.b; tab = s.t; neuerAbschluss = null; zeichne(); window.scrollTo(0, 0); }
+});
+history.replaceState({ b: bereich, t: tab }, '');
+
+// ---------- Ereignisse ----------
 
 document.addEventListener('click', async ev => {
   const knopf = ev.target.closest('[data-aktion]');
   const nav = ev.target.closest('#leiste [data-bereich]');
-  if (nav) { bereich = nav.dataset.bereich; neuerAbschluss = null; zeichne(); window.scrollTo(0, 0); return; }
+  if (nav) { geheZu(nav.dataset.bereich, tab); neuerAbschluss = null; zeichne(); window.scrollTo(0, 0); return; }
   const reiter = ev.target.closest('#tabs [data-tab]');
-  if (reiter) { tab = reiter.dataset.tab; neuerAbschluss = null; zeichne(); window.scrollTo(0, 0); return; }
+  if (reiter) { geheZu(bereich, reiter.dataset.tab); neuerAbschluss = null; zeichne(); window.scrollTo(0, 0); return; }
   if (ev.target.closest('#neuKnopf')) return oeffneFormular(null);
   if (!knopf) return;
   const d = knopf.dataset;
