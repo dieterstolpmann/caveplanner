@@ -1,0 +1,718 @@
+// Oberfläche der Haushalts-App. Alle Texte kommen über t() aus js/lang/app.js.
+import {
+  t, geld, geldMitVorzeichen, betragText, datumKurz, datumTag, monatUeberschrift, zeitraumName, namenListe,
+  uebersetzeSeite, SPRACHEN, sprache, setzeSprache,
+} from './i18n.js';
+import {
+  KONTO, parseBetrag, teile, salden, gruppeVon, gruppenStaende, gruppenAusgleich, offene, summen, zeitraum,
+  monatVon, offeneMonate, abschliessbar, ersterTagNach,
+} from './rechnen.js';
+import { standText, mailLink, abschlussText } from './bericht.js';
+import { parseCsv, flatasticZuEintraegen } from './import.js';
+import { speicher } from './speicher.js';
+import { ICONS, BEREICHE } from './icons.js';
+
+const ICH_KEY = 'haushalt.ich';
+const $ = (sel, wurzel = document) => wurzel.querySelector(sel);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let S = speicher.daten();
+const FINANZ_TABS = ['uebersicht', 'abrechnung', 'archiv'];
+let bereich = 'finanzen'; // Hauptpunkt der Leiste unten
+let tab = 'uebersicht'; // zweites Menü oben (nur in Finanzen)
+let ich = localStorage.getItem(ICH_KEY);
+let suchtext = '';
+let neuerAbschluss = null; // frisch gemachter Kassensturz: in „Abschlüsse“ aufgeklappt
+
+const heute = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const name = id => (id === KONTO ? t('app.konto') : S.personen.find(p => p.id === id)?.name ?? '?');
+const personenIds = () => S.personen.map(p => p.id);
+// Stand je gemeinsamem Konto (Gruppe), mit Namen wie „Anna und Ben“
+const gruppenListe = stand => gruppenStaende(stand, S.personen).map(g => ({ ...g, name: namenListe(g.mitglieder.map(name)) }));
+const meineGruppe = stand => gruppenListe(stand).find(g => g.mitglieder.includes(ich));
+// Ändern und Löschen: nur eigene Einträge, solange noch kein Kassensturz gemacht wurde
+const darfAendern = e => !e.abschluss && !!ich && e.angelegtVon === ich;
+
+// ---------- Dialoge ----------
+
+function bestaetige(titel, textHtml, okText, gefahr = false) {
+  return new Promise(fertig => {
+    const d = $('#bestaetigung');
+    d.innerHTML = `<form method="dialog"><h2>${esc(titel)}</h2><div class="dlgtext">${textHtml}</div>
+      <div class="knoepfe"><button class="sek" value="nein">${esc(t('app.abbrechen'))}</button>
+      <button class="${gefahr ? 'gefahr' : 'prim'}" value="ja">${esc(okText ?? t('app.ok'))}</button></div></form>`;
+    d.returnValue = '';
+    d.onclose = () => fertig(d.returnValue === 'ja');
+    d.showModal();
+  });
+}
+
+function meldung(titel, textHtml) {
+  const d = $('#bestaetigung');
+  d.innerHTML = `<form method="dialog"><h2>${esc(titel)}</h2><div class="dlgtext">${textHtml}</div>
+    <div class="knoepfe"><button class="prim" value="ok">${esc(t('app.ok'))}</button></div></form>`;
+  d.onclose = null;
+  d.showModal();
+}
+
+// ---------- Zeichnen ----------
+
+function zeichne() {
+  for (const b of document.querySelectorAll('#leiste [data-bereich]')) {
+    b.setAttribute('aria-current', String(b.dataset.bereich === bereich));
+  }
+  const finanzen = bereich === 'finanzen';
+  $('#titel').textContent = t('app.bereich.' + bereich);
+
+  // Oben rechts: Stand des eigenen gemeinsamen Kontos (nur im Bereich Finanzen sichtbar)
+  const kopfStand = $('#kopfStand');
+  const ids = personenIds();
+  if (ich && ids.includes(ich)) {
+    const stand = meineGruppe(salden(offene(S.eintraege), ids))?.betrag ?? 0;
+    kopfStand.textContent = geldMitVorzeichen(stand);
+    kopfStand.className = 'stand ' + (stand > 0 ? 'plus' : stand < 0 ? 'minus' : 'null');
+  }
+  kopfStand.hidden = !(finanzen && ich && ids.includes(ich));
+
+  // Zweites Menü oben (nur Finanzen)
+  const tabs = $('#tabs');
+  tabs.hidden = !finanzen;
+  if (finanzen) {
+    tabs.innerHTML = FINANZ_TABS.map(x =>
+      `<button type="button" role="tab" data-tab="${x}" aria-selected="${x === tab}">${esc(t('app.tab.' + x))}</button>`).join('');
+  }
+  $('#neuKnopf').hidden = !(finanzen && tab === 'uebersicht');
+
+  if (finanzen) {
+    $('#inhalt').innerHTML = { uebersicht: zeichneFinanzUebersicht, abrechnung: zeichneUebersicht, archiv: zeichneAbschluesse }[tab]();
+    if (tab === 'uebersicht') filtereListe();
+  } else if (bereich === 'menue') {
+    $('#inhalt').innerHTML = zeichneEinstellungen();
+  } else {
+    $('#inhalt').innerHTML = zeichnePlatzhalter(bereich);
+  }
+}
+
+// Seiten, die es noch nicht gibt (Einkaufen, Müllkalender, Pinnwand)
+function zeichnePlatzhalter(b) {
+  return `<section class="karte platzhalter"><div class="gross">${ICONS[b]}</div>
+    <h2>${esc(t('app.bereich.' + b))}</h2><p class="leise">${esc(t('app.platzhalter'))}</p></section>`;
+}
+
+// Finanzen → Übersicht: kurzer Stand und die offenen Einträge
+function zeichneFinanzUebersicht() {
+  const stand = salden(offene(S.eintraege), personenIds());
+  let html = `<section class="karte kurz"><ul class="zeilen">${gruppenListe(stand).map(g =>
+    `<li><span>${esc(g.name)}</span><strong class="${standKlasse(g.betrag)}">${esc(standText(g.betrag))}</strong></li>`).join('')}</ul></section>`;
+  return html + zeichneEintraege();
+}
+
+// Leiste ganz unten: ein Symbol mit kleinem Untertitel je Hauptpunkt
+function baueLeiste() {
+  $('#leiste').innerHTML = BEREICHE.map(b =>
+    `<button type="button" data-bereich="${b}">${ICONS[b]}<span>${esc(t('app.nav.' + b))}</span></button>`).join('');
+}
+
+const standKlasse = v => (v > 0 ? 'plus' : v < 0 ? 'minus' : 'null');
+
+function zeichneUebersicht() {
+  const off = offene(S.eintraege);
+  const ids = personenIds();
+  const stand = salden(off, ids);
+  const gruppen = gruppenListe(stand);
+  const vorschlag = gruppenAusgleich(stand, S.personen);
+  const sum = summen(off);
+  const zr = zeitraum(off);
+  const gruppenName = id => gruppen.find(g => g.id === id)?.name ?? '?';
+
+  let html = `<section class="karte"><h2>${esc(t('app.ue.stand'))}</h2>`;
+  if (!sum.anzahl) {
+    html += `<p class="leise">${esc(t('app.ue.leer'))}</p>`;
+  } else {
+    html += `<p class="leise">${esc(t('app.ue.zeitraum', { von: datumKurz(zr.von), bis: datumKurz(zr.bis) }))}<br>
+      ${esc(t('app.ue.summen', { anzahl: sum.anzahl, ausgaben: geld(sum.ausgaben), einnahmen: geld(sum.einnahmen) }))}</p>`;
+  }
+  html += '<ul class="zeilen">';
+  for (const g of gruppen) html += `<li><span>${esc(g.name)}</span><strong class="${standKlasse(g.betrag)}">${esc(standText(g.betrag))}</strong></li>`;
+  html += '</ul>';
+  if (gruppen.some(g => g.mitglieder.length > 1)) {
+    html += `<details class="einzel"><summary>${esc(t('app.ue.einzel'))}</summary><ul class="zeilen">${S.personen.map(p => {
+      const v = stand[p.id] ?? 0;
+      return `<li><span>${esc(p.name)}</span><strong class="${standKlasse(v)}">${esc(standText(v))}</strong></li>`;
+    }).join('')}</ul></details>`;
+  }
+  html += '</section>';
+
+  html += `<section class="karte"><h2>${esc(t('app.ue.ausgleich'))}</h2>`;
+  if (!vorschlag.length) html += `<p class="leise">${esc(t('app.ue.nichts'))}</p>`;
+  for (const v of vorschlag) {
+    html += `<div class="vorschlag"><span>${esc(t('app.ue.ueberweist', { von: gruppenName(v.von), an: gruppenName(v.an) }))}</span>
+      <strong>${esc(geld(v.betrag))}</strong></div>`;
+  }
+  html += '</section>';
+
+  // Monate abschließen: ein Knopf je Monat mit offenen Einträgen, erst nach Monatsende bedienbar
+  const monate = offeneMonate(S.eintraege);
+  html += `<section class="karte"><h2>${esc(t('app.ue.monate'))}</h2><p class="leise">${esc(t('app.ue.monateHinweis'))}</p>`;
+  if (!monate.length) html += `<p class="leise">${esc(t('app.ue.monateKeine'))}</p>`;
+  for (const m of monate) {
+    const frei = abschliessbar(m.monat, heute());
+    const zeile2 = [t('app.ue.anzahl', { anzahl: m.anzahl }), frei ? '' : t('app.ue.erstAb', { datum: datumKurz(ersterTagNach(m.monat)) })].filter(Boolean).join(' · ');
+    html += `<div class="vorschlag"><span><b>${esc(monatUeberschrift(m.monat + '-01'))}</b><br><span class="leise">${esc(zeile2)}</span></span>
+      <button class="prim klein" data-aktion="monat-abschliessen" data-monat="${esc(m.monat)}" ${frei ? '' : 'disabled'}>${esc(t('app.ue.abschliessen'))}</button></div>`;
+  }
+  html += '</section>';
+  return html;
+}
+
+// Eine Zeile in der Eintragsliste (auch im Abschluss-Archiv, dort ohne Antippen)
+function eintragZeile(e, antippbar) {
+  let titel;
+  let unten;
+  let betrag;
+  let klasse = '';
+  if (e.typ === 'ausgleich') {
+    titel = t('app.ei.ausgleichTitel', { von: name(e.von), an: name(e.an) });
+    unten = datumTag(e.datum);
+    betrag = geld(e.betrag);
+    klasse = 'ausgleich';
+  } else {
+    titel = e.titel;
+    const alle = personenIds().every(id => e.beteiligte.includes(id));
+    const wer = e.typ === 'einnahme' ? t('app.ei.erhalten', { wer: name(e.zahler) }) : t('app.ei.gezahlt', { wer: name(e.zahler) });
+    unten = [datumTag(e.datum), wer, e.zahler === KONTO ? '' : alle ? '' : t('app.ei.fuer', { namen: e.beteiligte.map(name).join(', ') }), e.kategorie]
+      .filter(Boolean).join(' · ');
+    betrag = (e.typ === 'einnahme' ? '+' : '') + geld(e.betrag);
+    if (e.typ === 'einnahme') klasse = 'einnahme';
+  }
+  // Eigener Anteil wie in Flatastic: was diese Eintragszeile für „mich“ bedeutet
+  let anteil = '';
+  if (ich && e.typ !== 'ausgleich' && e.zahler !== KONTO) {
+    const meins = meineGruppe(salden([e], personenIds()))?.betrag ?? 0;
+    if (meins !== 0) anteil = `<small class="${standKlasse(meins)}">${esc(geldMitVorzeichen(meins))}</small>`;
+  }
+  const attr = antippbar ? `data-aktion="eintrag" data-id="${esc(e.id)}" tabindex="0" role="button"` : '';
+  return `<li class="eintrag ${klasse}" ${attr}><div><b>${esc(titel)}</b><span class="leise">${esc(unten)}</span></div>
+    <div class="rechts"><b>${esc(betrag)}</b>${anteil}</div></li>`;
+}
+
+const sortiert = liste => [...liste].sort((a, b) => b.datum.localeCompare(a.datum) || (b.nr ?? 0) - (a.nr ?? 0));
+
+function zeichneEintraege() {
+  return `<input id="suche" type="search" class="suche" placeholder="${esc(t('app.ei.suche'))}" value="${esc(suchtext)}" autocomplete="off">
+    <div id="liste"></div>`;
+}
+
+function filtereListe() {
+  const q = suchtext.trim().toLowerCase();
+  const liste = sortiert(offene(S.eintraege).filter(e => !e.geloescht)).filter(e => {
+    if (!q) return true;
+    const text = [e.titel, e.kategorie, e.zahler && name(e.zahler), e.von && name(e.von), e.an && name(e.an)].join(' ').toLowerCase();
+    return text.includes(q);
+  });
+  let html = '';
+  let monat = '';
+  for (const e of liste) {
+    const m = monatUeberschrift(e.datum);
+    if (m !== monat) {
+      if (monat) html += '</ul>';
+      html += `<h3 class="monat">${esc(m)}</h3><ul class="eintraege">`;
+      monat = m;
+    }
+    html += eintragZeile(e, true);
+  }
+  if (monat) html += '</ul>';
+  const nochNichts = !offene(S.eintraege).some(e => !e.geloescht);
+  $('#liste').innerHTML = html || `<p class="leise mitte">${esc(nochNichts ? t('app.ue.leer') : t('app.ei.leer'))}</p>`;
+}
+
+function zeichneAbschluesse() {
+  const liste = [...S.abschluesse].sort((a, b) => (b.monat ?? b.datum).localeCompare(a.monat ?? a.datum));
+  if (!liste.length) return `<p class="leise mitte">${esc(t('app.ab.leer'))}</p>`;
+  const zeilen = arr => `<ul class="zeilen">${arr.join('')}</ul>`;
+  let html = '';
+  for (const a of liste) {
+    const eintr = sortiert(S.eintraege.filter(e => e.abschluss === a.id && !e.geloescht));
+    html += `<details class="karte" ${a.id === neuerAbschluss ? 'open' : ''}><summary><b>${esc(a.bezeichnung)}</b>
+      <span class="leise">${esc(t('app.ab.kopf', { datum: datumKurz(a.datum), anzahl: eintr.length }))}</span></summary>
+      <h3>${esc(t('app.ab.staende'))}</h3>${zeilen(a.gruppen.map(g =>
+        `<li><span>${esc(g.name)}</span><strong class="${standKlasse(g.betrag)}">${esc(standText(g.betrag))}</strong></li>`))}`;
+    if (a.gruppen.some(g => g.mitglieder > 1)) {
+      html += `<h3>${esc(t('app.ab.einzel'))}</h3>${zeilen(a.einzel.map(p =>
+        `<li><span>${esc(p.name)}</span><strong class="${standKlasse(p.betrag)}">${esc(standText(p.betrag))}</strong></li>`))}`;
+    }
+    html += `<h3>${esc(t('app.ab.ueberweisungen'))}</h3>`;
+    html += a.ueberweisungen.length
+      ? zeilen(a.ueberweisungen.map(v => `<li><span>${esc(t('app.ue.ueberweist', { von: v.vonName, an: v.anName }))}</span><strong>${esc(geld(v.betrag))}</strong></li>`))
+      : `<p class="leise">${esc(t('app.ue.nichts'))}</p>`;
+    html += `<div class="knoepfe links"><a class="knopf prim" href="${esc(mailLink(a, S.personen))}">${esc(t('app.ab.mail'))}</a>
+      ${navigator.share ? `<button class="sek" data-aktion="abschluss-teilen" data-id="${esc(a.id)}">${esc(t('app.ab.teilen'))}</button>` : ''}</div>`;
+    html += `<h3>${esc(t('app.ab.eintraege'))}</h3><ul class="eintraege">${eintr.map(e => eintragZeile(e, true)).join('')}</ul>`;
+    html += `<button class="sek breit" data-aktion="abschluss-oeffnen" data-id="${esc(a.id)}">${esc(t('app.ab.wiederOeffnen'))}</button></details>`;
+  }
+  return html;
+}
+
+function zeichneEinstellungen() {
+  const papierkorb = S.eintraege.filter(e => e.geloescht && !e.abschluss && e.angelegtVon === ich);
+  let html = `<section class="karte menuekopf"><img src="icon-192.png" alt="" width="64" height="64"><div><b>${esc(t('app.name'))} <span class="mockup">${esc(t('app.mockup'))}</span></b><span class="leise">${esc(t('app.slogan'))}</span></div></section>`;
+  html += `<p class="hinweis">${esc(t('app.mockupHinweis'))}</p>`;
+  html += `<section class="karte"><h2>${esc(t('app.es.ich'))}</h2>
+    <p class="leise">${esc(t('app.es.ichHinweis'))}</p>
+    <select id="ichWahl"><option value="">–</option>${S.personen.map(p => `<option value="${esc(p.id)}" ${p.id === ich ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></section>`;
+
+  html += `<section class="karte"><h2>${esc(t('app.es.personen'))}</h2><p class="leise">${esc(t('app.es.gruppeHinweis'))}</p>`;
+  for (const p of S.personen) {
+    const partner = S.personen.find(q => q.id !== p.id && gruppeVon(q) === gruppeVon(p));
+    html += `<div class="personBlock"><input class="personName" data-person="${esc(p.id)}" value="${esc(p.name)}" aria-label="${esc(t('app.es.personName'))}">
+      <label>${esc(t('app.es.email'))}</label><input class="personEmail" type="email" inputmode="email" data-person="${esc(p.id)}" value="${esc(p.email ?? '')}">
+      <label>${esc(t('app.es.gruppe'))}</label><select class="personGruppe" data-person="${esc(p.id)}"><option value="">${esc(t('app.es.gruppeKeine'))}</option>${
+        S.personen.filter(q => q.id !== p.id).map(q => `<option value="${esc(q.id)}" ${partner?.id === q.id ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select></div>`;
+  }
+  html += `<div class="reihe"><input id="neuePerson" placeholder="${esc(t('app.es.neuePerson'))}" aria-label="${esc(t('app.es.neuePerson'))}">
+    <button class="sek" data-aktion="person-neu">${esc(t('app.es.hinzufuegen'))}</button></div>
+    <label class="schalter"><input type="checkbox" id="kontoAktiv" ${S.kontoAktiv ? 'checked' : ''}> ${esc(t('app.es.konto'))}</label></section>`;
+
+  html += `<section class="karte"><h2>${esc(t('app.es.kategorien'))}</h2>
+    <p class="leise">${esc(t('app.es.kategorienHinweis'))}</p>
+    <textarea id="kategorien" rows="6">${esc(S.kategorien.join('\n'))}</textarea></section>`;
+
+  html += `<section class="karte"><h2>${esc(t('app.es.daten'))}</h2>
+    <button class="sek breit" data-aktion="csv-import">${esc(t('app.es.csvImport'))}</button>
+    <button class="sek breit" data-aktion="sicherung-export">${esc(t('app.es.sicherungExport'))}</button>
+    <button class="sek breit" data-aktion="sicherung-import">${esc(t('app.es.sicherungImport'))}</button>
+    <button class="gefahr breit" data-aktion="alles-loeschen">${esc(t('app.es.allesLoeschen'))}</button>
+    <input type="file" id="dateiCsv" accept=".csv,text/csv" hidden>
+    <input type="file" id="dateiSicherung" accept=".json,application/json" hidden></section>`;
+
+  html += `<section class="karte"><h2>${esc(t('app.es.papierkorb', { anzahl: papierkorb.length }))}</h2>`;
+  if (!papierkorb.length) html += `<p class="leise">${esc(t('app.es.papierkorbLeer'))}</p>`;
+  else {
+    html += '<ul class="eintraege">';
+    for (const e of sortiert(papierkorb)) {
+      html += `<li class="eintrag">${eintragZeile(e, false).replace(/^<li[^>]*>|<\/li>$/g, '')}
+        <div class="papierknoepfe"><button class="sek klein" data-aktion="wiederherstellen" data-id="${esc(e.id)}">${esc(t('app.es.wiederherstellen'))}</button>
+        <button class="gefahr klein" data-aktion="endgueltig" data-id="${esc(e.id)}">${esc(t('app.es.endgueltig'))}</button></div></li>`;
+    }
+    html += '</ul>';
+  }
+  html += '</section>';
+
+  if (SPRACHEN.length > 1) {
+    html += `<section class="karte"><h2>${esc(t('app.es.sprache'))}</h2><select id="sprachWahl">${SPRACHEN.map(s => `<option value="${s.code}" ${s.code === sprache() ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></section>`;
+  }
+  html += `<p class="leise mitte">${esc(t('app.es.version', { version: self.APP_VERSION ?? '?' }))} · ${esc(t('app.es.prototyp'))}</p>`;
+  return html;
+}
+
+// ---------- Eintrag nur ansehen (fremd oder abgeschlossen) ----------
+
+function zeigeEintrag(e) {
+  const zeile = (titel, wert) => `<li><span>${esc(titel)}</span><strong>${esc(wert)}</strong></li>`;
+  const ausgleich = e.typ === 'ausgleich';
+  const alle = !ausgleich && personenIds().every(id => (e.beteiligte ?? []).includes(id));
+  let z = zeile(t('app.view.art'), t('app.typ.' + e.typ));
+  z += zeile(ausgleich ? t('app.form.von') : t('app.form.titel'), ausgleich ? name(e.von) : e.titel);
+  if (ausgleich) z += zeile(t('app.form.an'), name(e.an));
+  z += zeile(t('app.form.betrag'), geld(e.betrag));
+  z += zeile(t('app.form.datum'), datumKurz(e.datum));
+  if (!ausgleich) {
+    z += zeile(e.typ === 'einnahme' ? t('app.form.eingegangenAuf') : t('app.form.bezahltVon'), name(e.zahler));
+    if (e.zahler !== KONTO) z += zeile(t('app.form.beteiligte'), alle ? t('app.view.alle') : e.beteiligte.map(name).join(', '));
+    if (e.kategorie) z += zeile(t('app.form.kategorie'), e.kategorie);
+  }
+  if (e.angelegtVon) z += zeile(t('app.view.angelegt'), name(e.angelegtVon));
+  if (e.geaendertVon) z += zeile(t('app.view.geaendert'), name(e.geaendertVon));
+  const hinweis = e.abschluss ? t('app.view.gesperrt') : t('app.view.fremd', { wer: e.angelegtVon ? name(e.angelegtVon) : '?' });
+  dlg.onclick = ev => { if (ev.target.closest('[data-f="schliessen"]')) dlg.close(); };
+  dlg.oninput = null; dlg.onchange = null;
+  dlg.innerHTML = `<h2>${esc(e.typ === 'ausgleich' ? t('app.typ.ausgleich') : e.titel)}</h2><ul class="zeilen">${z}</ul>
+    <p class="leise">${esc(hinweis)}</p>
+    <div class="knoepfe"><button type="button" class="prim" data-f="schliessen">${esc(t('app.schliessen'))}</button></div>`;
+  dlg.showModal();
+}
+
+// ---------- Formular für einen Eintrag ----------
+
+function oeffneFormular(id) {
+  const alt = id ? S.eintraege.find(x => x.id === id) : null;
+  if (alt && !darfAendern(alt)) return zeigeEintrag(alt);
+  const ids = personenIds();
+  const standardPerson = ids.includes(ich) ? ich : ids[0];
+  const m = alt
+    ? JSON.parse(JSON.stringify(alt))
+    : { typ: 'ausgabe', datum: heute(), titel: '', zahler: standardPerson, beteiligte: [...ids], kategorie: '', von: standardPerson, an: ids.find(x => x !== standardPerson) ?? standardPerson };
+  m.beteiligte ??= [...ids];
+  m.zahler ??= standardPerson;
+  m.von ??= standardPerson;
+  m.an ??= ids.find(x => x !== m.von) ?? m.von;
+  m.kategorie ??= '';
+  m.titel ??= '';
+  let text = alt ? betragText(alt.betrag) : '';
+
+  const chips = (gruppe, auswahl, mitKonto) => {
+    const alle = mitKonto && S.kontoAktiv ? [...S.personen, { id: KONTO, name: t('app.konto') }] : S.personen;
+    return `<div class="chips" data-gruppe="${gruppe}">${alle.map(p =>
+      `<button type="button" class="chip" data-wert="${esc(p.id)}" aria-pressed="${Array.isArray(auswahl) ? auswahl.includes(p.id) : auswahl === p.id}">${esc(p.name)}</button>`).join('')}</div>`;
+  };
+
+  function zeichneForm() {
+    const ausgleich = m.typ === 'ausgleich';
+    const konto = !ausgleich && m.zahler === KONTO;
+    let html = `<h2>${esc(alt ? t('app.form.bearbeiten') : t('app.form.neu'))}</h2>
+      <div class="segment" role="group">${(alt?.typ === 'ausgleich' ? ['ausgabe', 'einnahme', 'ausgleich'] : ['ausgabe', 'einnahme']).map(x =>
+        `<button type="button" data-typ="${x}" aria-pressed="${m.typ === x}">${esc(t('app.typ.' + x))}</button>`).join('')}</div>`;
+    if (ausgleich) {
+      html += `<label>${esc(t('app.form.von'))}</label>${chips('von', m.von, false)}
+        <label>${esc(t('app.form.an'))}</label>${chips('an', m.an, false)}`;
+    } else {
+      html += `<label for="fTitel">${esc(t('app.form.titel'))}</label>
+        <input id="fTitel" value="${esc(m.titel)}" autocomplete="off">
+        <label>${esc(m.typ === 'einnahme' ? t('app.form.eingegangenAuf') : t('app.form.bezahltVon'))}</label>${chips('zahler', m.zahler, true)}`;
+      if (!konto) html += `<label>${esc(t('app.form.beteiligte'))}</label>${chips('beteiligte', m.beteiligte, false)}`;
+    }
+    html += `<label for="fBetrag">${esc(t('app.form.betrag'))}</label>
+      <input id="fBetrag" inputmode="decimal" value="${esc(text)}" autocomplete="off" placeholder="0,00">
+      <div id="vorschau" class="vorschau"></div>
+      <label for="fDatum">${esc(t('app.form.datum'))}</label>
+      <input id="fDatum" type="date" value="${esc(m.datum)}">`;
+    if (!ausgleich && S.kategorien.length) {
+      html += `<label for="fKategorie">${esc(t('app.form.kategorie'))}</label>
+        <select id="fKategorie"><option value="">${esc(t('app.form.keine'))}</option>${S.kategorien.map(k =>
+          `<option ${k === m.kategorie ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>`;
+    }
+    html += `<p id="fehler" class="fehler" role="alert"></p>
+      <div class="knoepfe">${alt ? `<button type="button" class="gefahr" data-f="loeschen">${esc(t('app.loeschen'))}</button>` : ''}
+      <button type="button" class="sek" data-f="abbrechen">${esc(t('app.abbrechen'))}</button>
+      <button type="button" class="prim" data-f="speichern">${esc(t('app.speichern'))}</button></div>`;
+    dlg.innerHTML = html;
+    vorschau();
+  }
+
+  function vorschau() {
+    const el = $('#vorschau', dlg);
+    if (!el) return;
+    const c = parseBetrag(text);
+    let s = '';
+    if (m.typ === 'ausgleich') {
+      if (c && m.von !== m.an) s = t('app.vorschau.ausgleich', { von: name(m.von), an: name(m.an), betrag: geld(c) });
+    } else if (m.zahler === KONTO) s = t('app.vorschau.konto');
+    else if (c && m.beteiligte.length) {
+      const werte = Object.values(teile(c, m.beteiligte, 0));
+      s = werte.every(v => v === werte[0])
+        ? t('app.vorschau.je', { betrag: geld(werte[0]) })
+        : t('app.vorschau.jeCa', { betrag: geld(Math.round(c / m.beteiligte.length)) });
+    }
+    el.textContent = s;
+  }
+
+  function zeigeFehler(schluessel) { $('#fehler', dlg).textContent = t(schluessel); }
+
+  async function speichern() {
+    const c = parseBetrag(text);
+    if (!c) return zeigeFehler('app.fehler.betrag');
+    if (!m.datum) return zeigeFehler('app.fehler.datum');
+    if (S.abschluesse.some(a => a.monat === monatVon(m.datum))) return zeigeFehler('app.fehler.monatZu');
+    const ausgleich = m.typ === 'ausgleich';
+    if (!ausgleich && !m.titel.trim()) return zeigeFehler('app.fehler.titel');
+    if (!ausgleich && m.zahler !== KONTO && !m.beteiligte.length) return zeigeFehler('app.fehler.beteiligte');
+    if (ausgleich && m.von === m.an) return zeigeFehler('app.fehler.vonAn');
+    const jetzt = new Date().toISOString();
+    const e = {
+      id: alt?.id ?? neueId(),
+      nr: alt?.nr ?? await speicher.neueNr(),
+      typ: m.typ, datum: m.datum, betrag: c,
+      angelegtVon: alt?.angelegtVon ?? ich ?? null, angelegtAm: alt?.angelegtAm ?? jetzt,
+    };
+    if (alt?.importiert) e.importiert = true;
+    if (alt) { e.geaendertVon = ich ?? null; e.geaendertAm = jetzt; }
+    if (ausgleich) { e.von = m.von; e.an = m.an; }
+    else {
+      e.titel = m.titel.trim();
+      e.kategorie = m.kategorie;
+      e.zahler = m.zahler;
+      e.beteiligte = m.zahler === KONTO ? [] : m.beteiligte;
+    }
+    await speicher.setzeEintrag(e);
+    dlg.close();
+  }
+
+  async function loeschen() {
+    const ok = await bestaetige(t('app.form.loeschenTitel'), `<p>${esc(t('app.form.loeschenText'))}</p>`, t('app.loeschen'), true);
+    if (!ok) return;
+    await speicher.setzeEintrag({ ...alt, geloescht: true, geaendertVon: ich ?? null, geaendertAm: new Date().toISOString() });
+    dlg.close();
+  }
+
+  dlg.oninput = ev => {
+    if (ev.target.id === 'fTitel') m.titel = ev.target.value;
+    else if (ev.target.id === 'fBetrag') { text = ev.target.value; vorschau(); }
+    else if (ev.target.id === 'fDatum') m.datum = ev.target.value;
+  };
+  dlg.onchange = ev => { if (ev.target.id === 'fKategorie') m.kategorie = ev.target.value; };
+  dlg.onclick = ev => {
+    const typKnopf = ev.target.closest('[data-typ]');
+    if (typKnopf) { m.typ = typKnopf.dataset.typ; zeichneForm(); return; }
+    const f = ev.target.closest('[data-f]')?.dataset.f;
+    if (f === 'abbrechen') dlg.close();
+    else if (f === 'speichern') speichern();
+    else if (f === 'loeschen') loeschen();
+    const chip = ev.target.closest('.chip');
+    if (!chip) return;
+    const gruppe = chip.parentElement.dataset.gruppe;
+    const wert = chip.dataset.wert;
+    if (gruppe === 'beteiligte') {
+      m.beteiligte = m.beteiligte.includes(wert) ? m.beteiligte.filter(x => x !== wert) : [...m.beteiligte, wert];
+      chip.setAttribute('aria-pressed', String(m.beteiligte.includes(wert)));
+      vorschau();
+    } else {
+      const warKonto = m.zahler === KONTO;
+      m[gruppe] = wert;
+      if (gruppe === 'zahler' && (wert === KONTO || warKonto)) { zeichneForm(); return; }
+      for (const c of chip.parentElement.children) c.setAttribute('aria-pressed', String(c === chip));
+      vorschau();
+    }
+  };
+  zeichneForm();
+  dlg.showModal();
+  if (!alt) $('#fTitel', dlg)?.focus();
+}
+
+// ---------- Kassensturz ----------
+
+async function monatAbschliessen(monat) {
+  if (!abschliessbar(monat, heute())) return;
+  // Nur dieser Monat: Einträge anderer Monate (z. B. schon angefangener Januar) bleiben offen.
+  const imMonat = S.eintraege.filter(e => !e.abschluss && monatVon(e.datum) === monat);
+  const aktiv = imMonat.filter(e => !e.geloescht);
+  if (!aktiv.length) return;
+  const stand = salden(aktiv, personenIds());
+  const gruppen = gruppenListe(stand);
+  const gname = id => gruppen.find(g => g.id === id)?.name ?? '?';
+  const vorschlag = gruppenAusgleich(stand, S.personen).map(v => ({ ...v, vonName: gname(v.von), anName: gname(v.an) }));
+  const zr = zeitraum(aktiv);
+  const bez = monatUeberschrift(monat + '-01');
+  const staende = `<ul class="zeilen">${gruppen.map(g => `<li><span>${esc(g.name)}</span><strong class="${standKlasse(g.betrag)}">${esc(standText(g.betrag))}</strong></li>`).join('')}</ul>`;
+  const liste = vorschlag.length
+    ? `<ul class="zeilen">${vorschlag.map(v => `<li><span>${esc(t('app.ue.ueberweist', { von: v.vonName, an: v.anName }))}</span><strong>${esc(geld(v.betrag))}</strong></li>`).join('')}</ul>`
+    : `<p class="leise">${esc(t('app.ue.nichts'))}</p>`;
+  const ok = await bestaetige(t('app.ks.titel', { monat: bez }),
+    `<p>${esc(t('app.ks.text', { monat: bez }))}</p>${staende}<h3>${esc(t('app.ab.ueberweisungen'))}</h3>${liste}`, t('app.ks.abschliessen'));
+  if (!ok) return;
+  const id = neueId();
+  await speicher.setzeAbschluss({
+    id, monat, datum: heute(), bezeichnung: bez, von: zr.von, bis: zr.bis, anzahl: aktiv.length,
+    gruppen: gruppen.map(g => ({ name: g.name, betrag: g.betrag, mitglieder: g.mitglieder.length })),
+    einzel: S.personen.map(p => ({ name: p.name, betrag: stand[p.id] ?? 0 })),
+    ueberweisungen: vorschlag,
+  });
+  // auch gelöschte Einträge dieses Monats werden mit abgeschlossen, damit sie nicht später in den Monat zurückkehren
+  await speicher.setzeEintraege(imMonat.map(e => ({ ...e, abschluss: id })));
+  neuerAbschluss = id;
+  bereich = 'finanzen'; tab = 'archiv';
+  zeichne();
+}
+
+async function abschlussWiederOeffnen(id) {
+  const ok = await bestaetige(t('app.ab.wiederOeffnenTitel'), `<p>${esc(t('app.ab.wiederOeffnenText'))}</p>`, t('app.ab.wiederOeffnen'));
+  if (!ok) return;
+  const betroffen = S.eintraege.filter(e => e.abschluss === id).map(e => { const { abschluss, ...rest } = e; return rest; });
+  await speicher.setzeEintraege(betroffen);
+  await speicher.loescheAbschluss(id);
+  bereich = 'finanzen'; tab = 'abrechnung';
+  zeichne();
+}
+
+// ---------- Daten: Import, Sicherung ----------
+
+async function csvEinlesen(datei) {
+  const text = await datei.text();
+  const r = flatasticZuEintraegen(parseCsv(text), S.personen, S.eintraege, S.abschluesse.map(a => a.monat));
+  if (r.formatFalsch) return meldung(t('app.es.csvImport'), `<p>${esc(t('app.import.formatFalsch'))}</p>`);
+  if (r.unbekannt.length) return meldung(t('app.es.csvImport'), `<p>${esc(t('app.import.unbekannt', { namen: r.unbekannt.join(', ') }))}</p>`);
+  if (!r.neu.length) return meldung(t('app.es.csvImport'), `<p>${esc(t('app.import.nichtsNeu', { doppelt: r.doppelt }))}</p>`);
+  const sum = r.neu.reduce((s, e) => s + e.betrag, 0);
+  const zr = zeitraum(r.neu);
+  const ok = await bestaetige(t('app.es.csvImport'), `<p>${esc(t('app.import.frage', {
+    anzahl: r.neu.length, summe: geld(sum), von: datumKurz(zr.von), bis: datumKurz(zr.bis), doppelt: r.doppelt, gesperrt: r.gesperrt, fehlerhaft: r.fehlerhaft,
+  }))}</p>`, t('app.import.ok'));
+  if (!ok) return;
+  const jetzt = new Date().toISOString();
+  const neu = [];
+  for (const e of r.neu) neu.push({ ...e, id: neueId(), nr: await speicher.neueNr(), angelegtVon: e.zahler, angelegtAm: jetzt });
+  await speicher.setzeEintraege(neu);
+  bereich = 'finanzen'; tab = 'uebersicht';
+  zeichne();
+}
+
+function sicherungExportieren() {
+  const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `haushalt-sicherung-${heute()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function sicherungEinlesen(datei) {
+  let neu;
+  try { neu = JSON.parse(await datei.text()); } catch { neu = null; }
+  if (!neu || !Array.isArray(neu.eintraege) || !Array.isArray(neu.personen)) {
+    return meldung(t('app.es.sicherungImport'), `<p>${esc(t('app.sicherung.ungueltig'))}</p>`);
+  }
+  const ok = await bestaetige(t('app.es.sicherungImport'), `<p>${esc(t('app.sicherung.frage', { anzahl: neu.eintraege.length }))}</p>`, t('app.sicherung.ok'), true);
+  if (ok) await speicher.ersetzeAlles(neu);
+}
+
+// ---------- Ereignisse ----------
+
+const dlg = $('#dlg');
+
+document.addEventListener('click', async ev => {
+  const knopf = ev.target.closest('[data-aktion]');
+  const nav = ev.target.closest('#leiste [data-bereich]');
+  if (nav) { bereich = nav.dataset.bereich; neuerAbschluss = null; zeichne(); window.scrollTo(0, 0); return; }
+  const reiter = ev.target.closest('#tabs [data-tab]');
+  if (reiter) { tab = reiter.dataset.tab; neuerAbschluss = null; zeichne(); window.scrollTo(0, 0); return; }
+  if (ev.target.closest('#neuKnopf')) return oeffneFormular(null);
+  if (!knopf) return;
+  const d = knopf.dataset;
+  switch (d.aktion) {
+    case 'eintrag': return oeffneFormular(d.id);
+    case 'abschluss-teilen': {
+      const a = S.abschluesse.find(x => x.id === d.id);
+      if (!a) return;
+      const eintr = sortiert(S.eintraege.filter(e => e.abschluss === a.id && !e.geloescht)).reverse();
+      try { await navigator.share({ title: t('app.mail.betreff', { name: a.bezeichnung }), text: abschlussText(a, eintr, name) }); } catch { /* abgebrochen */ }
+      return;
+    }
+    case 'monat-abschliessen': return monatAbschliessen(d.monat);
+    case 'abschluss-oeffnen': return abschlussWiederOeffnen(d.id);
+    case 'wiederherstellen': {
+      const e = S.eintraege.find(x => x.id === d.id);
+      if (e) await speicher.setzeEintrag({ ...e, geloescht: false });
+      return;
+    }
+    case 'endgueltig': {
+      if (await bestaetige(t('app.es.endgueltigTitel'), `<p>${esc(t('app.es.endgueltigText'))}</p>`, t('app.loeschen'), true)) await speicher.loescheEintragEndgueltig(d.id);
+      return;
+    }
+    case 'person-neu': {
+      const feld = $('#neuePerson');
+      const n = feld.value.trim();
+      if (!n) return;
+      await speicher.setzeEinstellungen({ personen: [...S.personen, neuePerson(n, S.personen)] });
+      return;
+    }
+    case 'csv-import': return $('#dateiCsv').click();
+    case 'sicherung-import': return $('#dateiSicherung').click();
+    case 'sicherung-export': return sicherungExportieren();
+    case 'alles-loeschen': {
+      if (await bestaetige(t('app.es.allesLoeschenTitel'), `<p>${esc(t('app.es.allesLoeschenText'))}</p>`, t('app.es.allesLoeschenOk'), true)) { await speicher.ersetzeAlles(null); einrichtung(); }
+    }
+  }
+});
+
+document.addEventListener('keydown', ev => {
+  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches?.('[data-aktion="eintrag"]')) { ev.preventDefault(); ev.target.click(); }
+});
+
+document.addEventListener('input', ev => {
+  if (ev.target.id === 'suche') { suchtext = ev.target.value; filtereListe(); }
+});
+
+document.addEventListener('change', async ev => {
+  const el = ev.target;
+  if (el.id === 'ichWahl') { ich = el.value || null; ich ? localStorage.setItem(ICH_KEY, ich) : localStorage.removeItem(ICH_KEY); zeichne(); }
+  else if (el.id === 'kontoAktiv') await speicher.setzeEinstellungen({ kontoAktiv: el.checked });
+  else if (el.id === 'kategorien') await speicher.setzeEinstellungen({ kategorien: el.value.split('\n').map(s => s.trim()).filter(Boolean) });
+  else if (el.id === 'sprachWahl') setzeSprache(el.value);
+  else if (el.classList.contains('personEmail')) {
+    await speicher.setzeEinstellungen({ personen: S.personen.map(p => (p.id === el.dataset.person ? { ...p, email: el.value.trim() } : p)) });
+  } else if (el.classList.contains('personGruppe')) {
+    const ich_ = S.personen.find(p => p.id === el.dataset.person);
+    const partner = S.personen.find(p => p.id === el.value);
+    let neu;
+    if (partner) neu = gruppeVon(partner);
+    else neu = S.personen.some(q => q.id !== ich_.id && gruppeVon(q) === ich_.id) ? ich_.id + '-' + neueId() : ich_.id;
+    await speicher.setzeEinstellungen({ personen: S.personen.map(p => (p.id === ich_.id ? { ...p, gruppe: neu } : p)) });
+  } else if (el.classList.contains('personName')) {
+    const n = el.value.trim();
+    if (n) await speicher.setzeEinstellungen({ personen: S.personen.map(p => (p.id === el.dataset.person ? { ...p, name: n } : p)) });
+  } else if (el.id === 'dateiCsv' && el.files[0]) { await csvEinlesen(el.files[0]); el.value = ''; }
+  else if (el.id === 'dateiSicherung' && el.files[0]) { await sicherungEinlesen(el.files[0]); el.value = ''; }
+});
+
+speicher.beiAenderung(() => { S = speicher.daten(); zeichne(); });
+
+// ---------- Start ----------
+
+// Neue Person mit einer Kennung, die aus dem Namen gebildet wird (ohne Umlaute/Sonderzeichen, einmalig)
+function neuePerson(n, vorhandene) {
+  let id = n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '') || 'p';
+  while (vorhandene.some(p => p.id === id)) id += '2';
+  return { id, name: n, email: '', gruppe: id };
+}
+
+// Erster Start: nach den Namen im Haushalt fragen (oder eine Sicherung einspielen). Gibt true zurück, wenn der Dialog offen ist.
+function einrichtung() {
+  if (S.personen.length) return false;
+  dlg.innerHTML = `<h2>${esc(t('app.start.titel'))}</h2><p class="hinweis">${esc(t('app.mockupHinweis'))}</p><p>${esc(t('app.start.text'))}</p>
+    <label for="eNamen">${esc(t('app.start.namen'))}</label>
+    <input id="eNamen" placeholder="${esc(t('app.start.beispiel'))}" autocomplete="off" enterkeyhint="done">
+    <p id="fehler" class="fehler" role="alert"></p>
+    <div class="knoepfe"><button type="button" class="sek" data-f="sicherung">${esc(t('app.start.sicherung'))}</button>
+    <button type="button" class="prim" data-f="los">${esc(t('app.start.los'))}</button></div>
+    <input type="file" id="dateiStart" accept=".json,application/json" hidden>`;
+  dlg.oninput = null;
+  dlg.onchange = async ev => {
+    if (ev.target.id === 'dateiStart' && ev.target.files[0]) {
+      await sicherungEinlesen(ev.target.files[0]);
+      if (S.personen.length) abschlussEinrichtung();
+    }
+  };
+  dlg.onclick = async ev => {
+    const f = ev.target.closest('[data-f]')?.dataset.f;
+    if (f === 'sicherung') return $('#dateiStart').click();
+    if (f !== 'los') return;
+    const namen = [...new Set($('#eNamen').value.split(/[,;\n]/).map(x => x.trim()).filter(Boolean))].slice(0, 8);
+    if (!namen.length) { $('#fehler').textContent = t('app.start.fehler'); return; }
+    const personen = [];
+    for (const n of namen) personen.push(neuePerson(n, personen));
+    await speicher.setzeEinstellungen({ personen });
+    abschlussEinrichtung();
+  };
+  dlg.onkeydown = ev => { if (ev.key === 'Enter' && ev.target.id === 'eNamen') $('[data-f="los"]').click(); };
+  // Ohne Namen geht nichts: Schließen (z. B. mit Esc) öffnet den Dialog wieder
+  dlg.oncancel = ev => ev.preventDefault();
+  dlg.onclose = () => { if (!S.personen.length) einrichtung(); };
+  dlg.showModal();
+  return true;
+}
+function abschlussEinrichtung() {
+  dlg.oncancel = null; dlg.onclose = null; dlg.onkeydown = null; dlg.onclick = null; dlg.onchange = null;
+  if (dlg.open) dlg.close();
+  ichAbfragen();
+}
+
+function ichAbfragen() {
+  if (ich && personenIds().includes(ich)) return;
+  const d = $('#bestaetigung');
+  d.innerHTML = `<form method="dialog"><h2>${esc(t('app.ich.titel'))}</h2><p>${esc(t('app.ich.text'))}</p>
+    <div class="chips">${S.personen.map(p => `<button class="chip" value="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div></form>`;
+  d.onclose = () => {
+    if (d.returnValue) { ich = d.returnValue; localStorage.setItem(ICH_KEY, ich); zeichne(); }
+  };
+  d.returnValue = '';
+  d.showModal();
+}
+
+uebersetzeSeite();
+baueLeiste();
+zeichne();
+if (!einrichtung()) ichAbfragen();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

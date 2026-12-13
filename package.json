@@ -1,0 +1,6 @@
+{
+  "name": "haushalts-app",
+  "private": true,
+  "type": "module",
+  "description": "Nur damit Node die .js-Dateien beim Testen als Module liest. Die App selbst braucht keinen Build."
+}
