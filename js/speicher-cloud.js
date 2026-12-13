@@ -2,7 +2,9 @@
 // Gleiche Funktionen wie speicher-lokal.js, damit die Oberfläche (app.js) nichts davon merkt.
 //
 // Aufbau in Firestore (alles unter haushalte/haus):
-//   haushalte/haus                 personen, kontoAktiv, kategorien, testmodus, konten ({E-Mail: Personen-Kennung})
+//   haushalte/haus                 personen, kontoAktiv, kategorien, testmodus,
+//                                  mitglieder ({E-Mail: {von, am, person?}} = wer hinein darf, jedes Mitglied darf einladen/entfernen),
+//                                  konten ({E-Mail: Personen-Kennung} = feste Zuordnung für den Produktivbetrieb, nur Besitzer)
 //   haushalte/haus/eintraege/{id}  ein Eintrag
 //   haushalte/haus/abschluesse/{id} ein Monatsabschluss
 //   haushalte/haus/meta/zaehler    { wert }  laufende Nummer der Einträge
@@ -24,7 +26,7 @@ const hoerer = new Set();
 const fehlerHoerer = new Set();
 
 const leereDaten = () => ({
-  version: 2, personen: [], kontoAktiv: true, kategorien: STANDARD_KATEGORIEN, testmodus: true, konten: {},
+  version: 2, personen: [], kontoAktiv: true, kategorien: STANDARD_KATEGORIEN, testmodus: true, konten: {}, mitglieder: {},
   eintraege: [], abschluesse: [], zaehler: 0,
 });
 let daten = leereDaten();
@@ -37,6 +39,7 @@ function baue() {
     kategorien: haus?.kategorien ?? STANDARD_KATEGORIEN,
     testmodus: haus?.testmodus ?? true,
     konten: haus?.konten ?? {},
+    mitglieder: haus?.mitglieder ?? {},
     eintraege: [...eintraege].sort((a, b) => (a.nr ?? 0) - (b.nr ?? 0)),
     abschluesse: [...abschluesse].sort((a, b) => String(a.monat).localeCompare(String(b.monat))),
     zaehler,
@@ -71,7 +74,7 @@ function verbinde() {
     let fertig = false;
     const pruefe = () => {
       if (fertig || !(da.haus && da.e && da.a && da.z)) return;
-      fertig = true; gestartet = true; baue(); fertigMelden('bereit');
+      fertig = true; gestartet = true; baue(); traeEinSich(); fertigMelden('bereit');
     };
     const fehler = err => {
       if (!fertig) { fertig = true; trenne(); fertigMelden(err.code === 'permission-denied' ? 'verboten' : 'fehler'); }
@@ -85,6 +88,16 @@ function verbinde() {
       fb.onSnapshot(zaehlerRef(), s => { zaehler = s.exists() ? s.data().wert ?? 0 : 0; da.z = true; baue(); pruefe(); }, fehler),
     ];
   });
+}
+
+const meineMail = () => (nutzer?.email ?? '').toLowerCase();
+const jetzt = () => new Date().toISOString();
+
+// Wer hineinkommt (z. B. der Besitzer), steht evtl. noch nicht in der Mitgliederliste: dann sich selbst eintragen.
+function traeEinSich() {
+  const mail = meineMail();
+  if (!haus || !mail || haus.mitglieder?.[mail]) return;
+  schreibe(fb.updateDoc(hausRef, { mitglieder: { ...(haus.mitglieder ?? {}), [mail]: { von: mail, am: jetzt() } } }));
 }
 
 function trenne() {
@@ -132,6 +145,10 @@ export const speicher = {
   // Feste Zuordnung Google-Konto → Person (nur im Produktivbetrieb, wenn der Testmodus aus ist)
   meinePerson: () => (nutzer && !daten.testmodus ? daten.konten[nutzer.email] ?? null : null),
   beiFehler(f) { fehlerHoerer.add(f); },
+  // Wurde man mit einer Person eingeladen, schlägt die App diese Person als „Ich bin“ vor.
+  vorschlagPerson: () => daten.mitglieder[meineMail()]?.person ?? null,
+  // Die ganze Liste ersetzen (Einladen = Eintrag dazu, Entfernen = Eintrag weg). Alle Mitglieder dürfen das.
+  async setzeMitglieder(liste) { await schreibe(fb.updateDoc(hausRef, { mitglieder: sauber(liste) })); },
 
   daten: () => daten,
   beiAenderung(f) { hoerer.add(f); return () => hoerer.delete(f); },
@@ -157,7 +174,7 @@ export const speicher = {
 
   // personen, kontoAktiv, kategorien, testmodus
   async setzeEinstellungen(teil) {
-    const basis = haus ? {} : { version: 2, testmodus: true, kontoAktiv: daten.kontoAktiv, kategorien: daten.kategorien };
+    const basis = haus ? {} : { version: 2, testmodus: true, kontoAktiv: daten.kontoAktiv, kategorien: daten.kategorien, mitglieder: { [meineMail()]: { von: meineMail(), am: jetzt() } } };
     await schreibe(fb.setDoc(hausRef, sauber({ ...basis, ...teil }), { merge: true }));
   },
 
@@ -170,7 +187,7 @@ export const speicher = {
     const d = neu ? { ...leereDaten(), ...neu } : leereDaten();
     await schreibe(fb.setDoc(hausRef, sauber({
       version: 2, personen: d.personen, kontoAktiv: d.kontoAktiv, kategorien: d.kategorien,
-      ...(haus ? {} : { testmodus: true }),
+      ...(haus ? {} : { testmodus: true, mitglieder: { [meineMail()]: { von: meineMail(), am: jetzt() } } }),
     }), { merge: true }));
     await schreibe(fb.setDoc(zaehlerRef(), { wert: d.zaehler ?? 0 }));
     await batches([

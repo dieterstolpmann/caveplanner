@@ -278,11 +278,40 @@ function kontoKarte() {
     <button class="sek breit" data-aktion="zu-cloud">${esc(t('app.konto.zuCloud'))}</button></section>`;
 }
 
+// Wer hinein darf (nur mit gemeinsamer Datenbank). Jedes Mitglied darf einladen und entfernen.
+function mitgliederKarte() {
+  if (modus !== 'cloud') return '';
+  const ich_ = (speicher.benutzer()?.email ?? '').toLowerCase();
+  const liste = Object.entries(S.mitglieder ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  let h = `<section class="karte"><h2>${esc(t('app.mit.titel', { anzahl: liste.length }))}</h2><p class="leise">${esc(t('app.mit.hinweis'))}</p><ul class="mitglieder">`;
+  for (const [mail, m] of liste) {
+    const person = m.person ? S.personen.find(p => p.id === m.person)?.name : '';
+    h += `<li><div><b>${esc(mail)}</b>${mail === ich_ ? ` <span class="leise">${esc(t('app.mit.du'))}</span>` : ''}${person ? `<br><span class="leise">${esc(person)}</span>` : ''}</div>
+      <div class="papierknoepfe"><button class="sek klein" data-aktion="einladung-teilen" data-mail="${esc(mail)}">${esc(t('app.mit.teilen'))}</button>
+      <button class="gefahr klein" data-aktion="mitglied-entfernen" data-mail="${esc(mail)}">${esc(t('app.mit.entfernen'))}</button></div></li>`;
+  }
+  h += `</ul><label for="einlMail">${esc(t('app.mit.mail'))}</label><input id="einlMail" type="email" inputmode="email" autocomplete="off" placeholder="${esc(t('app.mit.mailBeispiel'))}">
+    <label for="einlPerson">${esc(t('app.mit.person'))}</label><select id="einlPerson"><option value="">${esc(t('app.mit.personKeine'))}</option>${S.personen.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
+    <p id="einlFehler" class="fehler" role="alert"></p>
+    <button class="prim breit" data-aktion="einladen">${esc(t('app.mit.einladen'))}</button></section>`;
+  return h;
+}
+
+// Einladungstext zum Weiterschicken (WhatsApp, Mail …): die App verschickt selbst nichts.
+async function teileEinladung(mail) {
+  const url = location.origin + location.pathname;
+  const text = t('app.mit.text', { url, mail });
+  if (navigator.share) { try { await navigator.share({ title: t('app.name'), text }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); meldung(t('app.mit.kopiertTitel'), `<p>${esc(t('app.mit.kopiertText'))}</p><p class="leise">${esc(text)}</p>`); }
+  catch { meldung(t('app.mit.kopiertTitel'), `<p class="leise">${esc(text)}</p>`); }
+}
+
 function zeichneEinstellungen() {
   const papierkorb = S.eintraege.filter(e => e.geloescht && !e.abschluss && e.angelegtVon === ich);
   let html = `<section class="karte menuekopf"><img src="icon-192.png" alt="" width="64" height="64"><div><b>${esc(t('app.name'))} <span class="mockup">${esc(t('app.mockup'))}</span></b><span class="leise">${esc(t('app.slogan'))}</span></div></section>`;
   html += `<p class="hinweis">${esc(t(modus === 'cloud' ? 'app.mockupHinweisCloud' : 'app.mockupHinweis'))}</p>`;
   html += kontoKarte();
+  html += mitgliederKarte();
   if (!festePerson()) html += `<section class="karte"><h2>${esc(t('app.es.ich'))}</h2>
     <p class="leise">${esc(t('app.es.ichHinweis'))}</p>
     <select id="ichWahl"><option value="">–</option>${S.personen.map(p => `<option value="${esc(p.id)}" ${p.id === ich ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></section>`;
@@ -673,6 +702,28 @@ document.addEventListener('click', async ev => {
       await speicher.setzeEinstellungen({ personen: [...S.personen, neuePerson(n, S.personen)] });
       return;
     }
+    case 'einladen': {
+      const mail = $('#einlMail').value.trim().toLowerCase();
+      const fehler = $('#einlFehler');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { fehler.textContent = t('app.mit.fehlerMail'); return; }
+      if (S.mitglieder?.[mail]) { fehler.textContent = t('app.mit.fehlerSchon'); return; }
+      const person = $('#einlPerson').value;
+      const eintrag = { von: (speicher.benutzer()?.email ?? '').toLowerCase(), am: new Date().toISOString(), ...(person ? { person } : {}) };
+      await speicher.setzeMitglieder({ ...(S.mitglieder ?? {}), [mail]: eintrag });
+      if (await bestaetige(t('app.mit.eingeladenTitel'), `<p>${esc(t('app.mit.eingeladenText', { mail }))}</p>`, t('app.mit.teilen'))) teileEinladung(mail);
+      return;
+    }
+    case 'einladung-teilen': return teileEinladung(d.mail);
+    case 'mitglied-entfernen': {
+      const selbst = d.mail === (speicher.benutzer()?.email ?? '').toLowerCase();
+      if (await bestaetige(t('app.mit.entfernenTitel'), `<p>${esc(t(selbst ? 'app.mit.entfernenSelbst' : 'app.mit.entfernenText', { mail: d.mail }))}</p>`, t('app.mit.entfernen'), true)) {
+        const rest = { ...(S.mitglieder ?? {}) };
+        delete rest[d.mail];
+        await speicher.setzeMitglieder(rest);
+        if (selbst) { await speicher.abmelden(); location.reload(); }
+      }
+      return;
+    }
     case 'abmelden': await speicher.abmelden(); location.reload(); return;
     case 'zu-lokal': setzeModus('lokal'); location.reload(); return;
     case 'zu-cloud': setzeModus('cloud'); location.reload(); return;
@@ -819,6 +870,8 @@ async function start() {
   document.body.classList.remove('anmeldung');
   S = speicher.daten();
   festeWahl();
+  const vorschlag = speicher.vorschlagPerson();
+  if (!ich && vorschlag && personenIds().includes(vorschlag)) { ich = vorschlag; localStorage.setItem(ICH_KEY, ich); }
   zeichne();
   if (!einrichtung()) ichAbfragen();
 }

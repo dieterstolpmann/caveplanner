@@ -65,6 +65,8 @@ export const speicher = {
   async init() { return 'bereit'; }, // lokal gibt es keine Anmeldung
   benutzer: () => null,
   meinePerson: () => null,
+  vorschlagPerson: () => null,
+  async setzeMitglieder() {},
   beiFehler() {},
   async anmelden() { return 'bereit'; },
   async abmelden() {},

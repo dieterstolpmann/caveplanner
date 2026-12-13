@@ -171,3 +171,9 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 .login img { border-radius: 18px; }
 .login .slogan { margin: 0 0 .75rem; color: var(--leise); }
 .login .breit { margin-top: .6rem; }
+
+/* Mitgliederliste im Menü */
+.mitglieder { list-style: none; margin: 0 0 12px; padding: 0; }
+.mitglieder li { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--linie); }
+.mitglieder li > div:first-child { overflow-wrap: anywhere; }
+.mitglieder .papierknoepfe { flex-basis: auto; }
