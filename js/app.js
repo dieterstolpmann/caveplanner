@@ -278,6 +278,12 @@ function kontoKarte() {
     <button class="sek breit" data-aktion="zu-cloud">${esc(t('app.konto.zuCloud'))}</button></section>`;
 }
 
+// Zeitstempel (UTC, ISO) → Kalendertag der Ortszeit als „JJJJ-MM-TT“
+const lokalerTag = zeit => {
+  const d = new Date(zeit);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 // Wer hinein darf (nur mit gemeinsamer Datenbank). Jedes Mitglied darf einladen und entfernen.
 function mitgliederKarte() {
   if (modus !== 'cloud') return '';
@@ -286,7 +292,8 @@ function mitgliederKarte() {
   let h = `<section class="karte"><h2>${esc(t('app.mit.titel', { anzahl: liste.length }))}</h2><p class="leise">${esc(t('app.mit.hinweis'))}</p><ul class="mitglieder">`;
   for (const [mail, m] of liste) {
     const person = m.person ? S.personen.find(p => p.id === m.person)?.name : '';
-    h += `<li><div><b>${esc(mail)}</b>${mail === ich_ ? ` <span class="leise">${esc(t('app.mit.du'))}</span>` : ''}${person ? `<br><span class="leise">${esc(person)}</span>` : ''}</div>
+    const status = m.dabei ? t('app.mit.dabei', { datum: datumKurz(lokalerTag(m.dabei)) }) : t('app.mit.offen');
+    h += `<li><div><b>${esc(mail)}</b>${mail === ich_ ? ` <span class="leise">${esc(t('app.mit.du'))}</span>` : ''}${person ? `<br><span class="leise">${esc(person)}</span>` : ''}<br><span class="leise${m.dabei ? '' : ' offen'}">${esc(status)}</span></div>
       <div class="papierknoepfe"><button class="sek klein" data-aktion="einladung-teilen" data-mail="${esc(mail)}">${esc(t('app.mit.teilen'))}</button>
       <button class="gefahr klein" data-aktion="mitglied-entfernen" data-mail="${esc(mail)}">${esc(t('app.mit.entfernen'))}</button></div></li>`;
   }

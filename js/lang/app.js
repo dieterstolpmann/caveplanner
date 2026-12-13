@@ -155,6 +155,8 @@ export default {
     'app.mit.titel': v => `Wer hinein darf (${v.anzahl})`,
     'app.mit.hinweis': 'Diese Google-Konten haben Zugang zur gemeinsamen Datenbank. Jeder mit Zugang darf weitere Personen einladen und wieder entfernen. Wichtig ist die genaue Adresse des Google-Kontos.',
     'app.mit.du': '(du)',
+    'app.mit.dabei': 'dabei seit {datum}',
+    'app.mit.offen': 'eingeladen, noch nicht angemeldet',
     'app.mit.teilen': 'Einladung teilen',
     'app.mit.entfernen': 'Entfernen',
     'app.mit.mail': 'Google-Mail-Adresse der neuen Person',

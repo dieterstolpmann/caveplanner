@@ -93,16 +93,24 @@ function verbinde() {
 const meineMail = () => (nutzer?.email ?? '').toLowerCase();
 const jetzt = () => new Date().toISOString();
 
-// Wer hineinkommt (z. B. der Besitzer), steht evtl. noch nicht in der Mitgliederliste: dann sich selbst eintragen.
+// Wer hineinkommt, wird in der Mitgliederliste vermerkt:
+// - steht die Person (z. B. der Besitzer) noch nicht darin, wird sie eingetragen,
+// - und beim ersten Öffnen der App kommt „dabei“ (Zeitpunkt) dazu. Daran sieht man, ob eine Einladung angenommen wurde.
+let dabeiGemeldet = '';
 function traeEinSich() {
   const mail = meineMail();
-  if (!haus || !mail || haus.mitglieder?.[mail]) return;
-  schreibe(fb.updateDoc(hausRef, { mitglieder: { ...(haus.mitglieder ?? {}), [mail]: { von: mail, am: jetzt() } } }));
+  if (!haus || !mail || dabeiGemeldet === mail) return;
+  const eintrag = haus.mitglieder?.[mail];
+  if (eintrag?.dabei) return;
+  dabeiGemeldet = mail;
+  const zeit = jetzt();
+  const neu = eintrag ? { ...eintrag, dabei: zeit } : { von: mail, am: zeit, dabei: zeit };
+  schreibe(fb.updateDoc(hausRef, { mitglieder: { ...(haus.mitglieder ?? {}), [mail]: neu } }));
 }
 
 function trenne() {
   abmelder.forEach(f => f());
-  abmelder = []; gestartet = false; haus = null; eintraege = []; abschluesse = []; zaehler = 0; daten = leereDaten();
+  abmelder = []; gestartet = false; dabeiGemeldet = ''; haus = null; eintraege = []; abschluesse = []; zaehler = 0; daten = leereDaten();
 }
 
 export const speicher = {
