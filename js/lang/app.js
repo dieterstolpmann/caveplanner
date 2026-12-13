@@ -1,8 +1,8 @@
 // Texte des Moduls "app" (Oberfläche): je Sprache ein Block, Schlüssel beginnen mit "app.".
 export default {
   de: {
-    'app.name': 'CavePlanner',
-    'app.titel': 'CavePlanner (Mockup)',
+    'app.name': 'CAVEplanner',
+    'app.titel': 'CAVEplanner (Mockup)',
     'app.slogan': 'Unsere Höhle im Griff',
     'app.mockup': 'Mockup',
     'app.mockupHinweis': 'Das ist ein Mockup, also noch keine funktionierende App: Alles dient nur zum Ausprobieren, die Daten bleiben nur auf diesem Gerät.',
@@ -31,7 +31,7 @@ export default {
     'app.schuldet': 'schuldet {betrag}',
     'app.ausgeglichen': 'ausgeglichen',
 
-    'app.start.titel': 'Willkommen bei CavePlanner',
+    'app.start.titel': 'Willkommen bei CAVEplanner',
     'app.start.text': 'Wer gehört zu eurem Haushalt? Trag die Vornamen ein, getrennt durch Komma. Namen und gemeinsame Konten lassen sich später im Menü ändern.',
     'app.start.namen': 'Vornamen',
     'app.start.beispiel': 'z. B. Anna, Ben, Chris',

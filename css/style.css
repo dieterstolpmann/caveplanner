@@ -1,4 +1,4 @@
-/* CavePlanner – warmes Farbschema aus dem Holzschnitt-Symbol: Creme, Terrakotta, Kakaobraun, Moosgrün, Bernstein */
+/* CAVEplanner – warmes Farbschema aus dem Holzschnitt-Symbol: Creme, Terrakotta, Kakaobraun, Moosgrün, Bernstein */
 :root {
   --haupt: #9d5a3d;       /* Terrakotta: Knöpfe und ausgewählte Elemente (weiße Schrift darauf, Kontrast 5,3 : 1) */
   --haupt-text: #8a4a30;  /* Terrakotta als Schrift-/Linienfarbe auf hellem Grund (6,4 : 1) */

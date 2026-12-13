@@ -1,9 +1,9 @@
-# CavePlanner – „Unsere Höhle im Griff“
+# CAVEplanner – „Unsere Höhle im Griff“
 
 > **⚠️ Mockup:** Das ist noch keine funktionierende App, sondern ein Prototyp zum Ausprobieren.
 > Alle Daten bleiben nur auf dem jeweiligen Gerät (Browser-Speicher); es gibt noch keine Datenbank und keine Anmeldung.
 
-CavePlanner soll eine kleine Haushalts-App für Wohngemeinschaften und Familien werden:
+CAVEplanner soll eine kleine Haushalts-App für Wohngemeinschaften und Familien werden:
 gemeinsame Ein- und Ausgaben aufteilen und abrechnen, später auch Einkaufsliste, Müllkalender und Pinnwand.
 Sie läuft als Web-App (PWA) im Browser und lässt sich auf dem Handy zum Startbildschirm hinzufügen.
 
@@ -32,4 +32,4 @@ Lokal starten: Ordner mit einem beliebigen Webserver ausliefern (zum Beispiel `n
 - **Keine Beratung:** Die Rechnung ist ein Hilfsmittel ohne Gewähr.
 - **Symbol:** Das App-Symbol wurde mit einer KI (Gemini) erzeugt.
 - **Symbole in der Navigation:** im Stil der [Feather Icons](https://feathericons.com) (MIT-Lizenz), siehe `THIRD-PARTY-NOTICES.txt`.
-- **Lizenz:** noch nicht festgelegt; bis dahin gilt: alle Rechte vorbehalten.
+- **Lizenz:** [MIT](LICENSE).

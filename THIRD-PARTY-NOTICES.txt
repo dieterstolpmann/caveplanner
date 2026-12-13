@@ -1,4 +1,4 @@
-Drittanbieter-Hinweise für CavePlanner
+Drittanbieter-Hinweise für CAVEplanner
 
 Feather Icons (https://github.com/feathericons/feather)
 Die Linien-Symbole der Navigation (js/icons.js) sind im Stil der Feather Icons gezeichnet.
