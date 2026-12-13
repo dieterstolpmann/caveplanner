@@ -1,0 +1,349 @@
+// Kernlogik der Einkaufslisten (ohne Oberfläche, ohne Speicher): Schreibweisen, Mengen, Abteilungen,
+// Rundgang-Sortierung, Abhaken mit Rückgängig, Archiv. Reine Funktionen auf einem Zustandsobjekt, damit sie sich testen lassen
+// (siehe Werkstatt: Scripts/teste_einkauf.mjs).
+//
+// Zustand:
+//   { v, listen:[{ id, name, farbe, schema, privat, archiviert, bloecke:[{id,name,eltern|null,archiviert}],  // Blöcke bilden einen Baum (beliebig tief)
+//                  eintraege:[{ id, name, menge, notiz, block|null, erledigt|null }] }],
+//     katalog:{ [normalform]: { name, abt|null, menge } },      // gemeinsame Vorgabenliste aller Listen
+//     laeden:[{ id, name, reihenfolge:[abt-Ids] }], laden, aktiv }
+
+// Abteilungen in der Reihenfolge eines typischen Supermarkt-Rundgangs (Namen kommen über t('einkauf.abt.<id>'))
+export const SUPERMARKT = ['obst', 'backwaren', 'milch', 'kaese', 'wurst', 'fleisch', 'fisch', 'tiefkuehl', 'konserven', 'trocken',
+  'gewuerze', 'fruehstueck', 'suesses', 'getraenke', 'drogerie', 'haushalt', 'nonfood'];
+export const BAUMARKT = ['eisenwaren', 'werkzeug', 'sanitaer', 'elektro', 'holz', 'farben', 'garten'];
+export const ALLE_ABT = [...SUPERMARKT, ...BAUMARKT, 'sonstiges'];
+export const SCHEMEN = ['supermarkt', 'baumarkt'];
+export const FARBEN = ['#9d5a3d', '#4d6a1d', '#2f6f9f', '#8a4f9e', '#b3261e', '#b87000'];
+export const MAX_ABGEHAKT = 10;
+
+const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// ---------- Schreibweisen ----------
+
+// Einheitliche Form zum Vergleichen: Kleinschreibung, ä=ae, ö=oe, ü=ue, ß=ss, Akzente weg, Satzzeichen weg, Leerzeichen ordnen.
+export function normalform(text) {
+  return String(text ?? '').toLowerCase()
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+// Noch gröber (ae→a …): findet auch „Kase“ für „Käse“. Nur für Vorschläge, nie zum automatischen Zusammenführen.
+const grob = key => key.replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
+
+// Editierabstand; ein Buchstabendreher (Joghrut ↔ Joghurt) zählt als ein Fehler
+export function editierabstand(a, b) {
+  if (a === b) return 0;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+const erlaubterAbstand = laenge => (laenge >= 8 ? 2 : laenge >= 5 ? 1 : 0); // kurze Wörter (Eis, Reis, Mais) nie „ähnlich“
+
+// Ähnlichster vorhandener Katalog-Eintrag zu einer Eingabe (nur Vorschlag „Meintest du …?“), oder null
+export function aehnlich(katalog, text) {
+  const k = normalform(text);
+  if (!k || katalog[k]) return null;
+  const g = grob(k);
+  let bester = null;
+  for (const [schluessel, e] of Object.entries(katalog)) {
+    const gs = grob(schluessel);
+    let d = g === gs ? 0.5 : editierabstand(g, gs);
+    if (d !== 0.5 && d > erlaubterAbstand(Math.min(g.length, gs.length))) continue;
+    if (!bester || d < bester.d || (d === bester.d && (e.n ?? 0) > (bester.n ?? 0))) bester = { d, name: e.name, n: e.n };
+  }
+  return bester ? bester.name : null;
+}
+
+// Vorschläge beim Tippen: erst Wortanfang, dann enthalten; häufig Benutzte zuerst
+export function vorschlaege(katalog, text, max = 6) {
+  const k = normalform(text);
+  if (!k) return [];
+  const treffer = [];
+  for (const [schluessel, e] of Object.entries(katalog)) {
+    const worte = schluessel.split(' ');
+    const rang = schluessel.startsWith(k) ? 0 : worte.some(w => w.startsWith(k)) ? 1 : schluessel.includes(k) ? 2 : -1;
+    if (rang >= 0) treffer.push({ rang, e });
+  }
+  treffer.sort((a, b) => a.rang - b.rang || (b.e.n ?? 0) - (a.e.n ?? 0) || a.e.name.localeCompare(b.e.name, 'de'));
+  return treffer.slice(0, max).map(x => x.e.name);
+}
+
+// ---------- Mengen ----------
+
+const EINHEIT = '(?:kg|g|mg|ml|cl|l|liter|stk\\.?|st\\.?|stück|packungen?|pckg?\\.?|pck\\.?|pkg?\\.?|ltr\\.?|päckchen|dosen?|flaschen?|kisten?|kästen|kasten|kartons?|paletten?|beutel|gläser|glas|bunde?|bund|netze?|netz|tüten?|rollen?|becher|stangen?)';
+const ZAHL = '\\d+(?:[.,]\\d+)?';
+const VORNE = new RegExp(`^(${ZAHL})\\s*(x|×)?\\s*(${EINHEIT})?\\s+(\\S.*)$`, 'i');
+const HINTEN = new RegExp(`^(\\S.*?)\\s+(${ZAHL})\\s*(x|×|${EINHEIT})\\s*$`, 'i');
+const HINTEN_ZAHL = /^(\S.*?)\s+(\d{1,2})\s*$/;
+const MINDEST = new RegExp(`^(mind\\.?|mindestens|min\\.?)\\s+(${ZAHL})\\s*(${EINHEIT})?\\s+(\\S.*)$`, 'i');
+const EIN = new RegExp(`^(ein|eine|einen|zwei|drei|vier|fünf)\\s+(${EINHEIT})\\s+(\\S.*)$`, 'i');
+const ZAHLWORT = { ein: '1', eine: '1', einen: '1', zwei: '2', drei: '3', vier: '4', fünf: '5' };
+
+// „2 Käse“, „Hack 500g“, „1 Kiste Bier“, „mind. 5 Stück Brötchen“ → { name, menge }.
+// Zahlen, die zum Produkt gehören (4711, „Quark (40 %)“, „Fünf-Gewürze-Pulver“), werden nicht abgetrennt.
+export function parseMenge(eingabe) {
+  const text = String(eingabe ?? '').trim().replace(/\s+/g, ' ');
+  let m;
+  if ((m = text.match(MINDEST))) return { name: m[4], menge: `mind. ${m[2]}${m[3] ? ' ' + m[3] : ''}` };
+  if ((m = text.match(EIN))) return { name: m[3], menge: `${ZAHLWORT[m[1].toLowerCase()]} ${m[2]}` };
+  if ((m = text.match(VORNE))) {
+    const zahl = parseFloat(m[1].replace(',', '.'));
+    const einheit = m[3];
+    if (!einheit && (zahl > 99 || /^[%(]/.test(m[4]))) return { name: text, menge: '' }; // 4711 …, „40 %“
+    return { name: m[4], menge: [m[1], m[2] ? '×' : '', einheit].filter(Boolean).join(' ').replace(' ×', '×') };
+  }
+  if ((m = text.match(HINTEN))) return { name: m[1], menge: `${m[2]}${/^(x|×)$/i.test(m[3]) ? '×' : ' ' + m[3]}` };
+  if ((m = text.match(HINTEN_ZAHL)) && !/[%(]$/.test(m[1]) && !/\d$/.test(m[1])) return { name: m[1], menge: m[2] };
+  return { name: text, menge: '' };
+}
+
+// ---------- Abteilung aus Stichworten (ohne KI) ----------
+
+// Reihenfolge zählt: der erste Treffer gewinnt. Stichworte stehen in Normalform (ae, oe, ue, ss).
+const REGELN = [
+  ['trocken', /milchreis|reismehl/], ['kaese', /kaese|mozzarella|parmesan|gouda|emmentaler|camembert|gorgonzola|feta|raclette/],
+  ['wurst', /wurst|salami|schinken|speck|aufschnitt|mortadella|cabanossi|leberkaese/],
+  ['fisch', /fisch|lachs|forelle|thunfisch|garnele|hering/],
+  ['fleisch', /fleisch|\bhack|steak|huhn|haehnchen|\bpute|\bgans\b|\bente\b|kotelett|schnitzel|\bfilet|gulasch|braten/],
+  ['tiefkuehl', /tiefkuehl|\beis\b|speiseeis|eiscreme|pizza|pommes|maultasche|knoedel/],
+  ['konserven', /passierte|tomatenmark|rote beete|\bdose|konserve|\bmais\b|erbsen|linsen|oliven|cornichons|suppe/],
+  ['getraenke', /wasser|saft\b|limo|cola|\bbier|bier\b|\bwein|wein\b|sekt|schnaps|likoer|cidre|sirup|aperol|\brum\b|vodka|\bgin\b|\bmate\b|brause/],
+  ['milch', /milch|joghurt|quark|sahne|creme fraiche|butter|\beier\b|^ei$|frischkaese|pudding|kefir|schmand|margarine/],
+  ['backwaren', /\bbrot|broetchen|brezel|kuchen|croissant|baguette|toast|knaeckebrot|ciabatta|gebaeck/],
+  ['fruehstueck', /kaffee|\btee\b|tee\b|kakao|marmelade|konfituere|honig|nutella|ahornsirup|aufstrich|muesli|cornflakes/],
+  ['suesses', /schoko|keks|bonbon|gummi|chips|nuss|nuesse|erdnuss|praline|knabber|riegel|lakritz|kaugummi|haribo/],
+  ['obst', /apfel|aepfel|birne|banane|orange|zitrone|limette|beere|traube|kirsche|melone|mango|ananas|kiwi|tomate|gurke|salat|paprika|karotte|moehre|kartoffel|zwiebel|knoblauch|\blauch|kohl|brokkoli|pilz|champignon|radieschen|ingwer|zucchini|aubergine|fenchel|spargel|kraeuter|petersilie|basilikum|gemuese|obst/],
+  ['gewuerze', /\bsalz|pfeffer|gewuerz|essig|oel\b|\boel|sauce|sosse|ketchup|senf|mayonnaise|bruehe|curry|paprikapulver|zimt|vanille|dressing|majo/],
+  ['trocken', /nudel|spaghetti|\breis|reis\b|mehl|zucker|backpulver|natron|gelatine|haferflocken|griess|couscous|panade|hefe/],
+  ['drogerie', /zahn|seife|duschgel|shampoo|\bdeo\b|haarspray|pflaster|rasier|\bcreme\b|tampon|binden|watte|q tips|taschentuch|\bbad\b|badezusatz|mundwasser|sonnencreme|medizin/],
+  ['haushalt', /reiniger|spuelmittel|spuelmaschine|muellbeutel|muellsack|kuechenrolle|backpapier|alufolie|frischhaltefolie|schwamm|waschmittel|weichspueler|toilettenpapier|klopapier|rohrfrei|kerze|batterie|gluehbirne/],
+];
+export function abteilungVorschlag(name) {
+  const k = normalform(name);
+  for (const [abt, re] of REGELN) if (re.test(k)) return abt;
+  return null;
+}
+
+// ---------- Zustand ----------
+
+export function leererZustand() {
+  return {
+    v: 1, listen: [], katalog: {}, aktiv: null,
+    laeden: [{ id: 'markt1', name: 'Markt 1', reihenfolge: [...SUPERMARKT] }], laden: 'markt1',
+  };
+}
+
+export const aktiveListen = z => z.listen.filter(l => !l.archiviert);
+export const sichtbareListen = (z, privatErlaubt = true) => aktiveListen(z).filter(l => privatErlaubt || !l.privat);
+export const findeListe = (z, id) => z.listen.find(l => l.id === id);
+
+export function neueListe(z, { name, farbe, schema = 'supermarkt', privat = false }) {
+  const nr = z.listen.length;
+  const l = { id: neueId(), name: String(name).trim() || 'Liste', farbe: farbe ?? FARBEN[nr % FARBEN.length], schema, privat, archiviert: false, bloecke: [], eintraege: [] };
+  z.listen.push(l);
+  z.aktiv ??= l.id;
+  return l;
+}
+// Block anlegen (auf oberster Ebene oder als Untergruppe eines anderen Blocks)
+export function neuerBlock(liste, name, eltern = null) {
+  const n = String(name).trim();
+  if (!n) return null;
+  const vorhanden = liste.bloecke.find(b => !b.archiviert && (b.eltern ?? null) === (eltern ?? null) && normalform(b.name) === normalform(n));
+  if (vorhanden) return vorhanden;
+  const b = { id: neueId(), name: n, eltern: eltern ?? null, archiviert: false };
+  liste.bloecke.push(b);
+  return b;
+}
+// Kette vom obersten Block bis zu diesem Block (leer für „kein Block“)
+export function blockKette(liste, id) {
+  const kette = [];
+  let b = liste.bloecke.find(x => x.id === id);
+  while (b && kette.length < 50) { kette.unshift(b); b = b.eltern ? liste.bloecke.find(x => x.id === b.eltern) : null; }
+  return kette;
+}
+export const blockPfad = (liste, id) => blockKette(liste, id).map(b => b.name);
+// Ein Block ist nur sichtbar, wenn er und alle Blöcke darüber nicht archiviert sind
+export const blockSichtbar = (liste, id) => !id || (blockKette(liste, id).length > 0 && blockKette(liste, id).every(b => !b.archiviert));
+const nachkommen = (liste, id) => {
+  const ids = [];
+  const sammle = e => { for (const b of liste.bloecke.filter(x => x.eltern === e)) { ids.push(b.id); sammle(b.id); } };
+  sammle(id);
+  return ids;
+};
+
+const ersteGross = s => s.charAt(0).toLocaleUpperCase('de') + s.slice(1);
+
+// Eintrag in den Katalog bringen (Schreibweise vereinheitlichen) und zurückgeben
+export function katalogEintrag(z, name) {
+  const k = normalform(name);
+  if (!z.katalog[k]) z.katalog[k] = { name: ersteGross(name.trim()), abt: abteilungVorschlag(name), menge: '', n: 0, neu: true };
+  return z.katalog[k];
+}
+
+// Text aus dem Eingabefeld auf die Liste setzen. art: 'neu' | 'schon' (steht in diesem Block schon, unerledigt) | 'leer'
+export function fuegeHinzu(z, liste, text, blockId = null) {
+  const p = parseMenge(text);
+  const name = p.name.trim();
+  const k = normalform(name);
+  if (!k) return { art: 'leer' };
+  const kat = katalogEintrag(z, name);
+  const doppelt = liste.eintraege.find(e => !e.erledigt && (e.block ?? null) === (blockId ?? null) && normalform(e.name) === k);
+  if (doppelt) return { art: 'schon', eintrag: doppelt };
+  const e = { id: neueId(), name: kat.name, menge: p.menge || kat.menge || '', notiz: '', block: blockId, erledigt: null };
+  if (p.menge) kat.menge = p.menge; // merkt sich die zuletzt benutzte Menge
+  kat.n = (kat.n ?? 0) + 1;
+  liste.eintraege.push(e);
+  return { art: 'neu', eintrag: e, neuImKatalog: !!kat.neu && kat.n === 1, abtOffen: !kat.abt };
+}
+
+export function abtDesEintrags(z, e) { return z.katalog[normalform(e.name)]?.abt ?? null; }
+export function setzeAbteilung(z, name, abt) {
+  const kat = katalogEintrag(z, name);
+  kat.abt = abt || null;
+  delete kat.neu;
+}
+
+// Abhaken: Eintrag verschwindet; die letzten MAX_ABGEHAKT bleiben zum Zurückholen, ältere werden verworfen
+let uhr = 0;
+export function abhaken(liste, id) {
+  const e = liste.eintraege.find(x => x.id === id);
+  if (!e || e.erledigt) return null;
+  e.erledigt = Date.now() * 1000 + (uhr++ % 1000);
+  const erledigte = liste.eintraege.filter(x => x.erledigt).sort((a, b) => b.erledigt - a.erledigt);
+  for (const alt of erledigte.slice(MAX_ABGEHAKT)) liste.eintraege.splice(liste.eintraege.indexOf(alt), 1);
+  return e;
+}
+export function rueckgaengig(liste, id) {
+  const e = liste.eintraege.find(x => x.id === id && x.erledigt);
+  if (e) e.erledigt = null;
+  return e ?? null;
+}
+export const zuletztAbgehakt = liste => liste.eintraege.filter(e => e.erledigt).sort((a, b) => b.erledigt - a.erledigt).slice(0, MAX_ABGEHAKT);
+// Offene Einträge; die Einträge eines archivierten Blocks zählen nicht mit
+export const offene = liste => liste.eintraege.filter(e => !e.erledigt && blockSichtbar(liste, e.block));
+
+// ---------- Ansichten ----------
+
+// Nach Block: Baum. Wurzel = Einträge ohne Block (ohne Überschrift), darunter die Blöcke mit ihren Untergruppen.
+// Jeder Knoten: { block, eintraege (direkt), kinder, summe (offene Einträge samt Untergruppen) }
+export function nachBlock(liste) {
+  const o = offene(liste);
+  const knoten = (block) => {
+    const kinder = liste.bloecke.filter(b => (b.eltern ?? null) === (block?.id ?? null) && !b.archiviert).map(knoten);
+    const eintraege = o.filter(e => (e.block ?? null) === (block?.id ?? null));
+    return { block, eintraege, kinder, summe: eintraege.length + kinder.reduce((a, k) => a + k.summe, 0) };
+  };
+  return knoten(null);
+}
+
+// Rundgang: Abteilungen in der Reihenfolge des Ladens (bzw. der Baumarkt-Abteilungen); Unbekanntes unter „sonstiges“ am Ende
+export function reihenfolgeFuer(z, liste) {
+  if (liste.schema === 'baumarkt') return [...BAUMARKT, ...SUPERMARKT];
+  const laden = z.laeden.find(l => l.id === z.laden) ?? z.laeden[0];
+  const rest = SUPERMARKT.filter(a => !laden.reihenfolge.includes(a));
+  return [...laden.reihenfolge.filter(a => SUPERMARKT.includes(a)), ...rest, ...BAUMARKT];
+}
+export function rundgang(z, liste) {
+  const reihe = reihenfolgeFuer(z, liste);
+  const o = offene(liste);
+  const gruppen = new Map();
+  for (const e of o) {
+    let abt = abtDesEintrags(z, e);
+    if (!abt || !ALLE_ABT.includes(abt)) abt = 'sonstiges';
+    if (!gruppen.has(abt)) gruppen.set(abt, []);
+    gruppen.get(abt).push(e);
+  }
+  const ergebnis = [];
+  for (const abt of [...reihe, 'sonstiges']) {
+    if (!gruppen.has(abt)) continue;
+    ergebnis.push({ abt, eintraege: gruppen.get(abt).sort((a, b) => normalform(a.name).localeCompare(normalform(b.name)) || (a.block ?? '').localeCompare(b.block ?? '')) });
+  }
+  return ergebnis;
+}
+
+// Suche über alle Blöcke einer Liste (Käsetheke)
+export const sucheInListe = (liste, text) => {
+  const k = normalform(text);
+  return k ? offene(liste).filter(e => normalform(e.name).includes(k)) : offene(liste);
+};
+
+// ---------- Archiv ----------
+
+// Archivieren: ein Block nimmt seine Untergruppen mit (sie werden mit ausgeblendet)
+export function archiviere(liste, blockId) {
+  if (blockId) { const b = liste.bloecke.find(x => x.id === blockId); if (b) b.archiviert = true; return; }
+  liste.archiviert = true;
+}
+export function stelleWiederHer(z, listeId, blockId) {
+  const l = findeListe(z, listeId);
+  if (!l) return;
+  if (blockId) { const b = l.bloecke.find(x => x.id === blockId); if (b) b.archiviert = false; } else l.archiviert = false;
+}
+export function loescheEndgueltig(z, listeId, blockId) {
+  const l = findeListe(z, listeId);
+  if (!l) return;
+  if (blockId) {
+    const weg = new Set([blockId, ...nachkommen(l, blockId)]);
+    l.bloecke = l.bloecke.filter(b => !weg.has(b.id));
+    l.eintraege = l.eintraege.filter(e => !weg.has(e.block));
+  } else z.listen = z.listen.filter(x => x.id !== listeId);
+  if (z.aktiv === listeId) z.aktiv = aktiveListen(z)[0]?.id ?? null;
+}
+
+// ---------- Vorgabenliste ein-/ausspielen ----------
+
+export const katalogListe = z => Object.values(z.katalog).map(({ name, abt, menge }) => ({ name, abt, menge: menge || undefined })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+// Ergänzt die Vorgabenliste; Vorhandenes bleibt, nur eine fehlende Abteilung wird nachgetragen
+export function importiereKatalog(z, liste) {
+  let neu = 0, ergaenzt = 0;
+  for (const x of Array.isArray(liste) ? liste : []) {
+    if (!x?.name) continue;
+    const k = normalform(x.name);
+    if (!k) continue;
+    const abt = ALLE_ABT.includes(x.abt) ? x.abt : null;
+    if (!z.katalog[k]) { z.katalog[k] = { name: String(x.name).trim(), abt, menge: x.menge ?? '', n: 0 }; neu++; }
+    else if (!z.katalog[k].abt && abt) { z.katalog[k].abt = abt; delete z.katalog[k].neu; ergaenzt++; }
+  }
+  return { neu, ergaenzt };
+}
+// Ganze Einkaufslisten (z. B. die aktuelle Liste aus Keep) einspielen: { listen:[{ name, farbe?, schema?, bloecke?, eintraege:[{ name, menge?, notiz?, block? }] }] }
+export function importiereListen(z, daten) {
+  let eintraege = 0;
+  for (const dl of daten?.listen ?? []) {
+    let l = z.listen.find(x => !x.archiviert && normalform(x.name) === normalform(dl.name));
+    l ??= neueListe(z, { name: dl.name, farbe: dl.farbe, schema: dl.schema });
+    for (const e of dl.eintraege ?? []) {
+      let b = null; // Block als Name oder als Pfad [Weihnachten, Fondue]
+      for (const teil of [].concat(e.block ?? [])) b = neuerBlock(l, teil, b?.id ?? null);
+      const r = fuegeHinzu(z, l, e.name, b?.id ?? null);
+      if (r.art === 'neu') { eintraege++; if (e.notiz) r.eintrag.notiz = e.notiz; if (e.menge) r.eintrag.menge = e.menge; }
+    }
+  }
+  return { eintraege };
+}
+
+// Eingerückten Text (so wie man ihn in Notiz-Apps schreibt) in Einträge mit Gruppenpfad zerlegen:
+//   Für Weihnachten        ← Zeile mit tiefer eingerückten Zeilen darunter = Gruppe (ein „Für “ davor entfällt)
+//     Milch 6 ltr          ← Eintrag in „Weihnachten“
+//     Für Fondue           ← Untergruppe
+//       Spiritus           ← Eintrag in „Weihnachten › Fondue“
+// → [{ name: 'Milch 6 ltr', block: ['Weihnachten'] }, { name: 'Spiritus', block: ['Weihnachten', 'Fondue'] }, …]
+export function parseEingerueckt(text) {
+  const zeilen = String(text ?? '').replace(/\t/g, '    ').split(/\r?\n/)
+    .map(z => ({ tief: z.match(/^ */)[0].length, text: z.trim() })).filter(z => z.text);
+  const ergebnis = [];
+  const stapel = [];
+  zeilen.forEach((z, i) => {
+    while (stapel.length && stapel[stapel.length - 1].tief >= z.tief) stapel.pop();
+    if (zeilen[i + 1] && zeilen[i + 1].tief > z.tief) stapel.push({ tief: z.tief, name: z.text.replace(/^für\s+/i, '').replace(/\s*:$/, '') });
+    else ergebnis.push({ name: z.text, block: stapel.map(s => s.name) });
+  });
+  return ergebnis;
+}

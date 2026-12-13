@@ -10,6 +10,7 @@ import {
 import { standText, mailLink, abschlussText } from './bericht.js';
 import { parseCsv, flatasticZuEintraegen } from './import.js';
 import { speicher, modus, setzeModus } from './speicher.js';
+import { einkaufTabs, zeichneEinkaufen, einkaufInit } from './einkauf-ui.js';
 import { ICONS, BEREICHE } from './icons.js';
 
 const ICH_KEY = 'haushalt.ich';
@@ -81,16 +82,21 @@ function zeichne() {
 
   // Zweites Menü oben (nur Finanzen)
   const tabs = $('#tabs');
-  tabs.hidden = !finanzen;
+  const einkaufen = bereich === 'einkaufen';
+  tabs.hidden = !(finanzen || einkaufen); // Finanzen: Übersicht/Abrechnung/Archiv, Einkaufen: eine Liste je Reiter
   if (finanzen) {
     tabs.innerHTML = FINANZ_TABS.map(x =>
       `<button type="button" role="tab" data-tab="${x}" aria-selected="${x === tab}">${esc(t('app.tab.' + x))}</button>`).join('');
+  } else if (einkaufen) {
+    tabs.innerHTML = einkaufTabs();
   }
   $('#neuKnopf').hidden = !(finanzen && tab === 'uebersicht');
 
   if (finanzen) {
     $('#inhalt').innerHTML = { uebersicht: zeichneFinanzUebersicht, abrechnung: zeichneUebersicht, archiv: zeichneAbschluesse }[tab]();
     if (tab === 'uebersicht') filtereListe();
+  } else if (einkaufen) {
+    $('#inhalt').innerHTML = zeichneEinkaufen();
   } else if (bereich === 'menue') {
     $('#inhalt').innerHTML = zeichneEinstellungen();
   } else {
@@ -882,5 +888,6 @@ async function start() {
   zeichne();
   if (!einrichtung()) ichAbfragen();
 }
+einkaufInit({ neuZeichnen: zeichne, bestaetige, meldung });
 start();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
