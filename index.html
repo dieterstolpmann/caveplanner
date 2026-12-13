@@ -14,6 +14,40 @@
 <script src="version.js"></script>
 </head>
 <body>
+<!-- Startbild: zeigt kurz Name, Bedeutung und Zweck. Verschwindet nach 2 Sekunden; solange ein Finger (oder die Maus) gedrückt ist, bleibt es stehen. -->
+<div id="splash" class="splash" role="status">
+  <img src="icon-512.png" alt="" width="512" height="512" class="splash-icon" draggable="false">
+  <h2 class="splash-titel" data-i18n="app.name">CAVEplanner</h2>
+  <p class="splash-slogan" data-i18n="app.slogan">Unsere Höhle im Griff</p>
+  <p class="splash-bedeutung" data-i18n-html="app.splash.bedeutung"><b>C</b>hecklisten · <b>A</b>usgaben · <b>V</b>orräte · <b>E</b>rledigungen</p>
+  <p class="splash-zweck" data-i18n="app.splash.zweck">Die gemeinsame Haushaltskasse für alle, die zusammen wohnen – später auch mit Einkauf, Müllkalender und Pinnwand.</p>
+  <p class="splash-fuss" data-i18n="app.splash.fuss">by Dieter Stolpmann with Claude Code</p>
+</div>
+<script>
+(function () {
+  var el = document.getElementById('splash');
+  var q = location.search;
+  // Automatische Tests (und ?splash=aus) überspringen das Startbild; ?splash=an erzwingt es.
+  if (q.indexOf('splash=an') < 0 && (navigator.webdriver || q.indexOf('splash=aus') >= 0)) { el.remove(); return; }
+  var timer, weg = false;
+  function ausblenden() {
+    if (weg) return; weg = true;
+    clearTimeout(timer);
+    window.removeEventListener('pointerdown', halten);
+    window.removeEventListener('pointerup', loslassen);
+    window.removeEventListener('pointercancel', loslassen);
+    el.classList.add('splash-weg');
+    setTimeout(function () { el.remove(); }, 500);
+  }
+  function halten() { clearTimeout(timer); }          // Finger drauf: nicht ausblenden …
+  function loslassen() { ausblenden(); }               // … erst wenn er wieder weg ist
+  window.addEventListener('pointerdown', halten);
+  window.addEventListener('pointerup', loslassen);
+  window.addEventListener('pointercancel', loslassen);
+  el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  timer = setTimeout(ausblenden, 2000);
+})();
+</script>
 <header class="kopf">
   <div class="kopfzeile">
     <div class="titelblock"><h1 id="titel">CAVEplanner</h1><span class="mockup" data-i18n="app.mockup">Mockup</span></div>

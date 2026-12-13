@@ -3,7 +3,7 @@
 importScripts('version.js'); // setzt self.APP_VERSION
 const CACHE = 'caveplanner-v' + self.APP_VERSION;
 const DATEIEN = [
-  './', 'index.html', 'version.js', 'manifest.webmanifest', 'css/style.css', 'icon-192.png', 'favicon.png',
+  './', 'index.html', 'version.js', 'manifest.webmanifest', 'css/style.css', 'icon-192.png', 'icon-512.png', 'favicon.png',
   'js/app.js', 'js/bericht.js', 'js/icons.js', 'js/i18n.js', 'js/rechnen.js', 'js/import.js', 'js/speicher.js', 'js/speicher-lokal.js', 'js/speicher-cloud.js', 'js/firebase-config.js',
   'js/lang/alle.js', 'js/lang/app.js',
 ];
