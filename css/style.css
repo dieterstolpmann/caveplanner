@@ -164,3 +164,10 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 .knoepfe { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
 .dlgtext p { margin: 0 0 8px; }
 #bestaetigung { z-index: 20; }
+
+/* Anmeldeseite: ohne untere Leiste und Reiter */
+.anmeldung #leiste, .anmeldung #tabs, .anmeldung #neuKnopf { display: none; }
+.login { text-align: center; }
+.login img { border-radius: 18px; }
+.login .slogan { margin: 0 0 .75rem; color: var(--leise); }
+.login .breit { margin-top: .6rem; }

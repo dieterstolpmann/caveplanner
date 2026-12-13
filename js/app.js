@@ -9,7 +9,7 @@ import {
 } from './rechnen.js';
 import { standText, mailLink, abschlussText } from './bericht.js';
 import { parseCsv, flatasticZuEintraegen } from './import.js';
-import { speicher } from './speicher.js';
+import { speicher, modus, setzeModus } from './speicher.js';
 import { ICONS, BEREICHE } from './icons.js';
 
 const ICH_KEY = 'haushalt.ich';
@@ -21,6 +21,7 @@ const FINANZ_TABS = ['uebersicht', 'abrechnung', 'archiv'];
 let bereich = 'finanzen'; // Hauptpunkt der Leiste unten
 let tab = 'uebersicht'; // zweites Menü oben (nur in Finanzen)
 let ich = localStorage.getItem(ICH_KEY);
+const festeWahl = () => { const p = speicher.meinePerson(); if (p) ich = p; };
 let suchtext = '';
 let neuerAbschluss = null; // frisch gemachter Kassensturz: in „Abschlüsse“ aufgeklappt
 
@@ -257,11 +258,32 @@ function zeichneAbschluesse() {
   return html;
 }
 
+// In der Produktivversion bestimmt das Google-Konto, wer man ist; im Testmodus (und lokal) wählt man selbst.
+function festePerson() {
+  const p = speicher.meinePerson();
+  return p && personenIds().includes(p) ? p : null;
+}
+
+function kontoKarte() {
+  const nutzer = speicher.benutzer();
+  if (modus === 'cloud') {
+    return `<section class="karte"><h2>${esc(t('app.konto.titel'))}</h2>
+      <p>${esc(t('app.konto.angemeldet', { email: nutzer?.email ?? '?' }))}</p>
+      <label class="schalter"><input type="checkbox" id="testmodus" ${S.testmodus ? 'checked' : ''}> ${esc(t('app.konto.testmodus'))}</label>
+      <p class="leise">${esc(t(S.testmodus ? 'app.konto.testmodusAn' : 'app.konto.testmodusAus'))}</p>
+      <div class="reihe"><button class="sek" data-aktion="abmelden">${esc(t('app.konto.abmelden'))}</button>
+      <button class="sek" data-aktion="zu-lokal">${esc(t('app.konto.zuLokal'))}</button></div></section>`;
+  }
+  return `<section class="karte"><h2>${esc(t('app.konto.titel'))}</h2><p class="leise">${esc(t('app.konto.lokal'))}</p>
+    <button class="sek breit" data-aktion="zu-cloud">${esc(t('app.konto.zuCloud'))}</button></section>`;
+}
+
 function zeichneEinstellungen() {
   const papierkorb = S.eintraege.filter(e => e.geloescht && !e.abschluss && e.angelegtVon === ich);
   let html = `<section class="karte menuekopf"><img src="icon-192.png" alt="" width="64" height="64"><div><b>${esc(t('app.name'))} <span class="mockup">${esc(t('app.mockup'))}</span></b><span class="leise">${esc(t('app.slogan'))}</span></div></section>`;
-  html += `<p class="hinweis">${esc(t('app.mockupHinweis'))}</p>`;
-  html += `<section class="karte"><h2>${esc(t('app.es.ich'))}</h2>
+  html += `<p class="hinweis">${esc(t(modus === 'cloud' ? 'app.mockupHinweisCloud' : 'app.mockupHinweis'))}</p>`;
+  html += kontoKarte();
+  if (!festePerson()) html += `<section class="karte"><h2>${esc(t('app.es.ich'))}</h2>
     <p class="leise">${esc(t('app.es.ichHinweis'))}</p>
     <select id="ichWahl"><option value="">–</option>${S.personen.map(p => `<option value="${esc(p.id)}" ${p.id === ich ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></section>`;
 
@@ -305,7 +327,7 @@ function zeichneEinstellungen() {
   if (SPRACHEN.length > 1) {
     html += `<section class="karte"><h2>${esc(t('app.es.sprache'))}</h2><select id="sprachWahl">${SPRACHEN.map(s => `<option value="${s.code}" ${s.code === sprache() ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></section>`;
   }
-  html += `<p class="leise mitte">${esc(t('app.es.version', { version: self.APP_VERSION ?? '?' }))} · ${esc(t('app.es.prototyp'))}</p>`;
+  html += `<p class="leise mitte">${esc(t('app.es.version', { version: self.APP_VERSION ?? '?' }))} · ${esc(t(modus === 'cloud' ? 'app.es.prototypCloud' : 'app.es.prototyp'))}</p>`;
   return html;
 }
 
@@ -651,11 +673,14 @@ document.addEventListener('click', async ev => {
       await speicher.setzeEinstellungen({ personen: [...S.personen, neuePerson(n, S.personen)] });
       return;
     }
+    case 'abmelden': await speicher.abmelden(); location.reload(); return;
+    case 'zu-lokal': setzeModus('lokal'); location.reload(); return;
+    case 'zu-cloud': setzeModus('cloud'); location.reload(); return;
     case 'csv-import': return $('#dateiCsv').click();
     case 'sicherung-import': return $('#dateiSicherung').click();
     case 'sicherung-export': return sicherungExportieren();
     case 'alles-loeschen': {
-      if (await bestaetige(t('app.es.allesLoeschenTitel'), `<p>${esc(t('app.es.allesLoeschenText'))}</p>`, t('app.es.allesLoeschenOk'), true)) { await speicher.ersetzeAlles(null); einrichtung(); }
+      if (await bestaetige(t('app.es.allesLoeschenTitel'), `<p>${esc(t(modus === 'cloud' ? 'app.es.allesLoeschenTextCloud' : 'app.es.allesLoeschenText'))}</p>`, t('app.es.allesLoeschenOk'), true)) { await speicher.ersetzeAlles(null); einrichtung(); }
     }
   }
 });
@@ -672,6 +697,7 @@ document.addEventListener('change', async ev => {
   const el = ev.target;
   if (el.id === 'ichWahl') { ich = el.value || null; ich ? localStorage.setItem(ICH_KEY, ich) : localStorage.removeItem(ICH_KEY); zeichne(); }
   else if (el.id === 'kontoAktiv') await speicher.setzeEinstellungen({ kontoAktiv: el.checked });
+  else if (el.id === 'testmodus') await speicher.setzeEinstellungen({ testmodus: el.checked });
   else if (el.id === 'kategorien') await speicher.setzeEinstellungen({ kategorien: el.value.split('\n').map(s => s.trim()).filter(Boolean) });
   else if (el.id === 'sprachWahl') setzeSprache(el.value);
   else if (el.classList.contains('personEmail')) {
@@ -704,7 +730,7 @@ function neuePerson(n, vorhandene) {
 // Erster Start: nach den Namen im Haushalt fragen (oder eine Sicherung einspielen). Gibt true zurück, wenn der Dialog offen ist.
 function einrichtung() {
   if (S.personen.length) return false;
-  dlg.innerHTML = `<h2>${esc(t('app.start.titel'))}</h2><p class="hinweis">${esc(t('app.mockupHinweis'))}</p><p>${esc(t('app.start.text'))}</p>
+  dlg.innerHTML = `<h2>${esc(t('app.start.titel'))}</h2><p class="hinweis">${esc(t(modus === 'cloud' ? 'app.mockupHinweisCloud' : 'app.mockupHinweis'))}</p><p>${esc(t('app.start.text'))}</p>
     <label for="eNamen">${esc(t('app.start.namen'))}</label>
     <input id="eNamen" placeholder="${esc(t('app.start.beispiel'))}" autocomplete="off" enterkeyhint="done">
     <p id="fehler" class="fehler" role="alert"></p>
@@ -754,8 +780,47 @@ function ichAbfragen() {
   d.showModal();
 }
 
-uebersetzeSeite();
-baueLeiste();
-zeichne();
-if (!einrichtung()) ichAbfragen();
+// ---------- Start: Anmeldung (nur mit gemeinsamer Datenbank) ----------
+
+// Zeigt statt der App eine Anmeldeseite und wartet, bis es klappt (oder man auf „nur lokal“ umstellt).
+function anmeldeSeite(status) {
+  document.body.classList.add('anmeldung');
+  const nutzer = speicher.benutzer();
+  const texte = {
+    anmelden: [t('app.login.text'), 'anmelden'],
+    verboten: [t('app.login.verboten', { email: nutzer?.email ?? '?' }), 'anderes'],
+    fehler: [t('app.login.fehler'), 'nochmal'],
+  }[status];
+  $('#inhalt').innerHTML = `<section class="karte login"><img src="icon-192.png" alt="" width="96" height="96">
+    <h2>${esc(t('app.start.titel'))}</h2><p class="slogan">${esc(t('app.slogan'))}</p>
+    <p class="hinweis">${esc(t(modus === 'cloud' ? 'app.mockupHinweisCloud' : 'app.mockupHinweis'))}</p><p>${esc(texte[0])}</p>
+    <button class="prim breit" data-l="${texte[1]}">${esc(t(texte[1] === 'anmelden' ? 'app.login.google' : texte[1] === 'anderes' ? 'app.login.anderes' : 'app.login.nochmal'))}</button>
+    <button class="sek breit" data-l="lokal">${esc(t('app.login.lokal'))}</button></section>`;
+  return new Promise(fertig => {
+    $('#inhalt').onclick = async ev => {
+      const knopf = ev.target.closest('[data-l]');
+      if (!knopf) return;
+      $('#inhalt').onclick = null;
+      const was = knopf.dataset.l;
+      if (was === 'lokal') { setzeModus('lokal'); location.reload(); return; }
+      if (was === 'nochmal') { fertig(await speicher.init()); return; }
+      if (was === 'anderes') { await speicher.abmelden(); location.reload(); return; }
+      fertig(await speicher.anmelden()); // direkt aus dem Klick, sonst blockiert der Browser das Anmelde-Fenster
+    };
+  });
+}
+
+async function start() {
+  uebersetzeSeite();
+  baueLeiste();
+  speicher.beiFehler(err => meldung(t('app.cloud.fehlerTitel'), `<p>${esc(t('app.cloud.fehlerText', { code: err?.code ?? '?' }))}</p>`));
+  let status = await speicher.init();
+  while (status !== 'bereit') status = await anmeldeSeite(status);
+  document.body.classList.remove('anmeldung');
+  S = speicher.daten();
+  festeWahl();
+  zeichne();
+  if (!einrichtung()) ichAbfragen();
+}
+start();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

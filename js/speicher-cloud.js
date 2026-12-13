@@ -1,0 +1,178 @@
+// Gemeinsame Datenablage in Firebase (Firestore) mit Google-Anmeldung.
+// Gleiche Funktionen wie speicher-lokal.js, damit die Oberfläche (app.js) nichts davon merkt.
+//
+// Aufbau in Firestore (alles unter haushalte/haus):
+//   haushalte/haus                 personen, kontoAktiv, kategorien, testmodus, konten ({E-Mail: Personen-Kennung})
+//   haushalte/haus/eintraege/{id}  ein Eintrag
+//   haushalte/haus/abschluesse/{id} ein Monatsabschluss
+//   haushalte/haus/meta/zaehler    { wert }  laufende Nummer der Einträge
+// Wer was darf, steht in den Sicherheitsregeln (Projekt-Ordner Firebase/firestore.rules), nicht hier.
+//
+// Das Firebase-Paket wird beim ersten Start direkt von Google geladen (kein Build-Schritt nötig).
+
+import { FIREBASE_CONFIG } from './firebase-config.js';
+
+const SDK = 'https://www.gstatic.com/firebasejs/11.10.0/';
+const STANDARD_KATEGORIEN = ['Lebensmittel', 'Restaurant', 'Haushalt', 'Auto', 'Freizeit', 'Gesundheit', 'Sonstiges'];
+
+let fb; // geladene Firebase-Module
+let auth, db, hausRef, nutzer = null;
+let abmelder = []; // beendet die Live-Verbindungen
+let haus = null, eintraege = [], abschluesse = [], zaehler = 0;
+let gestartet = false; // erst nach der ersten Ladung die Oberfläche benachrichtigen
+const hoerer = new Set();
+const fehlerHoerer = new Set();
+
+const leereDaten = () => ({
+  version: 2, personen: [], kontoAktiv: true, kategorien: STANDARD_KATEGORIEN, testmodus: true, konten: {},
+  eintraege: [], abschluesse: [], zaehler: 0,
+});
+let daten = leereDaten();
+
+function baue() {
+  daten = {
+    version: 2,
+    personen: haus?.personen ?? [],
+    kontoAktiv: haus?.kontoAktiv ?? true,
+    kategorien: haus?.kategorien ?? STANDARD_KATEGORIEN,
+    testmodus: haus?.testmodus ?? true,
+    konten: haus?.konten ?? {},
+    eintraege: [...eintraege].sort((a, b) => (a.nr ?? 0) - (b.nr ?? 0)),
+    abschluesse: [...abschluesse].sort((a, b) => String(a.monat).localeCompare(String(b.monat))),
+    zaehler,
+  };
+  if (gestartet) hoerer.forEach(f => f());
+}
+
+const sauber = o => JSON.parse(JSON.stringify(o)); // Firestore mag kein „undefined“
+const warte = ms => new Promise(r => setTimeout(r, ms));
+const meldeFehler = err => { console.error(err); fehlerHoerer.forEach(f => f(err)); };
+// Schreiben: Fehler (z. B. von den Sicherheitsregeln) melden; offline nicht ewig warten – die Änderung wird später nachgeschickt.
+const schreibe = p => Promise.race([p.catch(meldeFehler), warte(6000)]);
+
+const eintragRef = id => fb.doc(hausRef, 'eintraege', id);
+const abschlussRef = id => fb.doc(hausRef, 'abschluesse', id);
+const zaehlerRef = () => fb.doc(hausRef, 'meta', 'zaehler');
+
+async function batches(operationen) { // Firestore erlaubt höchstens 500 Schritte je Stapel
+  for (let i = 0; i < operationen.length; i += 400) {
+    const b = fb.writeBatch(db);
+    for (const op of operationen.slice(i, i + 400)) op(b);
+    await schreibe(b.commit());
+  }
+}
+
+function verbinde() {
+  return new Promise(fertigMelden => {
+    const da = { haus: false, e: false, a: false, z: false };
+    let fertig = false;
+    const pruefe = () => {
+      if (fertig || !(da.haus && da.e && da.a && da.z)) return;
+      fertig = true; gestartet = true; baue(); fertigMelden('bereit');
+    };
+    const fehler = err => {
+      if (!fertig) { fertig = true; trenne(); fertigMelden(err.code === 'permission-denied' ? 'verboten' : 'fehler'); }
+      else meldeFehler(err);
+    };
+    hausRef = fb.doc(db, 'haushalte', 'haus');
+    abmelder = [
+      fb.onSnapshot(hausRef, s => { haus = s.exists() ? s.data() : null; da.haus = true; baue(); pruefe(); }, fehler),
+      fb.onSnapshot(fb.collection(hausRef, 'eintraege'), s => { eintraege = s.docs.map(d => d.data()); da.e = true; baue(); pruefe(); }, fehler),
+      fb.onSnapshot(fb.collection(hausRef, 'abschluesse'), s => { abschluesse = s.docs.map(d => d.data()); da.a = true; baue(); pruefe(); }, fehler),
+      fb.onSnapshot(zaehlerRef(), s => { zaehler = s.exists() ? s.data().wert ?? 0 : 0; da.z = true; baue(); pruefe(); }, fehler),
+    ];
+  });
+}
+
+function trenne() {
+  abmelder.forEach(f => f());
+  abmelder = []; gestartet = false; haus = null; eintraege = []; abschluesse = []; zaehler = 0; daten = leereDaten();
+}
+
+export const speicher = {
+  modus: 'cloud',
+
+  // Lädt Firebase und prüft, ob schon jemand angemeldet ist. Ergebnis: 'bereit' | 'anmelden' | 'verboten' | 'fehler'
+  async init() {
+    try {
+      const [app, au, fs] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]);
+      fb = { ...app, ...au, ...fs };
+      const a = fb.initializeApp(FIREBASE_CONFIG);
+      auth = fb.getAuth(a);
+      try {
+        db = fb.initializeFirestore(a, { localCache: fb.persistentLocalCache({ tabManager: fb.persistentMultipleTabManager() }) });
+      } catch { db = fb.getFirestore(a); }
+      nutzer = await new Promise(res => { const aus = fb.onAuthStateChanged(auth, u => { aus(); res(u); }); });
+      return nutzer ? await verbinde() : 'anmelden';
+    } catch (err) {
+      console.error(err);
+      return 'fehler';
+    }
+  },
+
+  // Muss direkt aus einem Klick aufgerufen werden (sonst blockiert der Browser das Anmelde-Fenster).
+  async anmelden() {
+    try {
+      const anbieter = new fb.GoogleAuthProvider();
+      anbieter.setCustomParameters({ prompt: 'select_account' });
+      await fb.signInWithPopup(auth, anbieter);
+      nutzer = auth.currentUser;
+      return await verbinde();
+    } catch (err) {
+      if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') console.error(err);
+      return 'anmelden';
+    }
+  },
+
+  async abmelden() { trenne(); if (auth) await fb.signOut(auth); nutzer = null; },
+  benutzer: () => nutzer ? { email: nutzer.email, name: nutzer.displayName } : null,
+  // Feste Zuordnung Google-Konto → Person (nur im Produktivbetrieb, wenn der Testmodus aus ist)
+  meinePerson: () => (nutzer && !daten.testmodus ? daten.konten[nutzer.email] ?? null : null),
+  beiFehler(f) { fehlerHoerer.add(f); },
+
+  daten: () => daten,
+  beiAenderung(f) { hoerer.add(f); return () => hoerer.delete(f); },
+
+  async neueNr() {
+    try {
+      return await fb.runTransaction(db, async tx => {
+        const s = await tx.get(zaehlerRef());
+        const n = (s.exists() ? s.data().wert ?? 0 : 0) + 1;
+        tx.set(zaehlerRef(), { wert: n });
+        return n;
+      });
+    } catch (err) { // z. B. offline: nächste freie Nummer aus den vorhandenen Einträgen
+      meldeFehler(err);
+      return Math.max(zaehler, ...eintraege.map(e => e.nr ?? 0)) + 1;
+    }
+  },
+  async setzeEintrag(e) { await schreibe(fb.setDoc(eintragRef(e.id), sauber(e))); },
+  async setzeEintraege(liste) { await batches(liste.map(e => b => b.set(eintragRef(e.id), sauber(e)))); },
+  async setzeAbschluss(a) { await schreibe(fb.setDoc(abschlussRef(a.id), sauber(a))); },
+  async loescheAbschluss(id) { await schreibe(fb.deleteDoc(abschlussRef(id))); },
+  async loescheEintragEndgueltig(id) { await schreibe(fb.deleteDoc(eintragRef(id))); },
+
+  // personen, kontoAktiv, kategorien, testmodus
+  async setzeEinstellungen(teil) {
+    const basis = haus ? {} : { version: 2, testmodus: true, kontoAktiv: daten.kontoAktiv, kategorien: daten.kategorien };
+    await schreibe(fb.setDoc(hausRef, sauber({ ...basis, ...teil }), { merge: true }));
+  },
+
+  // Sicherung einspielen oder alles zurücksetzen (ohne Argument). Löscht dabei alle vorhandenen Einträge und Abschlüsse.
+  async ersetzeAlles(neu) {
+    await batches([
+      ...eintraege.map(e => b => b.delete(eintragRef(e.id))),
+      ...abschluesse.map(a => b => b.delete(abschlussRef(a.id))),
+    ]);
+    const d = neu ? { ...leereDaten(), ...neu } : leereDaten();
+    await schreibe(fb.setDoc(hausRef, sauber({
+      version: 2, personen: d.personen, kontoAktiv: d.kontoAktiv, kategorien: d.kategorien,
+      ...(haus ? {} : { testmodus: true }),
+    }), { merge: true }));
+    await schreibe(fb.setDoc(zaehlerRef(), { wert: d.zaehler ?? 0 }));
+    await batches([
+      ...d.eintraege.map(e => b => b.set(eintragRef(e.id), sauber(e))),
+      ...d.abschluesse.map(a => b => b.set(abschlussRef(a.id), sauber(a))),
+    ]);
+  },
+};

@@ -1,81 +1,16 @@
-// Datenablage der Haushalts-App.
-//
-// PROTOTYP: Die Daten liegen nur im Browser dieses Geräts (localStorage).
-// Später wird genau diese Datei gegen eine Version mit Firebase ausgetauscht (gemeinsame Daten für alle).
-// Die Oberfläche (app.js) benutzt nur die Funktionen von „speicher“ unten – sonst nichts.
-//
-// Aufbau der Daten:
-//   personen[]    { id, name, email, gruppe }  (gruppe = Kennung für gemeinsame Konten, siehe rechnen.js)
-//   kontoAktiv    Gemeinschaftskonto benutzen?
-//   kategorien[]  Texte
-//   eintraege[]   siehe rechnen.js; dazu: id, nr (laufende Nummer), datum, titel, kategorie,
-//                 geloescht, abschluss (id des Kassensturzes oder fehlt), angelegtVon/-Am, geaendertVon/-Am
-//   abschluesse[] { id, monat ('JJJJ-MM'), datum (wann abgeschlossen), bezeichnung, von, bis, anzahl,
-//                   gruppen[{name,betrag,mitglieder}], einzel[{name,betrag}], ueberweisungen[{von,an,vonName,anName,betrag}] }
-//   zaehler       letzte vergebene laufende Nummer
+// Wählt die Datenablage: gemeinsame Datenbank (Firebase, mit Google-Anmeldung) oder nur dieses Gerät.
+// Gemerkt wird die Wahl pro Gerät. Mit ?modus=lokal bzw. ?modus=cloud in der Adresse lässt sie sich setzen (z. B. für Tests).
+import { FIREBASE_CONFIG } from './firebase-config.js';
 
-const KEY = 'haushalt.daten';
-
-const neueDaten = () => ({
-  version: 2,
-  personen: [], // wird beim ersten Start abgefragt
-  kontoAktiv: true,
-  kategorien: ['Lebensmittel', 'Restaurant', 'Haushalt', 'Auto', 'Freizeit', 'Gesundheit', 'Sonstiges'],
-  eintraege: [],
-  abschluesse: [],
-  zaehler: 0,
-});
-
-// Ältere Prototyp-Daten (Version 1) kannten keine gemeinsamen Konten und keine E-Mail-Adressen.
-function aktualisiere(d) {
-  if (d.version < 2) {
-    const vorlage = Object.fromEntries(neueDaten().personen.map(p => [p.id, p]));
-    d.personen = d.personen.map(p => ({ email: '', gruppe: vorlage[p.id]?.gruppe ?? p.id, ...p }));
-    d.version = 2;
-  }
-  return d;
+const KEY = 'cave.modus';
+const gewuenscht = new URLSearchParams(location.search).get('modus');
+if (gewuenscht === 'lokal' || gewuenscht === 'cloud') {
+  localStorage.setItem(KEY, gewuenscht);
+  history.replaceState(history.state, '', location.pathname); // Parameter wieder entfernen, sonst überstimmt er spätere Umschaltungen
 }
 
-function ausSpeicher() {
-  try {
-    const d = JSON.parse(localStorage.getItem(KEY));
-    if (d && Array.isArray(d.eintraege) && Array.isArray(d.personen)) return aktualisiere({ ...neueDaten(), ...d, version: d.version ?? 1 });
-  } catch { /* nichts oder Unsinn gespeichert */ }
-  return neueDaten();
-}
+export const setzeModus = m => localStorage.setItem(KEY, m);
+export const modus = FIREBASE_CONFIG && (localStorage.getItem(KEY) ?? 'cloud') === 'cloud' ? 'cloud' : 'lokal';
 
-let daten = ausSpeicher();
-const hoerer = new Set();
-
-function sichern() {
-  try { localStorage.setItem(KEY, JSON.stringify(daten)); } catch { /* Speicher voll */ }
-  hoerer.forEach(f => f());
-}
-
-// Änderungen aus einem anderen Tab/Fenster übernehmen
-window.addEventListener('storage', e => {
-  if (e.key === KEY) { daten = ausSpeicher(); hoerer.forEach(f => f()); }
-});
-
-function setzeIn(liste, objekt) {
-  const i = liste.findIndex(x => x.id === objekt.id);
-  if (i === -1) liste.push(objekt); else liste[i] = objekt;
-}
-
-export const speicher = {
-  // aktuelle Daten (nur lesen!)
-  daten: () => daten,
-  // Änderungen melden (die Oberfläche zeichnet sich dann neu)
-  beiAenderung(f) { hoerer.add(f); return () => hoerer.delete(f); },
-
-  async neueNr() { daten.zaehler += 1; sichern(); return daten.zaehler; },
-  async setzeEintrag(e) { setzeIn(daten.eintraege, e); sichern(); },
-  async setzeEintraege(liste) { for (const e of liste) setzeIn(daten.eintraege, e); sichern(); },
-  async setzeAbschluss(a) { setzeIn(daten.abschluesse, a); sichern(); },
-  async loescheAbschluss(id) { daten.abschluesse = daten.abschluesse.filter(a => a.id !== id); sichern(); },
-  async loescheEintragEndgueltig(id) { daten.eintraege = daten.eintraege.filter(e => e.id !== id); sichern(); },
-  // personen, kontoAktiv, kategorien
-  async setzeEinstellungen(teil) { Object.assign(daten, teil); sichern(); },
-  // Sicherung einspielen oder alles zurücksetzen (ohne Argument)
-  async ersetzeAlles(neu) { daten = neu ? { ...neueDaten(), ...neu } : neueDaten(); sichern(); },
-};
+const modul = await (modus === 'cloud' ? import('./speicher-cloud.js') : import('./speicher-lokal.js'));
+export const speicher = modul.speicher;
