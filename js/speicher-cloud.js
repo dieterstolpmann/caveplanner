@@ -54,10 +54,13 @@ const eintragRef = id => fb.doc(hausRef, 'eintraege', id);
 const abschlussRef = id => fb.doc(hausRef, 'abschluesse', id);
 const zaehlerRef = () => fb.doc(hausRef, 'meta', 'zaehler');
 
-async function batches(operationen) { // Firestore erlaubt höchstens 500 Schritte je Stapel
-  for (let i = 0; i < operationen.length; i += 400) {
+// Die Sicherheitsregeln schlagen je Schritt im Haushalts-Dokument nach (Testmodus, Konten). Firestore erlaubt dabei höchstens
+// 20 solcher Nachschlagevorgänge je Stapel – darum bewusst kleine Stapel (sonst: permission-denied bei vielen Einträgen).
+const STAPEL = 8;
+async function batches(operationen) {
+  for (let i = 0; i < operationen.length; i += STAPEL) {
     const b = fb.writeBatch(db);
-    for (const op of operationen.slice(i, i + 400)) op(b);
+    for (const op of operationen.slice(i, i + STAPEL)) op(b);
     await schreibe(b.commit());
   }
 }
