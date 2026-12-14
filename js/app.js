@@ -19,8 +19,19 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 
 let S = speicher.daten();
 const FINANZ_TABS = ['uebersicht', 'abrechnung', 'archiv'];
-let bereich = 'finanzen'; // Hauptpunkt der Leiste unten
-let tab = 'uebersicht'; // zweites Menü oben (nur in Finanzen)
+// Wo man zuletzt war (Hauptpunkt unten, Reiter oben), merkt sich dieses Gerät: Nach Neuladen oder Neustart geht es dort weiter.
+const ORT_KEY = 'cave.ort';
+function gemerkterOrt() {
+  try {
+    const o = JSON.parse(localStorage.getItem(ORT_KEY));
+    if (BEREICHE.includes(o?.b) && FINANZ_TABS.includes(o.t)) return o;
+  } catch { /* nichts oder Unsinn gespeichert */ }
+  return null;
+}
+const merkeOrt = () => { try { localStorage.setItem(ORT_KEY, JSON.stringify({ b: bereich, t: tab })); } catch { /* Speicher voll */ } };
+const startOrt = gemerkterOrt();
+let bereich = startOrt?.b ?? 'finanzen'; // Hauptpunkt der Leiste unten
+let tab = startOrt?.t ?? 'uebersicht'; // zweites Menü oben (nur in Finanzen)
 let ich = localStorage.getItem(ICH_KEY);
 const festeWahl = () => { const p = speicher.meinePerson(); if (p) ich = p; };
 let suchtext = '';
@@ -646,6 +657,7 @@ function zurueck() { ausstehend++; history.back(); }
 function geheZu(b, tb) {
   const geaendert = b !== bereich || tb !== tab;
   bereich = b; tab = tb;
+  merkeOrt();
   if (geaendert) nachHistory(() => history.pushState({ b, t: tb }, ''));
 }
 
@@ -673,7 +685,7 @@ window.addEventListener('popstate', ev => {
   if (offen) { offen._eintrag = 0; offen.close(); return; } // „Zurück“ schließt den obersten Dialog
   const s = ev.state;
   if (s?.dlg) { zurueck(); return; } // übrig gebliebener Dialog-Eintrag: überspringen
-  if (s?.b) { bereich = s.b; tab = s.t; neuerAbschluss = null; zeichne(); window.scrollTo(0, 0); }
+  if (s?.b) { bereich = s.b; tab = s.t; merkeOrt(); neuerAbschluss = null; zeichne(); window.scrollTo(0, 0); }
 });
 history.replaceState({ b: bereich, t: tab }, '');
 
@@ -878,6 +890,7 @@ function anmeldeSeite(status) {
 
 async function start() {
   uebersetzeSeite();
+  $('#kopfVersion').textContent = 'v' + (self.APP_VERSION ?? ''); // nur in der Entwicklungsphase: Version neben der Plakette (später wieder entfernen)
   baueLeiste();
   speicher.beiFehler(err => meldung(t('app.cloud.fehlerTitel'), `<p>${esc(t('app.cloud.fehlerText', { code: err?.code ?? '?' }))}</p>`));
   let status = await speicher.init();

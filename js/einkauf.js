@@ -9,8 +9,9 @@
 //     laeden:[{ id, name, reihenfolge:[abt-Ids] }], laden, aktiv }
 
 // Abteilungen in der Reihenfolge eines typischen Supermarkt-Rundgangs (Namen kommen über t('einkauf.abt.<id>'))
-export const SUPERMARKT = ['obst', 'backwaren', 'milch', 'kaese', 'wurst', 'fleisch', 'fisch', 'tiefkuehl', 'konserven', 'trocken',
-  'gewuerze', 'fruehstueck', 'suesses', 'getraenke', 'drogerie', 'haushalt', 'nonfood'];
+// (Der Bäcker kommt bei Dieters Läden erst am Ende der Tour, darum steht „backwaren“ zuletzt.)
+export const SUPERMARKT = ['obst', 'milch', 'kaese', 'wurst', 'fleisch', 'fisch', 'tiefkuehl', 'konserven', 'trocken',
+  'gewuerze', 'fruehstueck', 'suesses', 'getraenke', 'drogerie', 'haushalt', 'nonfood', 'backwaren'];
 export const BAUMARKT = ['eisenwaren', 'werkzeug', 'sanitaer', 'elektro', 'holz', 'farben', 'garten'];
 export const ALLE_ABT = [...SUPERMARKT, ...BAUMARKT, 'sonstiges'];
 export const SCHEMEN = ['supermarkt', 'baumarkt'];
@@ -108,6 +109,7 @@ export function parseMenge(eingabe) {
 
 // Reihenfolge zählt: der erste Treffer gewinnt. Stichworte stehen in Normalform (ae, oe, ue, ss).
 const REGELN = [
+  ['wurst', /brotaufstrich/], // herzhafter Aufstrich liegt in der Kühltheke, nicht beim Bäcker („Brot…“ würde sonst zu Backwaren führen)
   ['trocken', /milchreis|reismehl/], ['kaese', /kaese|mozzarella|parmesan|gouda|emmentaler|camembert|gorgonzola|feta|raclette/],
   ['wurst', /wurst|salami|schinken|speck|aufschnitt|mortadella|cabanossi|leberkaese/],
   ['fisch', /fisch|lachs|forelle|thunfisch|garnele|hering/],
