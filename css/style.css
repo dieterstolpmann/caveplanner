@@ -305,3 +305,4 @@ dialog h2 { margin-bottom: 4px; }
 
 .ek-klein { font-size: .85rem; margin-top: 4px; }
 .feldzeile .chips { flex: 1 1 auto; margin: 0; }
+.feldzeile[hidden] { display: none; }

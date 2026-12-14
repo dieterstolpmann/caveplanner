@@ -261,6 +261,13 @@ export function abtDesEintrags(z, e) {
 }
 // Nur für diesen Eintrag eine andere Abteilung als in der Vorgabe wählen („“ oder die Abteilung der Vorgabe = wieder der Vorgabe folgen).
 // Die Vorgabe merkt sich die weiteren Abteilungen, damit sie bei den Vorschlägen als Varianten angeboten werden.
+// Kopie eines Eintrags (gleiche Gruppe, Menge, Notiz und Abteilung), z. B. um dasselbe Produkt noch in einer anderen Abteilung zu brauchen
+export function dupliziereEintrag(liste, e) {
+  const kopie = structuredClone(e);
+  kopie.id = neueId(); kopie.erledigt = null; delete kopie.ts;
+  liste.eintraege.push(kopie);
+  return kopie;
+}
 export function setzeEintragAbt(z, e, abt) {
   const kat = z.katalog[normalform(e.name)];
   if (!abt || abt === kat?.abt) { delete e.abt; return; }
