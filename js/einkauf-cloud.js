@@ -49,6 +49,7 @@ export function erzeugeEinkaufCloud({ fb, db, hausRef, ich, bei, meldeFehler }) 
       else if (k.startsWith('e/')) schritte.push(b => (weg ? b.delete(fb.doc(eintraegeRef, id)) : b.set(fb.doc(eintraegeRef, id), daten)));
       else if (k.startsWith('k/')) (meta.katalog ??= {})[id] = weg ? fb.deleteField() : daten;
       else if (k === 'laeden') meta.laeden = daten;
+      else if (k === 'abtListe') meta.abtListe = weg ? fb.deleteField() : daten;
     }
     // Das Meta-Dokument gibt es nach dem allerersten Schreiben immer (daran erkennt leer(), dass schon jemand angefangen hat)
     if (Object.keys(meta).length || !roh.meta) schritte.unshift(b => b.set(metaRef, { v: 1, ...meta }, { merge: true }));

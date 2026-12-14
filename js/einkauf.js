@@ -187,7 +187,7 @@ const ersteGross = s => s.charAt(0).toLocaleUpperCase('de') + s.slice(1);
 // Eintrag in den Katalog bringen (Schreibweise vereinheitlichen) und zurückgeben
 export function katalogEintrag(z, name) {
   const k = normalform(name);
-  if (!z.katalog[k]) z.katalog[k] = { name: ersteGross(name.trim()), abt: abteilungVorschlag(name), menge: '', n: 0, neu: true };
+  if (!z.katalog[k]) { const v = abteilungVorschlag(name); z.katalog[k] = { name: ersteGross(name.trim()), abt: abtIds(z).includes(v) ? v : null, menge: '', n: 0, neu: true }; }
   return z.katalog[k];
 }
 
@@ -204,7 +204,8 @@ export function fuegeHinzu(z, liste, text, blockId = null) {
   if (doppelt) return { art: 'schon', eintrag: doppelt };
   const e = { id: neueId(), name: kat.name, menge: p.menge || kat.menge || '', notiz: '', block: blockId, erledigt: null };
   if (p.menge) kat.menge = p.menge; // merkt sich die zuletzt benutzte Menge
-  kat.n = (kat.n ?? 0) + 1;
+  kat.n = (kat.n ?? 0) + 1; // wie oft das Produkt auf eine Liste kam (für das Aufräumen der Vorgabenliste)
+  if (!einfach) kat.zuletzt = Date.now();
   liste.eintraege.push(e);
   return { art: 'neu', eintrag: e, neuImKatalog: !!kat.neu && kat.n === 1, abtOffen: !kat.abt };
 }
@@ -288,11 +289,36 @@ export function nachBlock(liste) {
 }
 
 // Rundgang: Abteilungen in der Reihenfolge des Ladens (bzw. der Baumarkt-Abteilungen); Unbekanntes unter „sonstiges“ am Ende
+// ---------- Abteilungen: Standard oder eigene Liste ----------
+// Ohne Änderung gelten die festen Abteilungen (SUPERMARKT, BAUMARKT, „sonstiges“) mit den Namen aus den Texten.
+// Sobald jemand umbenennt, etwas hinzufügt oder löscht, steht die ganze Liste in z.abtListe: [{ id, name, bau }] (bau = Baumarkt-Abteilung).
+// „sonstiges“ gibt es immer (hierhin fällt alles, was keine Abteilung hat).
+export const abteilungenListe = z => z.abtListe ?? [...SUPERMARKT.map(id => ({ id, bau: false })), ...BAUMARKT.map(id => ({ id, bau: true })), { id: 'sonstiges', bau: false }];
+export const abtIds = z => abteilungenListe(z).map(a => a.id);
+export const abtSuper = z => abteilungenListe(z).filter(a => !a.bau && a.id !== 'sonstiges').map(a => a.id);
+export const abtBau = z => abteilungenListe(z).filter(a => a.bau).map(a => a.id);
+export const neueAbteilungId = () => 'x' + neueId();
+export function setzeAbteilungenListe(z, liste) {
+  const neu = liste.filter(a => a?.id && String(a.name ?? '').trim()).map(a => ({ id: a.id, name: String(a.name).trim(), bau: !!a.bau }));
+  if (!neu.some(a => a.id === 'sonstiges')) neu.push({ id: 'sonstiges', name: 'Sonstiges', bau: false });
+  z.abtListe = neu;
+}
+// Abteilung löschen: ihre Produkte (Vorgabenliste) wandern in die Abteilung „ziel“ (oder haben danach keine); „sonstiges“ bleibt
+export function loescheAbteilung(z, id, ziel = 'sonstiges') {
+  if (id === 'sonstiges' || !abtIds(z).includes(id)) return false;
+  const nach = ziel && ziel !== id && abtIds(z).includes(ziel) ? ziel : null;
+  z.abtListe = abteilungenListe(z).filter(a => a.id !== id);
+  for (const v of Object.values(z.katalog)) if (v.abt === id) v.abt = nach;
+  for (const l of z.laeden) l.reihenfolge = l.reihenfolge.filter(a => a !== id);
+  return true;
+}
+
 export function reihenfolgeFuer(z, liste) {
-  if (liste.schema === 'baumarkt') return [...BAUMARKT, ...SUPERMARKT];
+  const markt = abtSuper(z), bau = abtBau(z);
+  if (liste.schema === 'baumarkt') return [...bau, ...markt];
   const laden = z.laeden.find(l => l.id === z.laden) ?? z.laeden[0];
-  const rest = SUPERMARKT.filter(a => !laden.reihenfolge.includes(a));
-  return [...laden.reihenfolge.filter(a => SUPERMARKT.includes(a)), ...rest, ...BAUMARKT];
+  const rest = markt.filter(a => !laden.reihenfolge.includes(a));
+  return [...laden.reihenfolge.filter(a => markt.includes(a)), ...rest, ...bau];
 }
 export function rundgang(z, liste) {
   const reihe = reihenfolgeFuer(z, liste);
@@ -300,7 +326,7 @@ export function rundgang(z, liste) {
   const gruppen = new Map();
   for (const e of o) {
     let abt = abtDesEintrags(z, e);
-    if (!abt || !ALLE_ABT.includes(abt)) abt = 'sonstiges';
+    if (!abt || !abtIds(z).includes(abt)) abt = 'sonstiges';
     if (!gruppen.has(abt)) gruppen.set(abt, []);
     gruppen.get(abt).push(e);
   }
@@ -405,7 +431,7 @@ export function importiereKatalog(z, liste) {
     if (!x?.name) continue;
     const k = normalform(x.name);
     if (!k) continue;
-    const abt = ALLE_ABT.includes(x.abt) ? x.abt : null;
+    const abt = abtIds(z).includes(x.abt) ? x.abt : null;
     if (!z.katalog[k]) { z.katalog[k] = { name: String(x.name).trim(), abt, menge: x.menge ?? '', n: 0 }; neu++; }
     else if (!z.katalog[k].abt && abt) { z.katalog[k].abt = abt; delete z.katalog[k].neu; ergaenzt++; }
   }

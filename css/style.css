@@ -244,10 +244,6 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 .segment.ek-art { flex-wrap: wrap; }
 .segment.ek-art button { flex: 1 1 100%; }
 .ek-neu { border-bottom: 0; min-height: 34px; }
-.ek-neuform { margin: 0; width: 100%; }
-.ek-neufeld { width: 100%; min-height: 34px; padding: 2px 4px; border: 0; border-bottom: 1px dashed var(--linie); border-radius: 0; background: transparent; font-size: .95rem; color: var(--text); }
-.ek-neufeld::placeholder { color: var(--leise); opacity: .8; }
-.ek-neufeld:focus { border-bottom: 1px solid var(--haupt-text); outline: none; background: var(--grund); }
 .ek-frisch { animation: ek-frisch 2.5s ease-out; }
 @keyframes ek-frisch { from { background: var(--akzent); } to { background: transparent; } }
 .ek-griff { flex: 0 0 auto; align-self: stretch; display: flex; align-items: center; justify-content: center; width: 28px; margin-right: -4px; color: var(--leise); font-size: 1.05rem; letter-spacing: -2px; line-height: 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -278,3 +274,17 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 #ekVSuche, #ekVFilter { margin-bottom: 4px; }
 .ek-leerabt { opacity: .75; }
 .ek-leerabt h3 { border-bottom-style: dashed; padding-bottom: 6px; }
+
+/* Freie Zeile als Knopf (öffnet den Dialog „Neuer Eintrag“) */
+.ek-neubtn { width: 100%; min-height: 34px; padding: 2px 4px; text-align: left; background: transparent; border: 0; border-bottom: 1px dashed var(--linie); border-radius: 0; color: var(--leise); font-size: .95rem; font-weight: 400; }
+#ekNVorschlaege { margin: 6px 0; }
+
+/* Abteilungen verwalten */
+.ek-abtliste { list-style: none; margin: 6px 0; padding: 0; max-height: 40vh; overflow-y: auto; }
+.ek-abtliste li { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.ek-abtliste .ek-abtname { flex: 1 1 auto; min-width: 0; }
+.ek-abtliste button { flex: 0 0 auto; min-width: 36px; }
+.ek-abtplatz { flex: 0 0 36px; }
+
+.ek-anz { flex: 0 0 auto; font-size: .78rem; color: var(--leise); }
+#ekVSort { margin-bottom: 4px; }

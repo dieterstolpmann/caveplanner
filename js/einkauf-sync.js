@@ -3,7 +3,7 @@
 // Warum einzelne Dokumente? Wenn drei Personen gleichzeitig einkaufen, dürfen sich ihre Änderungen nicht gegenseitig überschreiben.
 //   einkaufListen/{id}     eine Liste samt ihren Gruppen („bloecke“): name, farbe, schema, privat, besitzer, archiviert, ts
 //   einkaufEintraege/{id}  ein Eintrag mit „liste“ (Kennung der Liste) und „ts“ (Reihenfolge)
-//   meta/einkauf           { katalog: { Normalform: {name, abt, menge, n} }, laeden: [...] }  (gemeinsame Vorgabenliste und Läden)
+//   meta/einkauf           { katalog: { Normalform: {name, abt, menge, n} }, laeden: [...], abtListe: [{id, name, bau}] }  (gemeinsame Vorgabenliste, Läden und – nur wenn geändert – die Abteilungen)
 // Nur auf dem Gerät bleiben: aktive Liste, gewählter Laden, Ansicht je Liste (localStorage, siehe geraetSichern).
 //
 // Ablauf beim Speichern: Die Oberfläche ändert Z wie gehabt, danach vergleicht momentaufnahme()/unterschied() mit dem letzten bekannten
@@ -43,7 +43,7 @@ export function geraetSichern(z) {
 
 // ---------- Zerlegen und Zusammenbauen ----------
 
-// Alle Dokumente, die zu Z gehören: Schlüssel → Inhalt. Schlüssel: l/<id>, e/<id>, k/<Normalform>, laeden
+// Alle Dokumente, die zu Z gehören: Schlüssel → Inhalt. Schlüssel: l/<id>, e/<id>, k/<Normalform>, laeden, abtListe
 export function momentaufnahme(z) {
   const m = new Map();
   const ein = (k, daten) => m.set(k, { daten, s: stabil(daten) });
@@ -54,6 +54,7 @@ export function momentaufnahme(z) {
   }
   for (const [k, v] of Object.entries(z.katalog)) ein('k/' + k, sauber(v));
   ein('laeden', sauber(z.laeden));
+  if (z.abtListe) ein('abtListe', sauber(z.abtListe));
   return m;
 }
 
@@ -84,6 +85,7 @@ export function baueZ({ listen = [], eintraege = [], meta = null }, geraet = {},
     })),
     katalog: sauber(meta?.katalog ?? {}),
     laeden,
+    ...(meta?.abtListe?.length ? { abtListe: sauber(meta.abtListe) } : {}),
     laden: laeden.some(l => l.id === geraet.laden) ? geraet.laden : laeden[0].id,
     aktiv: null,
   };
