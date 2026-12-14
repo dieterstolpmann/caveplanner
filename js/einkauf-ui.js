@@ -134,8 +134,9 @@ function vorschlagHtml(text = ui.text, frage = ui.frage, praefix = '') {
   if (frage?.abtWahl) { // „Leberwurst in anderer Abteilung“: Abteilung wählen und hinzufügen
     const va = E.vorgabeVarianten(Z, E.normalform(frage.name));
     const opt = abtAuswahl(liste).filter(a => !va.includes(a)).map(a => [a, abtName(a)]);
+    const tipp = va.length ? null : E.abteilungVorschlag(frage.name); // neues Produkt: die automatisch erkannte Abteilung vorauswählen
     return `<div class="ek-frage"><p>${esc(t('einkauf.abtWelche', { name: frage.name }))}</p>
-      <select id="${praefix ? 'ekNAbtWahl' : 'ekAbtWahl'}" aria-label="${esc(t('einkauf.abteilung'))}">${optionen(opt, opt[0]?.[0] ?? '')}</select>
+      <select id="${praefix ? 'ekNAbtWahl' : 'ekAbtWahl'}" aria-label="${esc(t('einkauf.abteilung'))}">${optionen(opt, opt.some(o => o[0] === tipp) ? tipp : opt[0]?.[0] ?? '')}</select>
       <div class="knoepfe"><button type="button" class="sek klein" data-ek="${ak('abtWahlNein')}">${esc(t('app.abbrechen'))}</button>
       <button type="button" class="prim klein" data-ek="${ak('abtWahlOk')}">＋ ${esc(t('einkauf.hinzufuegen'))}</button></div></div>`;
   }
@@ -153,6 +154,7 @@ function vorschlagHtml(text = ui.text, frage = ui.frage, praefix = '') {
     const a = E.aehnlich(Z.katalog, p.name);
     if (a && !vs.includes(a)) h += `<button type="button" class="chip ek-aehnlich" data-ek="${ak('vorschlag')}" data-name="${esc(a)}">${esc(t('einkauf.meintestKurz', { name: a }))}</button>`;
   }
+  if (k && !vs.length && !Z.katalog[k]) h += `<button type="button" class="chip ek-andere" data-ek="${ak('andereAbt')}" data-name="${esc(p.name.trim())}">${esc(t('einkauf.abtWaehlen', { name: p.name.trim() }))}</button>`; // neues Produkt: gleich sagen, wo man es findet
   if (k && Z.katalog[k]) h += `<button type="button" class="chip ek-andere" data-ek="${ak('andereAbt')}" data-name="${esc(Z.katalog[k].name)}">${esc(t('einkauf.andereAbt', { name: Z.katalog[k].name }))}</button>`;
   return h ? `<div class="chips ek-vorschlaege">${h}</div>` : '';
 }
