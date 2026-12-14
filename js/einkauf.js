@@ -192,7 +192,7 @@ export function katalogEintrag(z, name) {
 }
 
 // Text aus dem Eingabefeld auf die Liste setzen. art: 'neu' | 'schon' (steht in diesem Block schon, unerledigt) | 'leer'
-export function fuegeHinzu(z, liste, text, blockId = null) {
+export function fuegeHinzu(z, liste, text, blockId = null, abt = null) {
   const p = parseMenge(text);
   const name = p.name.trim();
   const k = normalform(name);
@@ -200,14 +200,20 @@ export function fuegeHinzu(z, liste, text, blockId = null) {
   const einfach = liste.schema === 'einfach';
   // Einfache Listen berühren die gemeinsame Vorgabenliste (Namen, Abteilungen, Mengen) nicht
   const kat = einfach ? { name: ersteGross(name), menge: '', n: 0 } : katalogEintrag(z, name);
-  const doppelt = liste.eintraege.find(e => !e.erledigt && (e.block ?? null) === (blockId ?? null) && normalform(e.name) === k);
+  const wunsch = !einfach && abt && abtIds(z).includes(abt) ? abt : null; // gewünschte Abteilung (z. B. gewählte Variante)
+  const doppelt = liste.eintraege.find(e => !e.erledigt && (e.block ?? null) === (blockId ?? null) && normalform(e.name) === k && (!wunsch || abtDesEintrags(z, e) === wunsch));
   if (doppelt) return { art: 'schon', eintrag: doppelt };
   const e = { id: neueId(), name: kat.name, menge: p.menge || kat.menge || '', notiz: '', block: blockId, erledigt: null };
   if (p.menge) kat.menge = p.menge; // merkt sich die zuletzt benutzte Menge
   kat.n = (kat.n ?? 0) + 1; // wie oft das Produkt auf eine Liste kam (für das Aufräumen der Vorgabenliste)
   if (!einfach) kat.zuletzt = Date.now();
   liste.eintraege.push(e);
-  return { art: 'neu', eintrag: e, neuImKatalog: !!kat.neu && kat.n === 1, abtOffen: !kat.abt };
+  const neuK = !!kat.neu && kat.n === 1;
+  if (wunsch) {
+    if (!kat.abt || neuK) { kat.abt = wunsch; delete kat.neu; } // wer in „Käse“ tippt, meint Käse
+    else if (kat.abt !== wunsch) setzeEintragAbt(z, e, wunsch); // sonst gilt die Abteilung nur für diesen Eintrag
+  }
+  return { art: 'neu', eintrag: e, neuImKatalog: neuK, abtOffen: !kat.abt };
 }
 
 // ---------- Vorgabenliste bearbeiten ----------
@@ -248,7 +254,26 @@ export function neueVorgabe(z, name, abt, menge) {
 }
 export function loescheVorgabe(z, key) { delete z.katalog[key]; }
 
-export function abtDesEintrags(z, e) { return z.katalog[normalform(e.name)]?.abt ?? null; }
+// Abteilung eines Eintrags: eine eigene Abteilung am Eintrag (z. B. „Leberwurst von der Theke“) geht vor der Abteilung der Vorgabe
+export function abtDesEintrags(z, e) {
+  if (e.abt && abtIds(z).includes(e.abt)) return e.abt;
+  return z.katalog[normalform(e.name)]?.abt ?? null;
+}
+// Nur für diesen Eintrag eine andere Abteilung als in der Vorgabe wählen („“ oder die Abteilung der Vorgabe = wieder der Vorgabe folgen).
+// Die Vorgabe merkt sich die weiteren Abteilungen, damit sie bei den Vorschlägen als Varianten angeboten werden.
+export function setzeEintragAbt(z, e, abt) {
+  const kat = z.katalog[normalform(e.name)];
+  if (!abt || abt === kat?.abt) { delete e.abt; return; }
+  e.abt = abt;
+  if (kat) kat.weitere = [...new Set([...(kat.weitere ?? []), abt])];
+}
+// Abteilungen, in denen ein Produkt vorkommt: erst die der Vorgabe, dann die weiteren
+export function vorgabeVarianten(z, key) {
+  const kat = z.katalog[key];
+  if (!kat) return [];
+  const ids = abtIds(z);
+  return [...new Set([kat.abt, ...(kat.weitere ?? [])])].filter(a => a && ids.includes(a));
+}
 export function setzeAbteilung(z, name, abt) {
   const kat = katalogEintrag(z, name);
   kat.abt = abt || null;
@@ -308,7 +333,8 @@ export function loescheAbteilung(z, id, ziel = 'sonstiges') {
   if (id === 'sonstiges' || !abtIds(z).includes(id)) return false;
   const nach = ziel && ziel !== id && abtIds(z).includes(ziel) ? ziel : null;
   z.abtListe = abteilungenListe(z).filter(a => a.id !== id);
-  for (const v of Object.values(z.katalog)) if (v.abt === id) v.abt = nach;
+  for (const v of Object.values(z.katalog)) { if (v.abt === id) v.abt = nach; if (v.weitere) v.weitere = v.weitere.filter(a => a !== id); }
+  for (const l of z.listen) for (const e of l.eintraege) if (e.abt === id) { if (nach) e.abt = nach; else delete e.abt; }
   for (const l of z.laeden) l.reihenfolge = l.reihenfolge.filter(a => a !== id);
   return true;
 }

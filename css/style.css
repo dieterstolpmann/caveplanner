@@ -8,6 +8,7 @@
   --fokus: #b86e00;
   --grund: #f5ebd7;
   --karte: #fffaf0;
+  --dlg-rand: #ffffff;
   --text: #2c231c;
   --leise: #6b5846;
   --linie: #e4d4b6;
@@ -26,6 +27,7 @@
     --fokus: #ffb84d;
     --grund: #1c1511;
     --karte: #2a201a;
+    --dlg-rand: #d8c8a8;
     --text: #f2e6d2;
     --leise: #bba892;
     --linie: #3d3028;
@@ -155,13 +157,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .leiste button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .leiste button[aria-current="true"] { color: var(--haupt-text); font-weight: 700; box-shadow: inset 0 3px 0 var(--haupt); }
 
-/* Dialoge als Fenster am unteren Rand */
+/* Dialoge als Fenster am oberen Rand: die Tastatur (unten) verdeckt so die Schaltflächen nicht.
+   Mit Cursor in einem Feld schrumpft das Fenster auf die obere Bildschirmhälfte, die Schaltflächen bleiben unten im Fenster sichtbar. */
 dialog {
-  width: min(520px, 100%); max-height: 92vh; overflow: auto; margin: auto auto 0; border: 0; padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
-  border-radius: 18px 18px 0 0; background: var(--karte); color: var(--text);
+  width: min(520px, calc(100% - 16px)); max-height: calc(100dvh - 16px); overflow: auto; margin: 8px auto auto; padding: 12px 14px 12px;
+  border: 2px solid var(--dlg-rand); border-radius: 18px; background: var(--karte); color: var(--text);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 10px 34px rgba(0,0,0,.5);
 }
-@media (min-width: 600px) { dialog { margin: auto; border-radius: 18px; } }
-dialog::backdrop { background: rgba(0,0,0,.5); }
+dialog:has(input:focus, select:focus, textarea:focus) { max-height: 50dvh; }
+dialog .knoepfe { position: sticky; bottom: -12px; margin: 10px -14px -12px; padding: 8px 14px 12px; background: var(--karte); border-radius: 0 0 16px 16px; }
+@media (min-width: 600px) { dialog { margin: 8vh auto auto; } }
+dialog::backdrop { background: rgba(0,0,0,.6); }
 .knoepfe { display: flex; gap: 6px; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
 .dlgtext p { margin: 0 0 6px; }
 #bestaetigung { z-index: 20; }
@@ -288,3 +294,14 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 
 .ek-anz { flex: 0 0 auto; font-size: .78rem; color: var(--leise); }
 #ekVSort { margin-bottom: 4px; }
+
+/* Beschriftung und Feld in einer Zeile (spart Höhe, wenn die Tastatur offen ist) */
+.feldzeile { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.feldzeile label { flex: 0 0 5.6em; margin: 0; }
+.feldzeile input, .feldzeile select { flex: 1 1 auto; min-width: 0; }
+.ek-nzusatz { margin-top: 6px; }
+.ek-nzusatz input { min-width: 0; }
+dialog h2 { margin-bottom: 4px; }
+
+.ek-klein { font-size: .85rem; margin-top: 4px; }
+.feldzeile .chips { flex: 1 1 auto; margin: 0; }

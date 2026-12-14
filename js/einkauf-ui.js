@@ -134,7 +134,13 @@ function vorschlagHtml(text = ui.text, frage = ui.frage, praefix = '') {
   const p = E.parseMenge(text);
   const vs = E.vorschlaege(Z.katalog, p.name, 6);
   const k = E.normalform(p.name);
-  let h = vs.map(n => `<button type="button" class="chip" data-ek="${ak('vorschlag')}" data-name="${esc(n)}">${esc(n)}</button>`).join('');
+  // Kommt ein Produkt in mehreren Abteilungen vor (z. B. Leberwurst von der Theke und aus dem Kühlregal), gibt es je Abteilung einen Vorschlag
+  let h = vs.map(n => {
+    const va = E.vorgabeVarianten(Z, E.normalform(n));
+    return va.length > 1
+      ? va.map(a => `<button type="button" class="chip" data-ek="${ak('vorschlag')}" data-name="${esc(n)}" data-abt="${esc(a)}">${esc(t('einkauf.variante', { name: n, abt: abtName(a) }))}</button>`).join('')
+      : `<button type="button" class="chip" data-ek="${ak('vorschlag')}" data-name="${esc(n)}">${esc(n)}</button>`;
+  }).join('');
   if (k && !vs.some(n => E.normalform(n) === k)) {
     const a = E.aehnlich(Z.katalog, p.name);
     if (a && !vs.includes(a)) h += `<button type="button" class="chip ek-aehnlich" data-ek="${ak('vorschlag')}" data-name="${esc(a)}">${esc(t('einkauf.meintestKurz', { name: a }))}</button>`;
@@ -219,7 +225,7 @@ let dz = null; // Zustand des geöffneten Dialogs
 function listeDialog(liste) {
   dz = { art: 'liste', id: liste?.id ?? null, farbe: liste?.farbe ?? E.FARBEN[E.aktiveListen(Z).length % E.FARBEN.length], schema: liste?.schema ?? 'supermarkt' };
   dialog(`<h2>${esc(liste ? t('einkauf.listeBearbeiten') : t('einkauf.neueListe'))}</h2>
-    <label for="ekLName">${esc(t('einkauf.name'))}</label><input id="ekLName" value="${esc(liste?.name ?? '')}" autocomplete="off">
+    <div class="feldzeile"><label for="ekLName">${esc(t('einkauf.name'))}</label><input id="ekLName" value="${esc(liste?.name ?? '')}" autocomplete="off"></div>
     <label>${esc(t('einkauf.farbe'))}</label>
     <div class="chips" data-ek-gruppe="farbe">${E.FARBEN.map(f => `<button type="button" class="chip ek-farbe" data-ek="farbeWahl" data-wert="${f}" style="--lf:${f}" aria-pressed="${f === dz.farbe}" aria-label="${f}"><i class="ek-punkt"></i></button>`).join('')}</div>
     <label>${esc(t('einkauf.art'))}</label>
@@ -238,8 +244,8 @@ function gruppeDialog(blockId, eltern) {
   const b = blockId ? liste.bloecke.find(x => x.id === blockId) : null;
   dz = { art: 'gruppe', id: blockId };
   dialog(`<h2>${esc(b ? t('einkauf.gruppeBearbeiten') : t('einkauf.neueGruppe'))}</h2>
-    <label for="ekGName">${esc(t('einkauf.name'))}</label><input id="ekGName" value="${esc(b?.name ?? '')}" placeholder="${esc(t('einkauf.gruppeBeispiel'))}" autocomplete="off">
-    ${b ? '' : `<label for="ekGEltern">${esc(t('einkauf.untergruppeVon'))}</label><select id="ekGEltern">${optionen(gruppenOptionen(liste), eltern ?? '')}</select>`}
+    <div class="feldzeile"><label for="ekGName">${esc(t('einkauf.name'))}</label><input id="ekGName" value="${esc(b?.name ?? '')}" placeholder="${esc(t('einkauf.gruppeBeispiel'))}" autocomplete="off"></div>
+    ${b ? '' : `<div class="feldzeile"><label for="ekGEltern">${esc(t('einkauf.untergruppeVon'))}</label><select id="ekGEltern">${optionen(gruppenOptionen(liste), eltern ?? '')}</select></div>`}
     <div class="knoepfe">${b ? `<button type="button" class="sek" data-ek="untergruppe" data-id="${esc(b.id)}">＋ ${esc(t('einkauf.untergruppe'))}</button>
       <button type="button" class="gefahr" data-ek="gruppeArchivieren">${esc(t('einkauf.archivieren'))}</button>` : ''}
     <button type="button" class="sek" data-ek="schliessen">${esc(t('app.abbrechen'))}</button><button type="button" class="prim" data-ek="gruppeSpeichern">${esc(t('einkauf.speichern'))}</button></div>`);
@@ -316,9 +322,10 @@ function vorgabeDialog(key) {
   if (key && !v) return;
   dz = { art: 'vorgabe', key, suche: dz?.suche ?? '', filter: dz?.filter ?? '', sort: dz?.sort ?? '' };
   dialog(`<h2>${esc(v ? t('einkauf.vorgabeBearbeiten') : t('einkauf.vorgabeNeu'))}</h2>
-    <label for="ekVName">${esc(t('einkauf.name'))}</label><input id="ekVName" value="${esc(v?.name ?? '')}" autocomplete="off">
-    <label for="ekVAbt">${esc(t('einkauf.abteilung'))}</label><select id="ekVAbt"><option value="">${esc(t('einkauf.abtUnbekannt'))}</option>${optionen(alleAbt().map(a => [a, abtName(a)]), v?.abt ?? '')}</select>
-    <label for="ekVMenge">${esc(t('einkauf.vorgabeMenge'))}</label><input id="ekVMenge" value="${esc(v?.menge ?? '')}" placeholder="${esc(t('einkauf.mengeBeispiel'))}" autocomplete="off">
+    <div class="feldzeile"><label for="ekVName">${esc(t('einkauf.name'))}</label><input id="ekVName" value="${esc(v?.name ?? '')}" autocomplete="off"></div>
+    <div class="feldzeile"><label for="ekVAbt">${esc(t('einkauf.abteilung'))}</label><select id="ekVAbt"><option value="">${esc(t('einkauf.abtUnbekannt'))}</option>${optionen(alleAbt().map(a => [a, abtName(a)]), v?.abt ?? '')}</select></div>
+    ${v && E.vorgabeVarianten(Z, key).filter(a => a !== v.abt).length ? `<div class="feldzeile"><label>${esc(t('einkauf.abtWeitere'))}</label><span class="chips">${E.vorgabeVarianten(Z, key).filter(a => a !== v.abt).map(a => `<button type="button" class="chip" data-ek="vorgabeWeitereWeg" data-abt="${esc(a)}" title="${esc(t('einkauf.weitereWeg'))}">${esc(abtName(a))} ✕</button>`).join('')}</span></div>` : ''}
+    <div class="feldzeile"><label for="ekVMenge">${esc(t('einkauf.vorgabeMenge'))}</label><input id="ekVMenge" value="${esc(v?.menge ?? '')}" placeholder="${esc(t('einkauf.mengeBeispiel'))}" autocomplete="off"></div>
     ${v ? `<p class="leise">${esc(t('einkauf.vorgabeBenutzt', { n: v.n ?? 0, wann: v.zuletzt ? new Date(v.zuletzt).toLocaleDateString('de-DE') : '–' }))}</p>` : ''}
     <p id="ekVFehler" class="leise" role="alert"></p>
     <div class="knoepfe">${v ? `<button type="button" class="gefahr" data-ek="vorgabeLoeschen">${esc(t('einkauf.vorgabeLoeschen'))}</button>` : ''}
@@ -331,14 +338,14 @@ function eintragDialog(id) {
   const e = liste.eintraege.find(x => x.id === id);
   if (!e) return;
   dz = { art: 'eintrag', id };
-  const abt = E.abtDesEintrags(Z, e);
+  const katAbt = Z.katalog[E.normalform(e.name)]?.abt ?? null;
   dialog(`<h2>${esc(t('einkauf.eintragBearbeiten'))}</h2>
-    <label for="ekEName">${esc(t('einkauf.name'))}</label><input id="ekEName" value="${esc(e.name)}" autocomplete="off">
+    <div class="feldzeile"><label for="ekEName">${esc(t('einkauf.name'))}</label><input id="ekEName" value="${esc(e.name)}" autocomplete="off"></div>
     <div class="reihe"><div style="flex:1"><label for="ekEMenge">${esc(t('einkauf.menge'))}</label><input id="ekEMenge" value="${esc(e.menge)}" placeholder="${esc(t('einkauf.mengeBeispiel'))}" autocomplete="off"></div>
     <div style="flex:1"><label for="ekENotiz">${esc(t('einkauf.notiz'))}</label><input id="ekENotiz" value="${esc(e.notiz)}" placeholder="${esc(t('einkauf.notizBeispiel'))}" autocomplete="off"></div></div>
-    <label for="ekEGruppe">${esc(t('einkauf.gruppe'))}</label><select id="ekEGruppe">${optionen(gruppenOptionen(liste).map(([w, n]) => [w, w ? E.blockPfad(liste, w).join(' › ') : n]), e.block ?? '')}</select>
-    ${einfach(liste) ? '' : `<label for="ekEAbt">${esc(t('einkauf.abteilung'))}</label><select id="ekEAbt"><option value="">${esc(t('einkauf.abtUnbekannt'))}</option>${optionen(alleAbt().map(a => [a, abtName(a)]), abt ?? '')}</select>
-    <p class="leise">${esc(t('einkauf.abtHinweis'))}</p>`}
+    <div class="feldzeile"><label for="ekEGruppe">${esc(t('einkauf.gruppe'))}</label><select id="ekEGruppe">${optionen(gruppenOptionen(liste).map(([w, n]) => [w, w ? E.blockPfad(liste, w).join(' › ') : n]), e.block ?? '')}</select></div>
+    ${einfach(liste) ? '' : `<div class="feldzeile"><label for="ekEAbt" title="${esc(t('einkauf.abtHinweis'))}">${esc(t('einkauf.abteilung'))}</label><select id="ekEAbt" title="${esc(t('einkauf.abtHinweis'))}"><option value="">${esc(katAbt ? t('einkauf.abtWieVorgabe', { abt: abtName(katAbt) }) : t('einkauf.abtUnbekannt'))}</option>${optionen(alleAbt().filter(a => a !== katAbt).map(a => [a, abtName(a)]), e.abt ?? '')}</select></div>
+    ${katAbt ? `<label class="schalter ek-klein"><input type="checkbox" id="ekEAbtAlle"> ${esc(t('einkauf.abtFuerAlle'))}</label>` : ''}`}
     <div class="knoepfe"><button type="button" class="sek" data-ek="eintragAbhaken">${esc(t('einkauf.entfernen'))}</button>
     <button type="button" class="sek" data-ek="schliessen">${esc(t('app.abbrechen'))}</button><button type="button" class="prim" data-ek="eintragSpeichern">${esc(t('einkauf.speichern'))}</button></div>`);
 }
@@ -410,10 +417,10 @@ function textDialog() {
 
 // ---------- Aktionen ----------
 
-function fuegeEin(text, block = ui.block) {
+function fuegeEin(text, block = ui.block, abt = null) {
   const liste = aktuelleListe();
   if (!liste || !text.trim()) return;
-  const r = E.fuegeHinzu(Z, liste, text, block);
+  const r = E.fuegeHinzu(Z, liste, text, block, abt);
   if (r.art === 'schon') { toast(t('einkauf.schonDa', { name: r.eintrag.name })); return; }
   if (r.art !== 'neu') return;
   ui.text = ''; ui.frage = null;
@@ -434,25 +441,25 @@ function abschicken() {
 }
 
 // Eintrag anlegen (oben und im Dialog „Neuer Eintrag“). Gibt { art, eintrag, hinweis } zurück.
-function legeAn(text, block, abt) {
+function legeAn(text, block, abt, extra = {}) {
   const liste = aktuelleListe();
-  const r = E.fuegeHinzu(Z, liste, text, block);
+  const r = E.fuegeHinzu(Z, liste, text, block, abt);
   if (r.art !== 'neu') return { art: r.art, eintrag: r.eintrag };
-  let hinweis = null;
-  if (abt && (r.neuImKatalog || r.abtOffen)) E.setzeAbteilung(Z, r.eintrag.name, abt); // wer in „Käse“ tippt, meint Käse
-  else if (abt && E.abtDesEintrags(Z, r.eintrag) !== abt) hinweis = t('einkauf.landetUnter', { name: r.eintrag.name, abt: abtName(E.abtDesEintrags(Z, r.eintrag)) });
+  if (extra.menge) r.eintrag.menge = extra.menge; // Felder im Dialog gehen vor einer im Text erkannten Menge
+  if (extra.notiz) r.eintrag.notiz = extra.notiz;
   ui.frisch = r.eintrag.id;
   clearTimeout(ui.frischTimer);
   ui.frischTimer = setTimeout(() => { ui.frisch = null; document.querySelector('#ekListe .ek-frisch')?.classList.remove('ek-frisch'); }, 2500);
   speichere(); neuListe();
-  return { art: 'neu', eintrag: r.eintrag, hinweis };
+  return { art: 'neu', eintrag: r.eintrag };
 }
 
 // Dialog „Neuer Eintrag“ für eine Gruppe oder Abteilung: Vorschläge wie oben, mehrere Einträge nacheinander möglich
 function neuDialog(block, abt, ort) {
   dz = { art: 'neu', block: block || null, abt: abt || '', text: '', frage: null, neu: [] };
   dialog(`<h2>${esc(ort ? t('einkauf.neuTitelIn', { name: ort }) : t('einkauf.neuZeile'))}</h2>
-    <form id="ekNForm" autocomplete="off"><input id="ekNText" type="text" placeholder="${esc(t('einkauf.platzhalter'))}" enterkeyhint="done" autocapitalize="sentences" autocomplete="off" aria-label="${esc(t('einkauf.platzhalter'))}"></form>
+    <form id="ekNForm" autocomplete="off"><input id="ekNText" type="text" placeholder="${esc(t('einkauf.platzhalter'))}" enterkeyhint="next" autocapitalize="sentences" autocomplete="off" aria-label="${esc(t('einkauf.platzhalter'))}">
+    <div class="reihe ek-nzusatz"><input id="ekNMenge" placeholder="${esc(t('einkauf.menge'))}" aria-label="${esc(t('einkauf.menge'))}" autocomplete="off" enterkeyhint="next"><input id="ekNNotiz" placeholder="${esc(t('einkauf.notiz'))}" aria-label="${esc(t('einkauf.notiz'))}" autocomplete="off" enterkeyhint="done"></div><button type="submit" hidden></button></form>
     <div id="ekNVorschlaege"></div>
     <p id="ekNNeu" class="leise" aria-live="polite"></p>
     <div class="knoepfe"><button type="button" class="sek" data-ek="schliessen">${esc(t('einkauf.fertig'))}</button>
@@ -461,16 +468,16 @@ function neuDialog(block, abt, ort) {
 }
 const neuDialogVorschlaege = () => { const e = $('#ekNVorschlaege'); if (e && dz?.art === 'neu') e.innerHTML = vorschlagHtml(dz.text, dz.frage, 'n'); };
 
-function neuDialogAdd(text) {
+function neuDialogAdd(text, abtWahl = '') {
   if (dz?.art !== 'neu') return;
   const feld = $('#ekNText');
-  const r = legeAn(text, dz.block, dz.abt);
+  const r = legeAn(text, dz.block, abtWahl || dz.abt, { menge: $('#ekNMenge').value.trim(), notiz: $('#ekNNotiz').value.trim() });
   dz.frage = null;
   if (r.art === 'schon') { $('#ekNNeu').textContent = t('einkauf.schonDa', { name: r.eintrag.name }); }
   else if (r.art === 'neu') {
     dz.neu.push(r.eintrag.name);
-    $('#ekNNeu').textContent = `✓ ${t('einkauf.hinzugefuegt')}: ${dz.neu.join(', ')}${r.hinweis ? ` – ${r.hinweis}` : ''}`;
-    feld.value = ''; dz.text = '';
+    $('#ekNNeu').textContent = `✓ ${t('einkauf.hinzugefuegt')}: ${dz.neu.join(', ')}`;
+    feld.value = ''; dz.text = ''; $('#ekNMenge').value = ''; $('#ekNNotiz').value = '';
   }
   neuDialogVorschlaege(); feld.focus();
 }
@@ -550,7 +557,7 @@ function klick(ev) {
     case 'blockMenue': gruppeDialog(d.id); break;
     case 'neuDialog': neuDialog(d.block, d.abt, d.ort); break;
     case 'nHinzufuegen': neuDialogAbschicken(); break;
-    case 'nVorschlag': neuDialogAdd([E.parseMenge(dz.text).menge, d.name].filter(Boolean).join(' ') || d.name); break;
+    case 'nVorschlag': neuDialogAdd([E.parseMenge(dz.text).menge, d.name].filter(Boolean).join(' ') || d.name, d.abt); break;
     case 'nMeinteJa': { const f = dz.frage; neuDialogAdd([E.parseMenge(f.text).menge, f.vorschlag].filter(Boolean).join(' ') || f.vorschlag); break; }
     case 'nNeuAnlegen': { const f = dz.frage; neuDialogAdd(f.text); break; }
     case 'gruppeSpeichern': {
@@ -581,14 +588,18 @@ function klick(ev) {
       const e = liste.eintraege.find(x => x.id === dz.id);
       const name = $('#ekEName').value.trim();
       if (!e || !name) break;
-      const abt = $('#ekEAbt')?.value; // in einfachen Listen gibt es keine Abteilung
+      const wahl = $('#ekEAbt')?.value; // in einfachen Listen gibt es keine Abteilung
       const alt = e.name;
       const gross = name.charAt(0).toLocaleUpperCase('de') + name.slice(1);
       if (E.normalform(name) === E.normalform(alt)) { // nur die Schreibweise geändert (Groß-/Kleinschreibung, Leerzeichen)
         if (einfach(liste)) e.name = gross; else E.setzeSchreibweise(Z, name);
       } else e.name = einfach(liste) ? gross : E.katalogEintrag(Z, name).name;
       e.menge = $('#ekEMenge').value.trim(); e.notiz = $('#ekENotiz').value.trim(); e.block = $('#ekEGruppe').value || null;
-      if (abt !== undefined) E.setzeAbteilung(Z, e.name, abt);
+      if (wahl !== undefined) {
+        const kat = Z.katalog[E.normalform(e.name)];
+        if (!kat?.abt || $('#ekEAbtAlle')?.checked) { E.setzeAbteilung(Z, e.name, wahl); delete e.abt; } // für alle (und wenn die Vorgabe noch keine Abteilung hat)
+        else E.setzeEintragAbt(Z, e, wahl); // nur für diesen Eintrag
+      }
       schliesse(); speichere(); neuListe(); break;
     }
     case 'eintragAbhaken': {
@@ -603,7 +614,7 @@ function klick(ev) {
       if (e) E.setzeAbteilung(Z, e.name, d.wert);
       schliesse(); speichere(); neuListe(); break;
     }
-    case 'vorschlag': ui.frage = null; fuegeEin([E.parseMenge(ui.text).menge, d.name].filter(Boolean).join(' ') || d.name); break;
+    case 'vorschlag': ui.frage = null; fuegeEin([E.parseMenge(ui.text).menge, d.name].filter(Boolean).join(' ') || d.name, ui.block, d.abt || null); break;
     case 'meinteJa': { const f = ui.frage; ui.frage = null; fuegeEin([E.parseMenge(f.text).menge, f.vorschlag].filter(Boolean).join(' ') || f.vorschlag); break; }
     case 'neuAnlegen': { const f = ui.frage; ui.frage = null; fuegeEin(f.text); break; }
     case 'ladenReihe': ladenDialog(false); break;
@@ -642,6 +653,7 @@ function klick(ev) {
     case 'vorgabenEditor': vorgabenDialog(); break;
     case 'vorgabeWahl': vorgabeDialog(d.key); break;
     case 'vorgabeNeu': vorgabeDialog(null); break;
+    case 'vorgabeWeitereWeg': { const v = Z.katalog[dz.key]; if (v) { v.weitere = (v.weitere ?? []).filter(a => a !== d.abt); speichere(); vorgabeDialog(dz.key); } break; }
     case 'abtVerwalten': abtVerwaltung(dz?.art === 'abtLoeschen' ? dz.liste : null); break;
     case 'abtNeu': {
       abtEingabenLesen();
@@ -873,11 +885,12 @@ function wechsleAbteilung(id, name, abt) {
   const liste = aktuelleListe();
   const e = liste?.eintraege.find(x => x.id === id);
   if (!e) return;
-  const alt = E.abtDesEintrags(Z, e);
+  const alt = Z.katalog[E.normalform(e.name)]?.abt ?? null, eigene = e.abt;
+  delete e.abt; // das Ziehen gilt für das Produkt insgesamt (Vorgabenliste)
   E.setzeAbteilung(Z, e.name, abt);
   speichere(); neuListe();
   toast(t('einkauf.abtGeaendert', { name: e.name, abt: abtName(abt) }), t('einkauf.zurueck'), () => {
-    E.setzeAbteilung(Z, e.name, alt); speichere(); neuListe();
+    E.setzeAbteilung(Z, e.name, alt); if (eigene) e.abt = eigene; speichere(); neuListe();
   });
 }
 
