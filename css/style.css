@@ -269,3 +269,12 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 .tabs button.ek-vor { box-shadow: inset 4px 0 0 var(--akzent); }
 .tabs button.ek-nach { box-shadow: inset -4px 0 0 var(--akzent); }
 .tabs button.ek-zieht { opacity: .5; }
+
+/* Vorgaben-Editor */
+.ek-vscroll { max-height: 48vh; overflow-y: auto; margin: 6px 0; border: 1px solid var(--linie); border-radius: 10px; padding: 0 8px; }
+.ek-vliste { list-style: none; margin: 0; padding: 0; }
+.ek-vzeile { display: flex; align-items: baseline; gap: 6px; width: 100%; min-height: 36px; padding: 4px 0; text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--linie); border-radius: 0; color: var(--text); }
+.ek-vzeile .ek-pfad { margin-left: auto; max-width: 45%; }
+#ekVSuche, #ekVFilter { margin-bottom: 4px; }
+.ek-leerabt { opacity: .75; }
+.ek-leerabt h3 { border-bottom-style: dashed; padding-bottom: 6px; }

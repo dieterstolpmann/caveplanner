@@ -65,7 +65,7 @@ function neuZeile(schluessel, ort, block, abt) {
 function rundgangHtml(liste) {
   const gruppen = E.rundgang(Z, liste).map(g => ({ ...g, eintraege: g.eintraege.filter(passt) })).filter(g => g.eintraege.length);
   if (!gruppen.length) return '';
-  return `<section class="karte ek-alle">${gruppen.map(g => `<div class="ek-abt"><h3>${esc(abtName(g.abt))} <span class="leise">(${g.eintraege.length})</span></h3>
+  return `<section class="karte ek-alle">${gruppen.map(g => `<div class="ek-abt" data-abt="${esc(g.abt)}"><h3>${esc(abtName(g.abt))} <span class="leise">(${g.eintraege.length})</span></h3>
     <ul class="ek-zeilen">${g.eintraege.map(e => zeile(e, liste, true)).join('')}${neuZeile('a:' + g.abt, abtName(g.abt), null, g.abt)}</ul></div>`).join('')}</section>`;
 }
 
@@ -253,6 +253,45 @@ function gruppeDialog(blockId, eltern) {
   setTimeout(() => $('#ekGName')?.focus(), 50);
 }
 
+// ---------- Vorgaben-Editor ----------
+
+const alleAbt = () => [...E.SUPERMARKT, ...E.BAUMARKT, 'sonstiges'];
+
+function vorgabenListeHtml() {
+  const k = E.normalform(dz.suche ?? '');
+  const alle = Object.entries(Z.katalog)
+    .filter(([schl, v]) => (!k || schl.includes(k)) && (!dz.filter || (dz.filter === '__keine' ? !v.abt : v.abt === dz.filter)))
+    .sort((a, b) => a[1].name.localeCompare(b[1].name, 'de'));
+  const max = 60;
+  if (!alle.length) return `<p class="leise">${esc(t('einkauf.vorgabenNichts'))}</p>`;
+  return `<ul class="ek-vliste">${alle.slice(0, max).map(([schl, v]) => `<li><button type="button" class="ek-vzeile" data-ek="vorgabeWahl" data-key="${esc(schl)}"><span class="ek-name">${esc(v.name)}</span>${v.menge ? `<span class="ek-menge">${esc(v.menge)}</span>` : ''}<span class="ek-pfad">${esc(v.abt ? abtName(v.abt) : t('einkauf.abtUnbekannt'))}</span></button></li>`).join('')}</ul>
+    ${alle.length > max ? `<p class="leise">${esc(t('einkauf.vorgabenMehr', { n: alle.length - max }))}</p>` : ''}`;
+}
+
+function vorgabenDialog() {
+  dz = { art: 'vorgaben', suche: dz?.art?.startsWith('vorgabe') ? dz.suche ?? '' : '', filter: dz?.art?.startsWith('vorgabe') ? dz.filter ?? '' : '' };
+  dialog(`<h2>${esc(t('einkauf.vorgabenTitel'))}</h2><p class="leise">${esc(t('einkauf.vorgabenHinweis'))}</p>
+    <input id="ekVSuche" type="search" value="${esc(dz.suche)}" placeholder="${esc(t('einkauf.vorgabenSuche'))}" autocomplete="off">
+    <select id="ekVFilter" aria-label="${esc(t('einkauf.abteilung'))}"><option value="">${esc(t('einkauf.vorgabenAlle'))}</option><option value="__keine">${esc(t('einkauf.vorgabenOhneAbt'))}</option>${optionen(alleAbt().map(a => [a, abtName(a)]), dz.filter)}</select>
+    <div id="ekVListe" class="ek-vscroll">${vorgabenListeHtml()}</div>
+    <div class="knoepfe"><button type="button" class="sek" data-ek="vorgabeNeu">＋ ${esc(t('einkauf.vorgabeNeu'))}</button>
+    <button type="button" class="prim" data-ek="schliessen">${esc(t('app.schliessen'))}</button></div>`);
+}
+
+function vorgabeDialog(key) {
+  const v = key ? Z.katalog[key] : null;
+  if (key && !v) return;
+  dz = { art: 'vorgabe', key, suche: dz?.suche ?? '', filter: dz?.filter ?? '' };
+  dialog(`<h2>${esc(v ? t('einkauf.vorgabeBearbeiten') : t('einkauf.vorgabeNeu'))}</h2>
+    <label for="ekVName">${esc(t('einkauf.name'))}</label><input id="ekVName" value="${esc(v?.name ?? '')}" autocomplete="off">
+    <label for="ekVAbt">${esc(t('einkauf.abteilung'))}</label><select id="ekVAbt"><option value="">${esc(t('einkauf.abtUnbekannt'))}</option>${optionen(alleAbt().map(a => [a, abtName(a)]), v?.abt ?? '')}</select>
+    <label for="ekVMenge">${esc(t('einkauf.vorgabeMenge'))}</label><input id="ekVMenge" value="${esc(v?.menge ?? '')}" placeholder="${esc(t('einkauf.mengeBeispiel'))}" autocomplete="off">
+    <p id="ekVFehler" class="leise" role="alert"></p>
+    <div class="knoepfe">${v ? `<button type="button" class="gefahr" data-ek="vorgabeLoeschen">${esc(t('einkauf.vorgabeLoeschen'))}</button>` : ''}
+    <button type="button" class="sek" data-ek="vorgabenEditor">${esc(t('app.abbrechen'))}</button><button type="button" class="prim" data-ek="vorgabeSpeichern">${esc(t('einkauf.speichern'))}</button></div>`);
+  setTimeout(() => { if (!v) $('#ekVName')?.focus(); }, 50);
+}
+
 function eintragDialog(id) {
   const liste = aktuelleListe();
   const e = liste.eintraege.find(x => x.id === id);
@@ -304,6 +343,7 @@ function mehrDialog() {
       <button type="button" class="sek" data-ek="listeBearb">${esc(t('einkauf.listeBearbeiten'))}</button>
       <button type="button" class="sek" data-ek="archivZeigen">${esc(t('einkauf.archiv'))}</button>
       <button type="button" class="sek" data-ek="textEinfuegen">${esc(t('einkauf.textEinfuegen'))}</button>
+      <button type="button" class="sek" data-ek="vorgabenEditor">${esc(t('einkauf.vorgabenEditor', { n: Object.keys(Z.katalog).length }))}</button>
       <button type="button" class="sek" data-ek="vorgabenExport">${esc(t('einkauf.vorgabenExport', { n: Object.keys(Z.katalog).length }))}</button>
       <button type="button" class="sek" data-ek="dateiWaehlen">${esc(t('einkauf.dateiEinspielen'))}</button>
       <button type="button" class="gefahr" data-ek="zuruecksetzen">${esc(t('einkauf.zuruecksetzen'))}</button>
@@ -469,7 +509,10 @@ function klick(ev) {
       if (!e || !name) break;
       const abt = $('#ekEAbt')?.value; // in einfachen Listen gibt es keine Abteilung
       const alt = e.name;
-      e.name = E.normalform(name) === E.normalform(alt) ? alt : einfach(liste) ? name.charAt(0).toLocaleUpperCase('de') + name.slice(1) : E.katalogEintrag(Z, name).name;
+      const gross = name.charAt(0).toLocaleUpperCase('de') + name.slice(1);
+      if (E.normalform(name) === E.normalform(alt)) { // nur die Schreibweise geändert (Groß-/Kleinschreibung, Leerzeichen)
+        if (einfach(liste)) e.name = gross; else E.setzeSchreibweise(Z, name);
+      } else e.name = einfach(liste) ? gross : E.katalogEintrag(Z, name).name;
       e.menge = $('#ekEMenge').value.trim(); e.notiz = $('#ekENotiz').value.trim(); e.block = $('#ekEGruppe').value || null;
       if (abt !== undefined) E.setzeAbteilung(Z, e.name, abt);
       schliesse(); speichere(); neuListe(); break;
@@ -521,6 +564,24 @@ function klick(ev) {
       const eintraege = E.parseEingerueckt($('#ekTextFeld').value);
       const r = E.importiereListen(Z, { listen: [{ name: liste.name, eintraege }] });
       schliesse(); alles(); toast(t('einkauf.eingefuegt', { n: r.eintraege })); break;
+    }
+    case 'vorgabenEditor': vorgabenDialog(); break;
+    case 'vorgabeWahl': vorgabeDialog(d.key); break;
+    case 'vorgabeNeu': vorgabeDialog(null); break;
+    case 'vorgabeSpeichern': {
+      const werte = { name: $('#ekVName').value, abt: $('#ekVAbt').value, menge: $('#ekVMenge').value };
+      if (!E.normalform(werte.name)) { $('#ekVName').focus(); break; }
+      const r = dz.key ? E.aendereVorgabe(Z, dz.key, werte) : E.neueVorgabe(Z, werte.name, werte.abt, werte.menge);
+      if (r.art === 'vorhanden') { $('#ekVFehler').textContent = t('einkauf.vorgabeSchonDa', { name: r.name }); break; }
+      speichere(); neuListe(); vorgabenDialog(); break;
+    }
+    case 'vorgabeLoeschen': {
+      const key = dz.key, v = Z.katalog[key];
+      if (!v) break;
+      H.bestaetige(t('einkauf.vorgabeLoeschenTitel'), `<p>${esc(t('einkauf.vorgabeLoeschenText', { name: v.name }))}</p>`, t('einkauf.vorgabeLoeschen'), true).then(ja => {
+        if (ja) { E.loescheVorgabe(Z, key); speichere(); neuListe(); vorgabenDialog(); }
+      });
+      break;
     }
     case 'vorgabenExport': {
       const blob = new Blob([JSON.stringify({ katalog: E.katalogListe(Z) }, null, 1)], { type: 'application/json' });
@@ -606,12 +667,32 @@ function ziehStart(ev) {
   geist.textContent = e.name;
   document.body.appendChild(geist);
   zeil.classList.add('ek-zieht');
+  if (ansichtVon(liste) === 'rundgang') zeigeLeereAbt(liste);
   zieh = { id: e.id, name: e.name, pointer: ev.pointerId, geist, ziel: null, x: ev.clientX, y: ev.clientY, lauf: 0 };
   window.addEventListener('pointermove', ziehBewegt);
   window.addEventListener('pointerup', ziehEnde);
   window.addEventListener('pointercancel', ziehAbbruch);
   ziehAktualisiere();
   ziehScroll();
+}
+
+// Beim Ziehen im Rundgang auch die gerade leeren Abteilungen als Ziel zeigen (nur solange gezogen wird, ohne die Liste neu zu zeichnen)
+function zeigeLeereAbt(liste) {
+  const karte = $('#ekListe .ek-alle') ?? $('#ekListe');
+  if (!karte) return;
+  const reihe = E.reihenfolgeFuer(Z, liste).filter(a => liste.schema === 'baumarkt' || !E.BAUMARKT.includes(a));
+  if (!reihe.includes('sonstiges')) reihe.push('sonstiges');
+  const da = new Map([...karte.querySelectorAll('.ek-abt[data-abt]')].map(el => [el.dataset.abt, el]));
+  reihe.forEach((abt, i) => {
+    if (da.has(abt)) return;
+    const el = document.createElement('div');
+    el.className = 'ek-abt ek-leerabt';
+    el.dataset.abt = abt;
+    el.innerHTML = `<h3>${esc(abtName(abt))} <span class="leise">${esc(t('einkauf.hierherZiehen'))}</span></h3>`;
+    const spaeter = reihe.slice(i + 1).map(a => da.get(a)).find(Boolean);
+    if (spaeter) spaeter.before(el); else karte.appendChild(el);
+    da.set(abt, el);
+  });
 }
 
 function zielAn(x, y) {
@@ -622,7 +703,12 @@ function zielAn(x, y) {
   if (tab) return tab.dataset.id === liste.id ? null : { el: tab, liste: tab.dataset.id, block: null, vor: null };
   const chip = el.closest('[data-ek="gruppe"]');
   if (chip) return { el: chip, liste: liste.id, block: chip.dataset.id || null, vor: null };
-  if (ansichtVon(liste) === 'rundgang') return null;
+  if (ansichtVon(liste) === 'rundgang') {
+    const abt = el.closest('.ek-abt');
+    const e = liste.eintraege.find(x => x.id === zieh.id);
+    if (!abt || !e || (E.abtDesEintrags(Z, e) ?? 'sonstiges') === abt.dataset.abt) return null;
+    return { el: abt, abt: abt.dataset.abt };
+  }
   const zeil = el.closest('li[data-eid]');
   const block = el.closest('.ek-block')?.dataset.block ?? null;
   if (zeil) {
@@ -671,6 +757,7 @@ function ziehBeenden() {
   window.removeEventListener('pointerup', ziehEnde);
   window.removeEventListener('pointercancel', ziehAbbruch);
   zieh.geist.remove();
+  for (const el of document.querySelectorAll('.ek-leerabt')) el.remove();
   for (const el of document.querySelectorAll('.ek-ziel, .ek-vor, .ek-nach, .ek-zieht')) el.classList.remove('ek-ziel', 'ek-vor', 'ek-nach', 'ek-zieht');
   const z = zieh; zieh = null;
   return z;
@@ -683,7 +770,21 @@ function ziehEnde(ev) {
   const z = zieh.ziel ?? null;
   const { id, name } = ziehBeenden();
   if (!z || !Z) return;
+  if (z.abt) { wechsleAbteilung(id, name, z.abt); return; }
   verschiebe(id, name, z.liste, z.block, z.vor);
+}
+
+// Im Rundgang in eine andere Abteilung ziehen: gilt dauerhaft, die Vorgabenliste merkt es sich für alle Listen
+function wechsleAbteilung(id, name, abt) {
+  const liste = aktuelleListe();
+  const e = liste?.eintraege.find(x => x.id === id);
+  if (!e) return;
+  const alt = E.abtDesEintrags(Z, e);
+  E.setzeAbteilung(Z, e.name, abt);
+  speichere(); neuListe();
+  toast(t('einkauf.abtGeaendert', { name: e.name, abt: abtName(abt) }), t('einkauf.zurueck'), () => {
+    E.setzeAbteilung(Z, e.name, alt); speichere(); neuListe();
+  });
 }
 
 // Verschiebt einen Eintrag, speichert und bietet „Rückgängig“ an
@@ -779,6 +880,14 @@ export function einkaufInit(helfer) {
   document.addEventListener('pointerdown', ziehStart);
   document.addEventListener('pointerdown', tabStart);
   document.addEventListener('contextmenu', ev => { if (ev.target.closest?.('.ek-griff')) ev.preventDefault(); });
+  document.addEventListener('input', ev => {
+    if (ev.target.id !== 'ekVSuche' || dz?.art !== 'vorgaben') return;
+    dz.suche = ev.target.value; $('#ekVListe').innerHTML = vorgabenListeHtml();
+  });
+  document.addEventListener('change', ev => {
+    if (ev.target.id !== 'ekVFilter' || dz?.art !== 'vorgaben') return;
+    dz.filter = ev.target.value; $('#ekVListe').innerHTML = vorgabenListeHtml();
+  });
   document.addEventListener('change', ev => {
     if (!ev.target.matches('[data-ek-laden]')) return;
     if (ev.target.value === '__neu') { ev.target.value = Z.laden; ladenDialog(true); return; }

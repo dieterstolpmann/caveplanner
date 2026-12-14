@@ -209,6 +209,44 @@ export function fuegeHinzu(z, liste, text, blockId = null) {
   return { art: 'neu', eintrag: e, neuImKatalog: !!kat.neu && kat.n === 1, abtOffen: !kat.abt };
 }
 
+// ---------- Vorgabenliste bearbeiten ----------
+
+// Name, Abteilung und Standardmenge einer Vorgabe ändern. Ändert sich der Name, ziehen Einträge mit dem alten Namen in den
+// Listen mit (sonst verlören sie ihre Abteilung). Gibt es den neuen Namen schon als andere Vorgabe: { art: 'vorhanden' }.
+export function aendereVorgabe(z, key, { name, abt, menge }) {
+  const alt = z.katalog[key];
+  const neuerName = ersteGross(String(name ?? '').trim());
+  const nk = normalform(neuerName);
+  if (!alt || !nk) return { art: 'leer' };
+  if (nk !== key && z.katalog[nk]) return { art: 'vorhanden', name: z.katalog[nk].name };
+  const neu = { ...alt, name: neuerName, abt: abt || null, menge: String(menge ?? alt.menge ?? '').trim() };
+  delete neu.neu;
+  if (nk !== key) {
+    delete z.katalog[key];
+    for (const l of z.listen) if (l.schema !== 'einfach') for (const e of l.eintraege) if (normalform(e.name) === key) e.name = neuerName;
+  }
+  z.katalog[nk] = neu;
+  return { art: 'ok', key: nk };
+}
+// Nur die Schreibweise eines Produkts ändern (z. B. „Pudding, schoko“ → „Pudding, Schoko“): gilt in der Vorgabenliste und für alle Einträge
+export function setzeSchreibweise(z, name) {
+  const n = ersteGross(String(name ?? '').trim());
+  const k = normalform(n);
+  if (!k) return null;
+  if (z.katalog[k]) z.katalog[k].name = n;
+  for (const l of z.listen) if (l.schema !== 'einfach') for (const e of l.eintraege) if (normalform(e.name) === k) e.name = n;
+  return n;
+}
+export function neueVorgabe(z, name, abt, menge) {
+  const n = ersteGross(String(name ?? '').trim());
+  const k = normalform(n);
+  if (!k) return { art: 'leer' };
+  if (z.katalog[k]) return { art: 'vorhanden', name: z.katalog[k].name };
+  z.katalog[k] = { name: n, abt: abt || null, menge: String(menge ?? '').trim(), n: 0 };
+  return { art: 'ok', key: k };
+}
+export function loescheVorgabe(z, key) { delete z.katalog[key]; }
+
 export function abtDesEintrags(z, e) { return z.katalog[normalform(e.name)]?.abt ?? null; }
 export function setzeAbteilung(z, name, abt) {
   const kat = katalogEintrag(z, name);
