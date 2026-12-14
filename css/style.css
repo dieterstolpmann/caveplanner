@@ -306,3 +306,6 @@ dialog h2 { margin-bottom: 4px; }
 .ek-klein { font-size: .85rem; margin-top: 4px; }
 .feldzeile .chips { flex: 1 1 auto; margin: 0; }
 .feldzeile[hidden] { display: none; }
+/* Neue Abteilung: Namensfeld bekommt den Platz, Art-Auswahl bleibt schmal */
+#ekANeu { flex: 1 1 8rem; min-width: 8rem; width: auto; }
+#ekANeuArt { flex: 0 0 auto; width: auto; }

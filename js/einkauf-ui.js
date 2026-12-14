@@ -298,13 +298,13 @@ function abtVerwaltung(liste) {
   dz = { art: 'abtVerw', liste: liste ?? E.abteilungenListe(Z).map(a => ({ ...a, name: abtName(a.id) })) };
   const art = a => t(a.bau ? 'einkauf.artBauKurz' : 'einkauf.artSuperKurz');
   dialog(`<h2>${esc(t('einkauf.abtVerwalten'))}</h2><p class="leise">${esc(t('einkauf.abtVerwaltenHinweis'))}</p>
-    <ul class="ek-abtliste">${dz.liste.map(a => `<li><input class="ek-abtname" data-id="${esc(a.id)}" value="${esc(a.name)}" aria-label="${esc(t('einkauf.name'))}" autocomplete="off">
-      <span class="leise">${esc(art(a))}</span>
-      ${a.id === 'sonstiges' ? '<span class="ek-abtplatz"></span>' : `<button type="button" class="gefahr klein" data-ek="abtLoeschenFrage" data-id="${esc(a.id)}" aria-label="${esc(t('einkauf.abtLoeschen', { name: a.name }))}">✕</button>`}</li>`).join('')}</ul>
     <label for="ekANeu">${esc(t('einkauf.abtNeu'))}</label>
     <div class="reihe"><input id="ekANeu" placeholder="${esc(t('einkauf.abtNeuBeispiel'))}" autocomplete="off" style="flex:1">
     <select id="ekANeuArt" aria-label="${esc(t('einkauf.art'))}"><option value="">${esc(t('einkauf.artSuperKurz'))}</option><option value="bau">${esc(t('einkauf.artBauKurz'))}</option></select>
     <button type="button" class="sek" data-ek="abtNeu">＋</button></div>
+    <ul class="ek-abtliste">${dz.liste.map(a => `<li><input class="ek-abtname" data-id="${esc(a.id)}" value="${esc(a.name)}" aria-label="${esc(t('einkauf.name'))}" autocomplete="off">
+      <span class="leise">${esc(art(a))}</span>
+      ${a.id === 'sonstiges' ? '<span class="ek-abtplatz"></span>' : `<button type="button" class="gefahr klein" data-ek="abtLoeschenFrage" data-id="${esc(a.id)}" aria-label="${esc(t('einkauf.abtLoeschen', { name: a.name }))}">✕</button>`}</li>`).join('')}</ul>
     <div class="knoepfe"><button type="button" class="sek" data-ek="vorgabenEditor">${esc(t('app.abbrechen'))}</button>
     <button type="button" class="prim" data-ek="abtSpeichern">${esc(t('einkauf.speichern'))}</button></div>`);
 }
@@ -355,10 +355,10 @@ function eintragDialog(id) {
     <div style="flex:1"><label for="ekENotiz">${esc(t('einkauf.notiz'))}</label><input id="ekENotiz" value="${esc(e.notiz)}" placeholder="${esc(t('einkauf.notizBeispiel'))}" autocomplete="off"></div></div>
     <div class="feldzeile"><label for="ekEGruppe">${esc(t('einkauf.gruppe'))}</label><select id="ekEGruppe">${optionen([...gruppenOptionen(liste).map(([w, n]) => [w, w ? E.blockPfad(liste, w).join(' › ') : n]), ['__neu', '＋ ' + t('einkauf.neueGruppe') + ' …']], e.block ?? '')}</select></div>
     <div class="feldzeile" id="ekENeuGruppeZeile" hidden><label for="ekENeuGruppe">${esc(t('einkauf.neueGruppe'))}</label><input id="ekENeuGruppe" placeholder="${esc(t('einkauf.gruppeBeispiel'))}" autocomplete="off" autocapitalize="sentences"></div>
-    ${einfach(liste) ? '' : `<div class="feldzeile"><label for="ekEAbt" title="${esc(t('einkauf.abtHinweis'))}">${esc(t('einkauf.abteilung'))}</label><select id="ekEAbt" title="${esc(t('einkauf.abtHinweis'))}"><option value="">${esc(katAbt ? t('einkauf.abtWieVorgabe', { abt: abtName(katAbt) }) : t('einkauf.abtUnbekannt'))}</option>${optionen(alleAbt().filter(a => a !== katAbt).map(a => [a, abtName(a)]), e.abt ?? '')}</select></div>
+    ${einfach(liste) ? '' : `<div class="feldzeile"><label for="ekEAbt" title="${esc(t('einkauf.abtHinweis'))}">${esc(t('einkauf.abteilung'))}</label><select id="ekEAbt" title="${esc(t('einkauf.abtHinweis'))}"><option value="">${esc(katAbt ? t('einkauf.abtWieVorgabe', { abt: abtName(katAbt) }) : t('einkauf.abtUnbekannt'))}</option>${optionen([...alleAbt().filter(a => a !== katAbt).map(a => [a, abtName(a)]), ['__neu', '＋ ' + t('einkauf.abtNeu') + ' …']], e.abt ?? '')}</select></div>
+    <div class="feldzeile" id="ekENeuAbtZeile" hidden><label for="ekENeuAbt">${esc(t('einkauf.abtNeu'))}</label><input id="ekENeuAbt" placeholder="${esc(t('einkauf.abtNeuBeispiel'))}" autocomplete="off" autocapitalize="sentences"></div>
     ${katAbt ? `<label class="schalter ek-klein"><input type="checkbox" id="ekEAbtAlle"> ${esc(t('einkauf.abtFuerAlle'))}</label>` : ''}`}
-    <div class="knoepfe"><button type="button" class="sek" data-ek="eintragDuplizieren">${esc(t('einkauf.duplizieren'))}</button>
-    <button type="button" class="sek" data-ek="eintragAbhaken">${esc(t('einkauf.entfernen'))}</button>
+    <div class="knoepfe"><button type="button" class="sek" data-ek="eintragAbhaken">${esc(t('einkauf.entfernen'))}</button>
     <button type="button" class="sek" data-ek="schliessen">${esc(t('app.abbrechen'))}</button><button type="button" class="prim" data-ek="eintragSpeichern">${esc(t('einkauf.speichern'))}</button></div>`);
 }
 
@@ -599,13 +599,6 @@ function klick(ev) {
     case 'zurueck': { E.rueckgaengig(liste, d.id); speichere(); neuListe(); break; }
     case 'toastAktion': { const el = $('#ekToast'), aktion = el._aktion; el.hidden = true; aktion?.(); break; } // erst schließen: die Aktion kann den Hinweis gleich wieder zeigen (nächster Eintrag zum Zurückholen)
     case 'bearbeiten': eintragDialog(d.id); break;
-    case 'eintragDuplizieren': { // Kopie anlegen und gleich zum Ändern öffnen (z. B. andere Abteilung)
-      const e = liste.eintraege.find(x => x.id === dz.id);
-      if (!e) break;
-      const kopie = E.dupliziereEintrag(liste, e);
-      speichere(); neuListe(); eintragDialog(kopie.id);
-      toast(t('einkauf.kopieAngelegt', { name: kopie.name })); break;
-    }
     case 'eintragSpeichern': {
       const e = liste.eintraege.find(x => x.id === dz.id);
       const name = $('#ekEName').value.trim();
@@ -616,7 +609,15 @@ function klick(ev) {
         if (!gn) { $('#ekENeuGruppe').focus(); break; }
         gruppe = E.neuerBlock(liste, gn, null).id; neuGruppen();
       }
-      const wahl = $('#ekEAbt')?.value; // in einfachen Listen gibt es keine Abteilung
+      let wahl = $('#ekEAbt')?.value; // in einfachen Listen gibt es keine Abteilung
+      if (wahl === '__neu') { // neue Abteilung gleich hier anlegen (vor „Sonstiges“; in Baumarkt-Listen als Baumarkt-Abteilung)
+        const an = $('#ekENeuAbt').value.trim();
+        if (!an) { $('#ekENeuAbt').focus(); break; }
+        const al = E.abteilungenListe(Z).map(a => ({ ...a, name: abtName(a.id) }));
+        const neu = { id: E.neueAbteilungId(), name: an, bau: liste.schema === 'baumarkt' };
+        al.splice(Math.max(0, al.findIndex(x => x.id === 'sonstiges')), 0, neu);
+        E.setzeAbteilungenListe(Z, al); wahl = neu.id;
+      }
       const alt = e.name;
       const gross = name.charAt(0).toLocaleUpperCase('de') + name.slice(1);
       if (E.normalform(name) === E.normalform(alt)) { // nur die Schreibweise geändert (Groß-/Kleinschreibung, Leerzeichen)
@@ -1035,6 +1036,12 @@ export function einkaufInit(helfer) {
     $('#ekVListe').innerHTML = vorgabenListeHtml();
   });
   document.addEventListener('change', ev => {
+    if (ev.target.id === 'ekEAbt') { // „＋ Neue Abteilung …“: Namensfeld einblenden
+      const neu = ev.target.value === '__neu';
+      $('#ekENeuAbtZeile').hidden = !neu;
+      if (neu) $('#ekENeuAbt')?.focus();
+      return;
+    }
     if (ev.target.id === 'ekEGruppe') { // „＋ Neue Gruppe …“: Namensfeld einblenden
       const neu = ev.target.value === '__neu';
       $('#ekENeuGruppeZeile').hidden = !neu;

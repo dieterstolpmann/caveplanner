@@ -114,8 +114,6 @@ export default {
     'einkauf.abtWieVorgabe': v => `Vorgabe: ${v.abt}`,
     'einkauf.abtFuerAlle': 'Auch in den Vorgaben ändern (für alle Listen)',
     'einkauf.abtWeitere': 'Weitere',
-    'einkauf.duplizieren': 'Duplizieren',
-    'einkauf.kopieAngelegt': v => `Kopie von „${v.name}“ angelegt – jetzt z. B. die Abteilung ändern`,
     'einkauf.weitereDazu': 'Weitere Abteilung hinzufügen',
     'einkauf.andereAbt': v => `＋ ${v.name} in anderer Abteilung …`,
     'einkauf.abtWelche': v => `${v.name}: In welche Abteilung soll dieser Eintrag?`,
