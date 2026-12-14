@@ -1,7 +1,6 @@
 // Texte der Einkaufsseite: Schlüssel beginnen mit "einkauf.".
 export default {
   de: {
-    'einkauf.mockupHinweis': 'Mockup: Die Einkaufslisten liegen nur auf diesem Gerät und werden noch nicht zwischen euch geteilt.',
     'einkauf.platzhalter': 'Was fehlt? z. B. 2 Käse',
     'einkauf.hinzufuegen': 'Hinzufügen',
     'einkauf.keineListe': 'Es gibt keine Liste. Lege eine neue an.',
@@ -49,7 +48,12 @@ export default {
     'einkauf.artSuper': 'Rundgang (Supermarkt)',
     'einkauf.artBau': 'Abteilungen (Baumarkt)',
     'einkauf.privat': 'Privat (nur für mich)',
-    'einkauf.privatHinweis': 'Eine private Liste sehen die anderen nicht. Im Mockup noch ohne Wirkung, weil alles nur auf diesem Gerät liegt.',
+    'einkauf.privatHinweis': 'Eine private Liste blenden die anderen in ihrer App aus. Das ist kein Schutz vor Neugier, nur Ordnung.',
+    'einkauf.laedt': 'Einkaufslisten werden geladen …',
+    'einkauf.uebernehmenTitel': 'Einkaufsliste übernehmen?',
+    'einkauf.uebernehmenText': 'Auf diesem Gerät liegt noch eine Einkaufsliste aus dem Mockup ({listen} Listen, {eintraege} Einträge, {vorgaben} Vorgaben). Soll sie in die gemeinsame Datenbank übernommen werden? Dann sehen sie alle, die hineindürfen. Sonst beginnt ihr mit einer neuen, fast leeren Liste.',
+    'einkauf.uebernehmen': 'Übernehmen',
+    'einkauf.neuBeginnen': 'Neu beginnen',
     'einkauf.speichern': 'Speichern',
     'einkauf.archivieren': 'Archivieren',
     'einkauf.archiviert': v => `„${v.name}“ ins Archiv gelegt.`,
@@ -86,7 +90,7 @@ export default {
     'einkauf.importNichts': 'In der Datei war nichts Passendes.',
     'einkauf.importFehler': 'Die Datei konnte nicht gelesen werden.',
     'einkauf.zuruecksetzen': 'Alles zurücksetzen',
-    'einkauf.zuruecksetzenText': 'Alle Einkaufslisten und die Vorgabenliste auf diesem Gerät werden durch das Beispiel ersetzt.',
+    'einkauf.zuruecksetzenText': 'Alle Einkaufslisten und die Vorgabenliste werden gelöscht und durch eine neue, fast leere Liste ersetzt. Mit der gemeinsamen Datenbank gilt das für alle, die hineindürfen, nicht nur für dieses Gerät.',
     'einkauf.abt.obst': 'Obst und Gemüse',
     'einkauf.abt.backwaren': 'Backwaren',
     'einkauf.abt.milch': 'Milch und Eier',

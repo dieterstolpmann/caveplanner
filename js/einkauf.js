@@ -140,13 +140,15 @@ export function leererZustand() {
   };
 }
 
-export const aktiveListen = z => z.listen.filter(l => !l.archiviert);
+// Eine private Liste sehen nur ihr Besitzer (z.ich = E-Mail dieses Kontos; ohne gemeinsame Datenbank ist alles sichtbar). Kein echter Schutz, nur Ausblenden.
+export const sichtbarFuer = (z, l) => !l.privat || !l.besitzer || l.besitzer === (z.ich ?? '');
+export const aktiveListen = z => z.listen.filter(l => !l.archiviert && sichtbarFuer(z, l));
 export const sichtbareListen = (z, privatErlaubt = true) => aktiveListen(z).filter(l => privatErlaubt || !l.privat);
 export const findeListe = (z, id) => z.listen.find(l => l.id === id);
 
 export function neueListe(z, { name, farbe, schema = 'supermarkt', privat = false }) {
   const nr = z.listen.length;
-  const l = { id: neueId(), name: String(name).trim() || 'Liste', farbe: farbe ?? FARBEN[nr % FARBEN.length], schema, privat, archiviert: false, bloecke: [], eintraege: [] };
+  const l = { id: neueId(), name: String(name).trim() || 'Liste', farbe: farbe ?? FARBEN[nr % FARBEN.length], schema, privat, besitzer: privat ? z.ich ?? '' : '', archiviert: false, bloecke: [], eintraege: [] };
   z.listen.push(l);
   z.aktiv ??= l.id;
   return l;
@@ -317,7 +319,7 @@ export function importiereKatalog(z, liste) {
 export function importiereListen(z, daten) {
   let eintraege = 0;
   for (const dl of daten?.listen ?? []) {
-    let l = z.listen.find(x => !x.archiviert && normalform(x.name) === normalform(dl.name));
+    let l = aktiveListen(z).find(x => normalform(x.name) === normalform(dl.name));
     l ??= neueListe(z, { name: dl.name, farbe: dl.farbe, schema: dl.schema });
     for (const e of dl.eintraege ?? []) {
       let b = null; // Block als Name oder als Pfad [Weihnachten, Fondue]

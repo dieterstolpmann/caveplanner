@@ -21,3 +21,13 @@ export function startZustand() {
   }
   return z;
 }
+
+// Ausgangszustand für die gemeinsame Datenbank: nur die allgemeine Vorgabenliste und eine leere Liste „Einkauf“ (keine Beispieleinträge)
+export function startCloud(ich = '') {
+  const z = leererZustand();
+  z.ich = ich;
+  importiereKatalog(z, STARTKATALOG.map(([name, abt]) => ({ name, abt })));
+  const l = neueListe(z, { name: 'Einkauf', farbe: FARBEN[0], schema: 'supermarkt' });
+  z.aktiv = l.id;
+  return z;
+}

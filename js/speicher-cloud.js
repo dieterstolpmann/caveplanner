@@ -13,6 +13,7 @@
 // Das Firebase-Paket wird beim ersten Start direkt von Google geladen (kein Build-Schritt nötig).
 
 import { FIREBASE_CONFIG } from './firebase-config.js';
+import { erzeugeEinkaufCloud } from './einkauf-cloud.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.10.0/';
 const STANDARD_KATEGORIEN = ['Lebensmittel', 'Restaurant', 'Haushalt', 'Auto', 'Freizeit', 'Gesundheit', 'Sonstiges'];
@@ -24,6 +25,8 @@ let haus = null, eintraege = [], abschluesse = [], zaehler = 0;
 let gestartet = false; // erst nach der ersten Ladung die Oberfläche benachrichtigen
 const hoerer = new Set();
 const fehlerHoerer = new Set();
+let ekInnen = null; // Einkaufslisten (einkauf-cloud.js), entsteht nach der Anmeldung
+const ekHoerer = new Set();
 
 const leereDaten = () => ({
   version: 2, personen: [], kontoAktiv: true, kategorien: STANDARD_KATEGORIEN, testmodus: true, konten: {}, mitglieder: {},
@@ -74,7 +77,7 @@ function verbinde() {
     let fertig = false;
     const pruefe = () => {
       if (fertig || !(da.haus && da.e && da.a && da.z)) return;
-      fertig = true; gestartet = true; baue(); traeEinSich(); fertigMelden('bereit');
+      fertig = true; gestartet = true; baue(); traeEinSich(); starteEinkauf(); fertigMelden('bereit');
     };
     const fehler = err => {
       if (!fertig) { fertig = true; trenne(); fertigMelden(err.code === 'permission-denied' ? 'verboten' : 'fehler'); }
@@ -91,6 +94,21 @@ function verbinde() {
 }
 
 const meineMail = () => (nutzer?.email ?? '').toLowerCase();
+
+function starteEinkauf() {
+  if (ekInnen) return;
+  ekInnen = erzeugeEinkaufCloud({ fb, db, hausRef, ich: meineMail(), bei: () => ekHoerer.forEach(f => f()), meldeFehler });
+}
+// Die Oberfläche hält dieses Objekt schon vor der Anmeldung fest; es reicht alles an ekInnen weiter, sobald es das gibt.
+const einkauf = {
+  modus: 'cloud',
+  get ich() { return meineMail(); },
+  daten: () => ekInnen?.daten() ?? null,
+  bereit: () => !!ekInnen?.bereit(),
+  leer: () => !!ekInnen?.leer(),
+  beiAenderung(f) { ekHoerer.add(f); return () => ekHoerer.delete(f); },
+  speichere(z) { ekInnen?.speichere(z); },
+};
 const jetzt = () => new Date().toISOString();
 
 // Wer hineinkommt, wird in der Mitgliederliste vermerkt:
@@ -110,11 +128,13 @@ function traeEinSich() {
 
 function trenne() {
   abmelder.forEach(f => f());
+  ekInnen?.stoppe(); ekInnen = null;
   abmelder = []; gestartet = false; dabeiGemeldet = ''; haus = null; eintraege = []; abschluesse = []; zaehler = 0; daten = leereDaten();
 }
 
 export const speicher = {
   modus: 'cloud',
+  einkauf,
 
   // Lädt Firebase und prüft, ob schon jemand angemeldet ist. Ergebnis: 'bereit' | 'anmelden' | 'verboten' | 'fehler'
   async init() {

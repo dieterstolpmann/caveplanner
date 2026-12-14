@@ -12,7 +12,10 @@
 //                   gruppen[{name,betrag,mitglieder}], einzel[{name,betrag}], ueberweisungen[{von,an,vonName,anName,betrag}] }
 //   zaehler       letzte vergebene laufende Nummer
 
+import { startZustand } from './einkauf-start.js';
+
 const KEY = 'haushalt.daten';
+const EK_KEY = 'cave.einkauf.v1';
 
 const neueDaten = () => ({
   version: 2,
@@ -60,8 +63,28 @@ function setzeIn(liste, objekt) {
   if (i === -1) liste.push(objekt); else liste[i] = objekt;
 }
 
+// Einkaufslisten: der ganze Zustand liegt als Ganzes im Browser (Gegenstück: einkauf-cloud.js)
+let ekZ = null;
+function ekLade() {
+  try {
+    const z = JSON.parse(localStorage.getItem(EK_KEY));
+    if (z?.v === 1 && Array.isArray(z.listen) && z.katalog) return z;
+  } catch { /* nichts oder kaputt gespeichert */ }
+  return startZustand();
+}
+const einkauf = {
+  modus: 'lokal',
+  ich: '',
+  daten: () => (ekZ ??= ekLade()),
+  bereit: () => true,
+  leer: () => false,
+  beiAenderung: () => () => {},
+  speichere(z) { ekZ = z; try { localStorage.setItem(EK_KEY, JSON.stringify(z)); } catch { /* Speicher voll */ } },
+};
+
 export const speicher = {
   modus: 'lokal',
+  einkauf,
   async init() { return 'bereit'; }, // lokal gibt es keine Anmeldung
   benutzer: () => null,
   meinePerson: () => null,

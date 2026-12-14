@@ -1,32 +1,29 @@
-// Oberfläche der Einkaufsseite (Mockup): Listen als Reiter, Gruppen (beliebig verschachtelt), Eingabe mit Vorschlägen und
-// Mengen-Erkennung, Rundgang durch den Laden, Abhaken mit Rückgängig, Archiv. Die Daten liegen vorerst nur auf diesem Gerät
-// (localStorage); die Logik steckt in einkauf.js.
+// Oberfläche der Einkaufsseite: Listen als Reiter, Gruppen (beliebig verschachtelt), Eingabe mit Vorschlägen und
+// Mengen-Erkennung, Rundgang durch den Laden, Abhaken mit Rückgängig, Archiv. Die Logik steckt in einkauf.js, die Ablage
+// in speicher.einkauf (gemeinsame Datenbank oder nur dieses Gerät, siehe einkauf-cloud.js / speicher-lokal.js).
 import { t } from './i18n.js';
 import * as E from './einkauf.js';
-import { startZustand } from './einkauf-start.js';
+import { startZustand, startCloud } from './einkauf-start.js';
+import { speicher } from './speicher.js';
 
-const KEY = 'cave.einkauf.v1';
+const ALT_KEY = 'cave.einkauf.v1'; // Mockup-Daten dieses Geräts (vor der Datenbank-Anbindung)
+const ALT_ERLEDIGT = 'cave.einkauf.uebernommen';
 const $ = (sel, wurzel = document) => wurzel.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- Speicher ----------
 
-function lade() {
-  try {
-    const z = JSON.parse(localStorage.getItem(KEY));
-    if (z?.v === 1 && Array.isArray(z.listen) && z.katalog) return z;
-  } catch { /* nichts oder kaputt gespeichert */ }
-  return startZustand();
-}
-let Z = lade();
-const speichere = () => { try { localStorage.setItem(KEY, JSON.stringify(Z)); } catch { /* Speicher voll */ } };
+const S = speicher.einkauf;
+let Z = S.daten(); // in der gemeinsamen Datenbank anfangs null (Daten kommen gleich)
+const speichere = () => S.speichere(Z); // schreibt nur, was sich geändert hat, und wartet nicht auf die Antwort
 
 let H = null; // Helfer aus app.js: { neuZeichnen, bestaetige, meldung }
-const ui = { text: '', block: null, frage: null, zu: new Set(), zeigeZuletzt: false, toastTimer: 0 };
+const ui = { text: '', block: null, frage: null, zu: new Set(), zeigeZuletzt: false, toastTimer: 0, kopfSig: '', erst: false };
 
 const aktuelleListe = () => {
+  if (!Z) return null;
   const l = E.findeListe(Z, Z.aktiv);
-  return l && !l.archiviert ? l : E.aktiveListen(Z)[0] ?? null;
+  return l && !l.archiviert && E.sichtbarFuer(Z, l) ? l : E.aktiveListen(Z)[0] ?? null;
 };
 const abtName = id => t('einkauf.abt.' + id);
 const ansichtVon = l => l.ansicht ?? 'rundgang';
@@ -35,6 +32,7 @@ const ansichtVon = l => l.ansicht ?? 'rundgang';
 
 // Reiter oben: eine Liste je Reiter, Farbe als Unterstrich
 export function einkaufTabs() {
+  if (!Z) return '';
   const akt = aktuelleListe();
   return E.aktiveListen(Z).map(l =>
     `<button type="button" role="tab" data-ek="liste" data-id="${esc(l.id)}" aria-selected="${l === akt}" style="--lf:${esc(l.farbe)}"><i class="ek-punkt"></i>${esc(l.name)}${l.privat ? ` <small>${esc(t('einkauf.privatKurz'))}</small>` : ''}</button>`).join('')
@@ -56,8 +54,9 @@ function zeile(e, liste, mitPfad) {
 
 function rundgangHtml(liste) {
   const gruppen = E.rundgang(Z, liste).map(g => ({ ...g, eintraege: g.eintraege.filter(passt) })).filter(g => g.eintraege.length);
-  return gruppen.map(g => `<section class="karte ek-abt"><h3>${esc(abtName(g.abt))} <span class="leise">(${g.eintraege.length})</span></h3>
-    <ul class="ek-zeilen">${g.eintraege.map(e => zeile(e, liste, true)).join('')}</ul></section>`).join('');
+  if (!gruppen.length) return '';
+  return `<section class="karte ek-alle">${gruppen.map(g => `<div class="ek-abt"><h3>${esc(abtName(g.abt))} <span class="leise">(${g.eintraege.length})</span></h3>
+    <ul class="ek-zeilen">${g.eintraege.map(e => zeile(e, liste, true)).join('')}</ul></div>`).join('')}</section>`;
 }
 
 function zaehle(knoten) { return knoten.eintraege.filter(passt).length + knoten.kinder.reduce((a, k) => a + zaehle(k), 0); }
@@ -99,8 +98,8 @@ function gruppenWahl(liste) {
   sammle(null);
   return `<div class="chips ek-gruppen" role="group" aria-label="${esc(t('einkauf.gruppeWahl'))}">
     <button type="button" class="chip" data-ek="gruppe" data-id="" aria-pressed="${!ui.block}">${esc(t('einkauf.ohneGruppe'))}</button>
-    ${reihe.map(b => `<button type="button" class="chip" data-ek="gruppe" data-id="${esc(b.id)}" aria-pressed="${ui.block === b.id}">${esc(E.blockPfad(liste, b.id).join(' › '))}</button>`).join('')}
-    <button type="button" class="chip" data-ek="neueGruppe">＋ ${esc(t('einkauf.neueGruppe'))}</button></div>`;
+    <button type="button" class="chip" data-ek="neueGruppe">＋ ${esc(t('einkauf.neueGruppe'))}</button>
+    ${reihe.map(b => `<button type="button" class="chip" data-ek="gruppe" data-id="${esc(b.id)}" aria-pressed="${ui.block === b.id}">${esc(E.blockPfad(liste, b.id).join(' › '))}</button>`).join('')}</div>`;
 }
 
 function vorschlagHtml() {
@@ -122,13 +121,20 @@ function vorschlagHtml() {
   return h ? `<div class="chips ek-vorschlaege">${h}</div>` : '';
 }
 
+// Alles, was die Kopfzeile der Seite (Eingabe, Ansicht, Läden) bestimmt: ändert es sich, muss die ganze Seite neu gezeichnet werden
+const kopfSignatur = () => {
+  const l = aktuelleListe();
+  return l ? JSON.stringify([l.id, l.farbe, l.schema, ansichtVon(l), Z.laden, Z.laeden.map(x => [x.id, x.name])]) : 'keine';
+};
+
 export function zeichneEinkaufen() {
+  if (!Z) return `<p id="ekLaedt" class="leise mitte">${esc(t('einkauf.laedt'))}</p>`;
+  ui.kopfSig = kopfSignatur();
   const liste = aktuelleListe();
-  if (!liste) return `<p class="hinweis">${esc(t('einkauf.mockupHinweis'))}</p><section class="karte"><p>${esc(t('einkauf.keineListe'))}</p><button class="prim breit" data-ek="neueListe">${esc(t('einkauf.neueListe'))}</button></section>`;
+  if (!liste) return `<section class="karte"><p>${esc(t('einkauf.keineListe'))}</p><button class="prim breit" data-ek="neueListe">${esc(t('einkauf.neueListe'))}</button></section>`;
   const rund = ansichtVon(liste) === 'rundgang';
   const laden = liste.schema === 'supermarkt' && rund;
-  return `<p class="hinweis">${esc(t('einkauf.mockupHinweis'))}</p>
-    <section class="karte ek-eingabe" style="--lf:${esc(liste.farbe)}">
+  return `<section class="karte ek-eingabe" style="--lf:${esc(liste.farbe)}">
       <form id="ekForm" autocomplete="off"><div class="reihe"><input id="ekText" type="text" value="${esc(ui.text)}" placeholder="${esc(t('einkauf.platzhalter'))}" enterkeyhint="done" autocapitalize="sentences" autocomplete="off" aria-label="${esc(t('einkauf.platzhalter'))}">
       <button type="submit" class="prim" aria-label="${esc(t('einkauf.hinzufuegen'))}">＋</button></div></form>
       <div id="ekVorschlaege">${vorschlagHtml()}</div>
@@ -275,7 +281,7 @@ function mehrDialog() {
 function archivDialog() {
   dz = { art: 'archiv' };
   const eintraege = [];
-  for (const l of Z.listen) {
+  for (const l of Z.listen.filter(x => E.sichtbarFuer(Z, x))) {
     if (l.archiviert) eintraege.push({ l, b: null, text: t('einkauf.archivListe', { name: l.name }) });
     else for (const b of l.bloecke.filter(x => x.archiviert)) eintraege.push({ l, b, text: t('einkauf.archivGruppe', { name: E.blockPfad(l, b.id).join(' › '), liste: l.name }) });
   }
@@ -337,9 +343,15 @@ function liesDatei(datei) {
   leser.readAsText(datei, 'utf-8');
 }
 
+function zuruecknehmen(listeId, eintragId) {
+  const l = E.findeListe(Z, listeId);
+  if (!l) return;
+  E.rueckgaengig(l, eintragId); speichere(); neuListe();
+}
+
 function klick(ev) {
   const k = ev.target.closest('[data-ek]');
-  if (!k) return false;
+  if (!k || !Z) return false;
   const d = k.dataset;
   const liste = aktuelleListe();
   switch (d.ek) {
@@ -352,7 +364,7 @@ function klick(ev) {
       const name = $('#ekLName').value.trim();
       if (!name) { $('#ekLName').focus(); break; }
       const privat = $('#ekLPrivat').checked;
-      if (dz.id) { const l = E.findeListe(Z, dz.id); Object.assign(l, { name, farbe: dz.farbe, schema: dz.schema, privat }); }
+      if (dz.id) { const l = E.findeListe(Z, dz.id); Object.assign(l, { name, farbe: dz.farbe, schema: dz.schema, privat, besitzer: privat ? (l.privat && l.besitzer ? l.besitzer : Z.ich ?? '') : '' }); }
       else { const l = E.neueListe(Z, { name, farbe: dz.farbe, schema: dz.schema, privat }); Z.aktiv = l.id; ui.block = null; ui.text = ''; }
       schliesse(); alles(); break;
     }
@@ -385,7 +397,7 @@ function klick(ev) {
       const e = E.abhaken(liste, d.id);
       if (!e) break;
       speichere(); neuListe();
-      toast(t('einkauf.abgehakt', { name: e.name }), t('einkauf.zurueck'), () => { E.rueckgaengig(liste, e.id); speichere(); neuListe(); });
+      toast(t('einkauf.abgehakt', { name: e.name }), t('einkauf.zurueck'), () => zuruecknehmen(liste.id, e.id));
       break;
     }
     case 'zurueck': { E.rueckgaengig(liste, d.id); speichere(); neuListe(); break; }
@@ -405,7 +417,7 @@ function klick(ev) {
     case 'eintragAbhaken': {
       const e = E.abhaken(liste, dz.id);
       schliesse(); speichere(); neuListe();
-      if (e) toast(t('einkauf.abgehakt', { name: e.name }), t('einkauf.zurueck'), () => { E.rueckgaengig(liste, e.id); speichere(); neuListe(); });
+      if (e) toast(t('einkauf.abgehakt', { name: e.name }), t('einkauf.zurueck'), () => zuruecknehmen(liste.id, e.id));
       break;
     }
     case 'abt': abtDialog(d.id); break;
@@ -458,18 +470,67 @@ function klick(ev) {
     case 'dateiWaehlen': { const f = $('#ekDatei'); f.onchange = () => { if (f.files[0]) { schliesse(); liesDatei(f.files[0]); } }; f.click(); break; }
     case 'zuruecksetzen':
       H.bestaetige(t('einkauf.zuruecksetzen'), `<p>${esc(t('einkauf.zuruecksetzenText'))}</p>`, t('einkauf.zuruecksetzen'), true).then(ja => {
-        if (ja) { Z = startZustand(); ui.text = ''; ui.block = null; ui.frage = null; alles(); }
+        if (ja) { Z = S.modus === 'cloud' ? startCloud(S.ich) : startZustand(); ui.text = ''; ui.block = null; ui.frage = null; alles(); }
       });
       break;
+    case 'ersteUebernehmen': {
+      const { alt, frisch } = dz;
+      schliesse();
+      localStorage.setItem(ALT_ERLEDIGT, '1');
+      if (!S.leer() || Z?.listen.length) break;
+      Z = alt; Z.ich = S.ich;
+      for (const l of Z.listen) if (l.privat) l.besitzer = S.ich;
+      alles(); break;
+    }
+    case 'ersteNeu': { const { frisch } = dz; schliesse(); localStorage.setItem(ALT_ERLEDIGT, '1'); frisch(); break; }
     case 'schliessen': schliesse(); break;
     default: return false;
   }
   return true;
 }
 
+// ---------- Erster Start in der gemeinsamen Datenbank ----------
+
+// Liegt auf diesem Gerät noch eine Einkaufsliste aus dem Mockup (und wurde sie noch nicht behandelt)?
+function alteListe() {
+  try {
+    if (localStorage.getItem(ALT_ERLEDIGT)) return null;
+    const z = JSON.parse(localStorage.getItem(ALT_KEY));
+    return z?.v === 1 && Array.isArray(z.listen) && z.katalog ? z : null;
+  } catch { return null; }
+}
+
+// Ist die Datenbank noch leer (bestätigt vom Server), wird sie einmal gefüllt: mit der Mockup-Liste dieses Geräts (nach Rückfrage)
+// oder mit der allgemeinen Vorgabenliste und einer leeren Liste.
+function ersteBefuellung() {
+  if (ui.erst || !S.bereit() || !S.leer()) return;
+  ui.erst = true;
+  const alt = alteListe();
+  const frisch = () => { if (!S.leer() || Z?.listen.length) return; Z = startCloud(S.ich); alles(); }; // nie über schon Vorhandenes drüberbügeln
+  if (!alt) { frisch(); return; }
+  const n = alt.listen.reduce((a, l) => a + l.eintraege.length, 0);
+  dz = { art: 'erst', alt, frisch };
+  dialog(`<h2>${esc(t('einkauf.uebernehmenTitel'))}</h2><p>${esc(t('einkauf.uebernehmenText', { listen: alt.listen.length, eintraege: n, vorgaben: Object.keys(alt.katalog).length }))}</p>
+    <div class="knoepfe"><button type="button" class="sek" data-ek="ersteNeu">${esc(t('einkauf.neuBeginnen'))}</button>
+    <button type="button" class="prim" data-ek="ersteUebernehmen">${esc(t('einkauf.uebernehmen'))}</button></div>`);
+}
+
+// Neue Daten (eigene oder von den anderen): nur die Liste neu zeichnen, damit das Eingabefeld und seine Tastatur bleiben
+function nachAenderung() {
+  Z = S.daten();
+  ersteBefuellung();
+  if ($('#ekLaedt')) { if (Z) H.neuZeichnen(); return; }
+  const liste = $('#ekListe');
+  if (!liste || !Z) return;
+  if (kopfSignatur() !== ui.kopfSig && document.activeElement?.id !== 'ekText') { H.neuZeichnen(); return; }
+  const tabs = $('#tabs'); if (tabs && !tabs.hidden) tabs.innerHTML = einkaufTabs();
+  neuListe(); neuVorschlag(); neuGruppen();
+}
+
 // Von app.js beim Start aufrufen: hängt die Ereignisse an
 export function einkaufInit(helfer) {
   H = helfer;
+  S.beiAenderung(nachAenderung);
   document.addEventListener('click', ev => { if (klick(ev)) ev.stopPropagation(); }, true);
   document.addEventListener('submit', ev => { if (ev.target.id === 'ekForm') { ev.preventDefault(); abschicken(); } });
   document.addEventListener('input', ev => {

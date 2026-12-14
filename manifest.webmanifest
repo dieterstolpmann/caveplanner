@@ -1,7 +1,7 @@
 {
-  "name": "CAVEplanner (Mockup)",
+  "name": "CAVEplanner (Entwicklungsversion)",
   "short_name": "CAVEplanner",
-  "description": "Mockup, noch keine funktionierende App: Haushaltskasse, Einkauf, Müllkalender und Pinnwand für alle, die zusammen wohnen",
+  "description": "Entwicklungsversion: Haushaltskasse, Einkauf, Müllkalender und Pinnwand für alle, die zusammen wohnen",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

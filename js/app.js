@@ -780,7 +780,9 @@ document.addEventListener('change', async ev => {
   else if (el.id === 'dateiSicherung' && el.files[0]) { await sicherungEinlesen(el.files[0]); el.value = ''; }
 });
 
-speicher.beiAenderung(() => { S = speicher.daten(); zeichne(); });
+// Auf der Einkaufsseite zeichnet sich nur die Einkaufsliste selbst neu (einkauf-ui.js), sonst ginge beim Tippen die Tastatur zu,
+// sobald jemand anderes etwas einträgt.
+speicher.beiAenderung(() => { S = speicher.daten(); if (bereich !== 'einkaufen') zeichne(); });
 
 // ---------- Start ----------
 
