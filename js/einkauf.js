@@ -9,12 +9,12 @@
 //     laeden:[{ id, name, reihenfolge:[abt-Ids] }], laden, aktiv }
 
 // Abteilungen in der Reihenfolge eines typischen Supermarkt-Rundgangs (Namen kommen über t('einkauf.abt.<id>'))
-// (Der Bäcker kommt bei Dieters Läden erst am Ende der Tour, darum steht „backwaren“ zuletzt.)
+// (Der Bäcker kommt in den Läden hier erst am Ende der Tour, darum steht „backwaren“ zuletzt.)
 export const SUPERMARKT = ['obst', 'milch', 'kaese', 'wurst', 'fleisch', 'fisch', 'tiefkuehl', 'konserven', 'trocken',
   'gewuerze', 'fruehstueck', 'suesses', 'getraenke', 'drogerie', 'haushalt', 'nonfood', 'backwaren'];
 export const BAUMARKT = ['eisenwaren', 'werkzeug', 'sanitaer', 'elektro', 'holz', 'farben', 'garten'];
 export const ALLE_ABT = [...SUPERMARKT, ...BAUMARKT, 'sonstiges'];
-export const SCHEMEN = ['supermarkt', 'baumarkt'];
+export const SCHEMEN = ['supermarkt', 'baumarkt', 'einfach']; // „einfach“: nur eine Liste, ohne Abteilungen und Rundgang (z. B. „Bring mir bitte mit“)
 export const FARBEN = ['#9d5a3d', '#4d6a1d', '#2f6f9f', '#8a4f9e', '#b3261e', '#b87000'];
 export const MAX_ABGEHAKT = 10;
 
@@ -111,7 +111,7 @@ export function parseMenge(eingabe) {
 const REGELN = [
   ['wurst', /brotaufstrich/], // herzhafter Aufstrich liegt in der Kühltheke, nicht beim Bäcker („Brot…“ würde sonst zu Backwaren führen)
   ['trocken', /milchreis|reismehl/], ['kaese', /kaese|mozzarella|parmesan|gouda|emmentaler|camembert|gorgonzola|feta|raclette/],
-  ['wurst', /wurst|salami|schinken|speck|aufschnitt|mortadella|cabanossi|leberkaese/],
+  ['wurst', /wurst|wuerstchen|nuernberger|frankfurter|salami|schinken|speck|aufschnitt|mortadella|cabanossi|leberkaese/],
   ['fisch', /fisch|lachs|forelle|thunfisch|garnele|hering/],
   ['fleisch', /fleisch|\bhack|steak|huhn|haehnchen|\bpute|\bgans\b|\bente\b|kotelett|schnitzel|\bfilet|gulasch|braten/],
   ['tiefkuehl', /tiefkuehl|\beis\b|speiseeis|eiscreme|pizza|pommes|maultasche|knoedel/],
@@ -197,7 +197,9 @@ export function fuegeHinzu(z, liste, text, blockId = null) {
   const name = p.name.trim();
   const k = normalform(name);
   if (!k) return { art: 'leer' };
-  const kat = katalogEintrag(z, name);
+  const einfach = liste.schema === 'einfach';
+  // Einfache Listen berühren die gemeinsame Vorgabenliste (Namen, Abteilungen, Mengen) nicht
+  const kat = einfach ? { name: ersteGross(name), menge: '', n: 0 } : katalogEintrag(z, name);
   const doppelt = liste.eintraege.find(e => !e.erledigt && (e.block ?? null) === (blockId ?? null) && normalform(e.name) === k);
   if (doppelt) return { art: 'schon', eintrag: doppelt };
   const e = { id: neueId(), name: kat.name, menge: p.menge || kat.menge || '', notiz: '', block: blockId, erledigt: null };
@@ -277,6 +279,60 @@ export const sucheInListe = (liste, text) => {
   const k = normalform(text);
   return k ? offene(liste).filter(e => normalform(e.name).includes(k)) : offene(liste);
 };
+
+// ---------- Verschieben (Ziehen) ----------
+
+// Einen Eintrag in eine andere Liste und/oder Gruppe legen und an eine Stelle setzen: vor den Eintrag „vorId“, sonst ans Ende.
+// Gibt zurück, wie es vorher war (für „Rückgängig“: dieselbe Funktion nochmal mit diesen Werten), oder null.
+// Die Reihenfolge steckt in der Zeitmarke „ts“ der Einträge (die Datenbank sortiert danach): sie wird zwischen die Nachbarn gesetzt.
+export function verschiebeEintrag(z, eintragId, zielListeId, zielBlock = null, vorId = null) {
+  const quelle = z.listen.find(l => l.eintraege.some(e => e.id === eintragId));
+  const ziel = findeListe(z, zielListeId);
+  if (!quelle || !ziel) return null;
+  const e = quelle.eintraege.find(x => x.id === eintragId);
+  const qi = quelle.eintraege.indexOf(e);
+  const alt = { listeId: quelle.id, block: e.block ?? null, vorId: quelle.eintraege[qi + 1]?.id ?? null };
+  if (zielBlock && !ziel.bloecke.some(b => b.id === zielBlock)) zielBlock = null; // Gruppen gibt es nur in der eigenen Liste
+  quelle.eintraege.splice(qi, 1);
+  e.block = zielBlock ?? null;
+  let i = vorId && vorId !== eintragId ? ziel.eintraege.findIndex(x => x.id === vorId) : -1;
+  if (i < 0) i = ziel.eintraege.length;
+  ziel.eintraege.splice(i, 0, e);
+  setzeTsZwischen(ziel.eintraege, i);
+  return alt;
+}
+
+// Die Reihenfolge steckt in „ts“: das Element an Stelle i bekommt eine Zeitmarke zwischen seinen Nachbarn;
+// geht das nicht (zu eng, fehlende Marken), wird die ganze Reihe in der gezeigten Reihenfolge neu durchgezählt.
+function setzeTsZwischen(reihe, i) {
+  const e = reihe[i];
+  const vor = reihe[i - 1]?.ts, nach = reihe[i + 1]?.ts;
+  const zahl = v => typeof v === 'number';
+  if (!reihe.some(x => x !== e && !zahl(x.ts))) {
+    if (zahl(vor) && zahl(nach) && nach - vor > 2) e.ts = Math.floor((vor + nach) / 2);
+    else if (!zahl(vor) && zahl(nach)) e.ts = nach - 1000;
+    else if (zahl(vor) && !zahl(nach)) e.ts = vor + 1000;
+    else if (!zahl(vor) && !zahl(nach)) e.ts = Date.now() * 1000;
+    else delete e.ts; // zu eng: unten alles neu durchzählen
+  } else delete e.ts;
+  if (!zahl(e.ts)) {
+    const basis = Date.now() * 1000;
+    reihe.forEach((x, n) => { x.ts = basis + n * 1000; });
+  }
+}
+
+// Liste im Reiter-Streifen verschieben: vor die Liste „vorId“, sonst ans Ende
+export function verschiebeListe(z, listeId, vorId = null) {
+  const l = findeListe(z, listeId);
+  if (!l || vorId === listeId) return null;
+  const alt = z.listen[z.listen.indexOf(l) + 1]?.id ?? null;
+  z.listen.splice(z.listen.indexOf(l), 1);
+  let i = vorId ? z.listen.findIndex(x => x.id === vorId) : -1;
+  if (i < 0) i = z.listen.length;
+  z.listen.splice(i, 0, l);
+  setzeTsZwischen(z.listen, i);
+  return { vorId: alt };
+}
 
 // ---------- Archiv ----------
 
