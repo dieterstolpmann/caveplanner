@@ -133,6 +133,7 @@ export default {
     'einkauf.abtWelche': v => `${v.name}: In welche Abteilung soll dieser Eintrag?`,
     'einkauf.weitereWeg': 'Diese Variante nicht mehr vorschlagen',
     'einkauf.variante': v => `${v.name} · ${v.abt}`,
+    'einkauf.sonstAbt': v => `sonst: ${v.abt}`,
     'einkauf.abtVerwalten': 'Abteilungen …',
     'einkauf.abtVerwaltenHinweis': 'Namen ändern, neue Abteilungen anlegen oder nicht mehr gebrauchte löschen. Gilt für alle Listen.',
     'einkauf.abtNeu': 'Neue Abteilung',

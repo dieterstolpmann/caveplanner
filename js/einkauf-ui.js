@@ -151,6 +151,16 @@ function eingabeText(liste) {
   return b ? t('einkauf.platzhalterGruppe', { name: b }) : t('einkauf.platzhalter');
 }
 
+// Ein Vorschlag mit der Abteilung klein darunter, damit man nicht blind wählt. `abt` nur bei Varianten (bestimmt, wo der Eintrag
+// landet); sonst zählt die Abteilung der Vorgabe. Wurde der Dialog aus einer anderen Abteilung geöffnet (`hier`), landet der
+// Eintrag dort – deshalb steht dann „sonst: …“ davor.
+function vorschlagChip(aktion, name, { abt = '', hier = '', text = name, klasse = '' } = {}) {
+  const vorgabe = abt || Z.katalog[E.normalform(name)]?.abt || '';
+  const wo = E.abtIds(Z).includes(vorgabe) ? abtName(vorgabe) : '';
+  const zeile = wo && !abt && hier && hier !== vorgabe ? t('einkauf.sonstAbt', { abt: wo }) : wo;
+  return `<button type="button" class="chip${klasse}" data-ek="${aktion}" data-name="${esc(name)}"${abt ? ` data-abt="${esc(abt)}"` : ''}${zeile ? ` aria-label="${esc(t('einkauf.variante', { name: text, abt: zeile }))}"` : ''}><span class="ek-vn">${esc(text)}</span>${zeile ? `<span class="ek-va">${esc(zeile)}</span>` : ''}</button>`;
+}
+
 // Vorschläge unter dem Eingabefeld: oben (Standard) oder im Dialog „Neuer Eintrag“ (praefix 'n', eigener Text und eigene Rückfrage)
 function vorschlagHtml(text = ui.text, frage = ui.frage, praefix = '') {
   const liste = aktuelleListe();
@@ -174,15 +184,16 @@ function vorschlagHtml(text = ui.text, frage = ui.frage, praefix = '') {
   const vs = E.vorschlaege(Z.katalog, p.name, 6);
   const k = E.normalform(p.name);
   // Kommt ein Produkt in mehreren Abteilungen vor (z. B. Leberwurst von der Theke und aus dem Kühlregal), gibt es je Abteilung einen Vorschlag
+  const hier = praefix ? dz?.abt ?? '' : '';
   let h = vs.map(n => {
     const va = E.vorgabeVarianten(Z, E.normalform(n));
     return va.length > 1
-      ? va.map(a => `<button type="button" class="chip" data-ek="${ak('vorschlag')}" data-name="${esc(n)}" data-abt="${esc(a)}">${esc(t('einkauf.variante', { name: n, abt: abtName(a) }))}</button>`).join('')
-      : `<button type="button" class="chip" data-ek="${ak('vorschlag')}" data-name="${esc(n)}">${esc(n)}</button>`;
+      ? va.map(a => vorschlagChip(ak('vorschlag'), n, { abt: a })).join('')
+      : vorschlagChip(ak('vorschlag'), n, { hier });
   }).join('');
   if (k && !vs.some(n => E.normalform(n) === k)) {
     const a = E.aehnlich(Z.katalog, p.name);
-    if (a && !vs.includes(a)) h += `<button type="button" class="chip ek-aehnlich" data-ek="${ak('vorschlag')}" data-name="${esc(a)}">${esc(t('einkauf.meintestKurz', { name: a }))}</button>`;
+    if (a && !vs.includes(a)) h += vorschlagChip(ak('vorschlag'), a, { hier, text: t('einkauf.meintestKurz', { name: a }), klasse: ' ek-aehnlich' });
   }
   const abtOffen = !!praefix && !!dz?.abtAn; // Abteilungs-Auswahl im Dialog schon offen: die beiden Chips braucht es dann nicht
   if (!abtOffen && k && !vs.length && !Z.katalog[k]) h += `<button type="button" class="chip ek-andere" data-ek="${ak('andereAbt')}" data-name="${esc(p.name.trim())}">${esc(t('einkauf.abtWaehlen', { name: p.name.trim() }))}</button>`; // neues Produkt: gleich sagen, wo man es findet
