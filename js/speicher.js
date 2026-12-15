@@ -6,7 +6,8 @@ const KEY = 'cave.modus';
 const gewuenscht = new URLSearchParams(location.search).get('modus');
 if (gewuenscht === 'lokal' || gewuenscht === 'cloud') {
   localStorage.setItem(KEY, gewuenscht);
-  history.replaceState(history.state, '', location.pathname); // Parameter wieder entfernen, sonst überstimmt er spätere Umschaltungen
+  const p = new URLSearchParams(location.search); p.delete('modus'); // nur „modus“ entfernen, sonst überstimmt er spätere Umschaltungen; andere Schalter (eingabe, splash) bleiben
+  history.replaceState(history.state, '', location.pathname + (p.size ? '?' + p : ''));
 }
 
 export const setzeModus = m => localStorage.setItem(KEY, m);

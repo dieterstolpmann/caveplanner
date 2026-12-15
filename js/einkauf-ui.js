@@ -20,6 +20,10 @@ const speichere = () => S.speichere(Z); // schreibt nur, was sich geändert hat,
 let H = null; // Helfer aus app.js: { neuZeichnen, bestaetige, meldung }
 const ui = { text: '', block: null, frage: null, zu: new Set(), zeigeZuletzt: false, toastTimer: 0, kopfSig: '', erst: false, frisch: null, frischTimer: 0, keinKlick: false };
 
+// Eingabefeld oben (mit Vorschlägen und Gruppen-Chips): seit Version 0.19 standardmäßig weg (Dieters Wunsch, „wir probieren mal ohne“).
+// Neue Einträge kommen über „＋ Neuer Eintrag …“ in jeder Gruppe/Abteilung. ?eingabe=an holt das Feld zurück (die Browser-Tests nutzen das).
+const EINGABE_OBEN = new URLSearchParams(location.search).get('eingabe') === 'an';
+
 const aktuelleListe = () => {
   if (!Z) return null;
   const l = E.findeListe(Z, Z.aktiv);
@@ -94,6 +98,7 @@ function listeHtml() {
   if (ansichtVon(liste) === 'rundgang') h = rundgangHtml(liste);
   else { const w = E.nachBlock(liste); h = blockHtml(w, liste, 0); }
   if (!h) h = `<section class="karte"><p class="leise">${esc(filterSchluessel() ? t('einkauf.nichtsGefunden', { text: ui.text.trim() }) : t('einkauf.leer'))}</p></section>`;
+  if (!EINGABE_OBEN && !einfach(liste) && ansichtVon(liste) === 'block') h += `<p class="ek-gruppeneu"><button type="button" class="sek klein" data-ek="neueGruppe">＋ ${esc(t('einkauf.neueGruppe'))}</button></p>`;
   const zuletzt = E.zuletztAbgehakt(liste);
   if (zuletzt.length && !filterSchluessel()) {
     h += `<section class="karte ek-zuletzt"><button type="button" class="ek-falt" data-ek="zuletzt" aria-expanded="${ui.zeigeZuletzt}">${ui.zeigeZuletzt ? '▾' : '▸'} <b>${esc(t('einkauf.zuletzt'))}</b> <span class="leise">(${zuletzt.length})</span></button>
@@ -172,15 +177,15 @@ export function zeichneEinkaufen() {
   if (!liste) return `<section class="karte"><p>${esc(t('einkauf.keineListe'))}</p><button class="prim breit" data-ek="neueListe">${esc(t('einkauf.neueListe'))}</button></section>`;
   const rund = ansichtVon(liste) === 'rundgang';
   const laden = liste.schema === 'supermarkt' && rund;
-  return `<section class="karte ek-eingabe" style="--lf:${esc(liste.farbe)}">
+  return `${EINGABE_OBEN ? `<section class="karte ek-eingabe" style="--lf:${esc(liste.farbe)}">
       <form id="ekForm" autocomplete="off"><div class="reihe"><input id="ekText" type="text" value="${esc(ui.text)}" placeholder="${esc(eingabeText(liste))}" enterkeyhint="done" autocapitalize="sentences" autocomplete="off" aria-label="${esc(t('einkauf.platzhalter'))}">
       <button type="submit" class="prim" aria-label="${esc(t('einkauf.hinzufuegen'))}">＋</button></div></form>
       <div id="ekVorschlaege">${vorschlagHtml()}</div>
       <div id="ekGruppen">${gruppenWahl(liste)}</div>
-    </section>
+    </section>` : ''}
     <div class="ek-leiste">
-      ${einfach(liste) ? '' : `<div class="segment" role="group"><button type="button" data-ek="ansicht" data-wert="rundgang" aria-pressed="${rund}">${esc(t(liste.schema === 'baumarkt' ? 'einkauf.ansichtAbt' : 'einkauf.ansichtRundgang'))}</button>
-      <button type="button" data-ek="ansicht" data-wert="block" aria-pressed="${!rund}">${esc(t('einkauf.ansichtGruppen'))}</button></div>`}
+      ${einfach(liste) ? '' : `<div class="segment" role="group"><button type="button" data-ek="ansicht" data-wert="block" aria-pressed="${!rund}">${esc(t('einkauf.ansichtGruppen'))}</button>
+      <button type="button" data-ek="ansicht" data-wert="rundgang" aria-pressed="${rund}">${esc(t(liste.schema === 'baumarkt' ? 'einkauf.ansichtAbt' : 'einkauf.ansichtRundgang'))}</button></div>`}
       ${laden ? `<select id="ekLaden" data-ek-laden aria-label="${esc(t('einkauf.laden'))}">${Z.laeden.map(l => `<option value="${esc(l.id)}"${l.id === Z.laden ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}<option value="__neu">＋ ${esc(t('einkauf.ladenNeu'))}</option></select>
         <button type="button" class="sek klein" data-ek="ladenReihe" aria-label="${esc(t('einkauf.reihenfolge'))}">⇅</button>` : ''}
       <button type="button" class="sek klein" data-ek="mehr" aria-label="${esc(t('einkauf.mehr'))}">⋯</button>
@@ -395,6 +400,7 @@ function mehrDialog() {
   dz = { art: 'mehr' };
   dialog(`<h2>${esc(t('einkauf.mehr'))}</h2>
     <div class="ek-menue">
+      ${EINGABE_OBEN || einfach(liste) ? '' : `<button type="button" class="sek" data-ek="neueGruppe">＋ ${esc(t('einkauf.neueGruppe'))}</button>`}
       <button type="button" class="sek" data-ek="listeBearb">${esc(t('einkauf.listeBearbeiten'))}</button>
       <button type="button" class="sek" data-ek="archivZeigen">${esc(t('einkauf.archiv'))}</button>
       <button type="button" class="sek" data-ek="textEinfuegen">${esc(t('einkauf.textEinfuegen'))}</button>
@@ -566,7 +572,7 @@ function klick(ev) {
     }
     case 'ansicht': liste.ansicht = d.wert; alles(); break;
     case 'gruppe': ui.block = d.id || null; neuGruppen(); break;
-    case 'neueGruppe': gruppeDialog(null, ui.block); break;
+    case 'neueGruppe': gruppeDialog(null, EINGABE_OBEN ? ui.block : null); break;
     case 'untergruppe': gruppeDialog(null, d.id); break;
     case 'blockMenue': gruppeDialog(d.id); break;
     case 'neuDialog': neuDialog(d.block, d.abt, d.ort); break;
@@ -581,7 +587,7 @@ function klick(ev) {
       const name = $('#ekGName').value.trim();
       if (!name) { $('#ekGName').focus(); break; }
       if (dz.id) { const b = liste.bloecke.find(x => x.id === dz.id); if (b) b.name = name; }
-      else { const b = E.neuerBlock(liste, name, $('#ekGEltern').value || null); ui.block = b.id; ui.zu.delete(b.id); }
+      else { const b = E.neuerBlock(liste, name, $('#ekGEltern').value || null); if (EINGABE_OBEN) ui.block = b.id; ui.zu.delete(b.id); }
       schliesse(); speichere(); neuGruppen(); neuListe(); break;
     }
     case 'gruppeArchivieren': {
