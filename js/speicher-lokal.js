@@ -88,6 +88,7 @@ export const speicher = {
   async init() { return 'bereit'; }, // lokal gibt es keine Anmeldung
   benutzer: () => null,
   meinePerson: () => null,
+  testkonto: () => true, // nur dieses Gerät: es gibt keine Konten, also darf man alles ausprobieren
   vorschlagPerson: () => null,
   async setzeMitglieder() {},
   beiFehler() {},

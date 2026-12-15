@@ -13,10 +13,18 @@
 export const SUPERMARKT = ['obst', 'milch', 'kaese', 'wurst', 'fleisch', 'fisch', 'tiefkuehl', 'konserven', 'trocken',
   'gewuerze', 'fruehstueck', 'suesses', 'getraenke', 'drogerie', 'haushalt', 'nonfood', 'backwaren'];
 export const BAUMARKT = ['eisenwaren', 'werkzeug', 'sanitaer', 'elektro', 'holz', 'farben', 'garten'];
-export const ALLE_ABT = [...SUPERMARKT, ...BAUMARKT, 'sonstiges'];
+export const APOTHEKE = ['medikamente', 'vitamine', 'verband'];
+export const ALLE_ABT = [...SUPERMARKT, ...BAUMARKT, ...APOTHEKE, 'sonstiges'];
+// Ladenarten: jede Liste hat eine Art (liste.schema), jede Abteilung kann mehrere tragen und erscheint dann in allen diesen Listenarten
+export const ARTEN = ['supermarkt', 'wochenmarkt', 'apotheke', 'drogerie', 'baumarkt'];
+const STANDARD_ARTEN = Object.fromEntries([...SUPERMARKT.map(id => [id, ['supermarkt']]), ...BAUMARKT.map(id => [id, ['baumarkt']]), ...APOTHEKE.map(id => [id, ['apotheke']])]);
+for (const id of ['obst', 'kaese', 'fleisch', 'fisch']) STANDARD_ARTEN[id].push('wochenmarkt'); // Wochenmarkt: Gemüse, Käse, Fleisch, Fisch
+STANDARD_ARTEN.drogerie.push('drogerie', 'apotheke');
+STANDARD_ARTEN.haushalt.push('drogerie');
+export const artVon = liste => (ARTEN.includes(liste?.schema) ? liste.schema : 'supermarkt'); // „einfach“ und Unbekanntes gelten wie Supermarkt
 export const SCHEMEN = ['supermarkt', 'baumarkt', 'einfach']; // „einfach“: nur eine Liste, ohne Abteilungen und Rundgang (z. B. „Bring mir bitte mit“)
 export const FARBEN = ['#9d5a3d', '#4d6a1d', '#2f6f9f', '#8a4f9e', '#b3261e', '#b87000'];
-export const MAX_ABGEHAKT = 10;
+export const MAX_ABGEHAKT = 20; // „Zuletzt abgehakt“: die neuesten 20, der älteste fliegt heraus
 
 const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -303,9 +311,11 @@ export function rueckgaengig(liste, id) {
   if (e) e.erledigt = null;
   return e ?? null;
 }
-export const zuletztAbgehakt = liste => liste.eintraege.filter(e => e.erledigt).sort((a, b) => b.erledigt - a.erledigt).slice(0, MAX_ABGEHAKT);
+// Gerade abgehakte Einträge, die noch ein paar Sekunden mit grünem Haken stehen bleiben (nur Anzeige; gespeichert sind sie schon als erledigt)
+export const halten = new Set();
+export const zuletztAbgehakt = liste => liste.eintraege.filter(e => e.erledigt && !halten.has(e.id)).sort((a, b) => b.erledigt - a.erledigt).slice(0, MAX_ABGEHAKT);
 // Offene Einträge; die Einträge eines archivierten Blocks zählen nicht mit
-export const offene = liste => liste.eintraege.filter(e => !e.erledigt && blockSichtbar(liste, e.block));
+export const offene = liste => liste.eintraege.filter(e => (!e.erledigt || halten.has(e.id)) && blockSichtbar(liste, e.block));
 
 // ---------- Ansichten ----------
 
@@ -321,20 +331,67 @@ export function nachBlock(liste) {
   return knoten(null);
 }
 
-// Rundgang: Abteilungen in der Reihenfolge des Ladens (bzw. der Baumarkt-Abteilungen); Unbekanntes unter „sonstiges“ am Ende
+// Rundgang: Abteilungen in der Reihenfolge des Ladens (bzw. der Abteilungen der Listenart); Unbekanntes unter „sonstiges“ am Ende
 // ---------- Abteilungen: Standard oder eigene Liste ----------
-// Ohne Änderung gelten die festen Abteilungen (SUPERMARKT, BAUMARKT, „sonstiges“) mit den Namen aus den Texten.
-// Sobald jemand umbenennt, etwas hinzufügt oder löscht, steht die ganze Liste in z.abtListe: [{ id, name, bau }] (bau = Baumarkt-Abteilung).
-// „sonstiges“ gibt es immer (hierhin fällt alles, was keine Abteilung hat).
-export const abteilungenListe = z => z.abtListe ?? [...SUPERMARKT.map(id => ({ id, bau: false })), ...BAUMARKT.map(id => ({ id, bau: true })), { id: 'sonstiges', bau: false }];
+// Ohne Änderung gelten die festen Abteilungen (SUPERMARKT, BAUMARKT, APOTHEKE, „sonstiges“) mit den Namen aus den Texten.
+// Sobald jemand umbenennt, etwas hinzufügt oder löscht, steht die ganze Liste in z.abtListe: [{ id, name, bau, arten }]
+// (arten = Ladenarten; bau bleibt für ältere App-Stände mitgeschrieben). „sonstiges“ gibt es immer und gilt in jeder Art.
+const STANDARD_LISTE = [...SUPERMARKT, ...BAUMARKT, ...APOTHEKE].map(id => ({ id, bau: BAUMARKT.includes(id), arten: [...STANDARD_ARTEN[id]] })).concat([{ id: 'sonstiges', bau: false, arten: ['supermarkt'] }]);
+// Ladenarten einer Abteilung: gespeicherte, sonst die Standardwerte bzw. aus dem alten Kennzeichen „bau“ abgeleitet
+export const artenVon = a => (a.arten?.length ? a.arten : STANDARD_ARTEN[a.id] ?? (a.bau ? ['baumarkt'] : ['supermarkt']));
+export const abteilungenListe = z => {
+  if (!z.abtListe) return STANDARD_LISTE.map(a => ({ ...a, arten: [...a.arten] }));
+  const l = z.abtListe.map(a => ({ ...a, arten: artenVon(a) }));
+  if (!z.abtListe.some(a => a.arten?.length)) { // gespeicherte Liste aus der Zeit vor den Ladenarten: die Apotheken-Abteilungen einmal ergänzen
+    for (const id of APOTHEKE) if (!l.some(a => a.id === id)) { const i = l.findIndex(a => a.id === 'sonstiges'); l.splice(i < 0 ? l.length : i, 0, { id, bau: false, arten: [...STANDARD_ARTEN[id]] }); }
+  }
+  return l;
+};
 export const abtIds = z => abteilungenListe(z).map(a => a.id);
-export const abtSuper = z => abteilungenListe(z).filter(a => !a.bau && a.id !== 'sonstiges').map(a => a.id);
-export const abtBau = z => abteilungenListe(z).filter(a => a.bau).map(a => a.id);
+// Abteilungen einer Ladenart in der Reihenfolge der Abteilungsliste („sonstiges“ gehört zu jeder Art, steht aber hier nicht dabei)
+export const abtVonArt = (z, art) => abteilungenListe(z).filter(a => a.id !== 'sonstiges' && a.arten.includes(art)).map(a => a.id);
+export const abtSuper = z => abtVonArt(z, 'supermarkt');
+export const abtBau = z => abtVonArt(z, 'baumarkt');
 export const neueAbteilungId = () => 'x' + neueId();
 export function setzeAbteilungenListe(z, liste) {
-  const neu = liste.filter(a => a?.id && String(a.name ?? '').trim()).map(a => ({ id: a.id, name: String(a.name).trim(), bau: !!a.bau }));
-  if (!neu.some(a => a.id === 'sonstiges')) neu.push({ id: 'sonstiges', name: 'Sonstiges', bau: false });
+  const neu = liste.filter(a => a?.id && String(a.name ?? '').trim()).map(a => {
+    const arten = artenVon(a);
+    return { id: a.id, name: String(a.name).trim(), bau: arten.includes('baumarkt') && !arten.includes('supermarkt'), arten: [...arten] };
+  });
+  if (!neu.some(a => a.id === 'sonstiges')) neu.push({ id: 'sonstiges', name: 'Sonstiges', bau: false, arten: ['supermarkt'] });
   z.abtListe = neu;
+}
+// Neue Abteilung vor „Sonstiges“ anlegen und ihre Kennung zurückgeben (namen = Anzeigenamen der bestehenden Abteilungen: id → Name)
+export function neueAbteilung(z, name, arten, namen = {}) {
+  const n = String(name ?? '').trim();
+  if (!n) return null;
+  const al = abteilungenListe(z).map(a => ({ ...a, name: namen[a.id] ?? a.name }));
+  const neu = { id: neueAbteilungId(), name: n, arten: arten?.length ? [...arten] : ['supermarkt'] };
+  al.splice(Math.max(0, al.findIndex(x => x.id === 'sonstiges')), 0, neu);
+  setzeAbteilungenListe(z, al.map(a => ({ ...a, name: a.name ?? n })));
+  return neu.id;
+}
+// Wie viele Einträge auf Listen und Vorgaben gehören zu dieser Abteilung? (für die Rückfrage beim Löschen)
+export function abteilungNutzung(z, id) {
+  let eintraege = 0;
+  for (const l of z.listen) if (l.schema !== 'einfach') for (const e of l.eintraege) if (abtDesEintrags(z, e) === id) eintraege++;
+  const vorgaben = Object.values(z.katalog).filter(v => v.abt === id).length;
+  return { eintraege, vorgaben };
+}
+// Abteilung löschen und dabei festlegen, was mit ihren Einträgen passiert: 'verschieben' (in „ziel“), 'keine' (abteilungsfrei stehen lassen)
+// oder 'loeschen' (Produkte der Abteilung aus der Vorgabenliste und ihre Einträge von allen Listen entfernen)
+export function loescheAbteilungMit(z, id, modus = 'keine', ziel = null) {
+  if (id === 'sonstiges' || !abtIds(z).includes(id)) return false;
+  if (modus === 'loeschen') {
+    for (const l of z.listen) if (l.schema !== 'einfach') l.eintraege = l.eintraege.filter(e => abtDesEintrags(z, e) !== id);
+    for (const [k, v] of Object.entries(z.katalog)) {
+      if (v.abt !== id) continue;
+      const rest = (v.weitere ?? []).filter(a => a !== id);
+      if (rest.length) { v.abt = rest[0]; if (rest.length > 1) v.weitere = rest.slice(1); else delete v.weitere; } else delete z.katalog[k];
+    }
+    return loescheAbteilung(z, id, null);
+  }
+  return loescheAbteilung(z, id, modus === 'verschieben' ? ziel || 'sonstiges' : null);
 }
 // Abteilung löschen: ihre Produkte (Vorgabenliste) wandern in die Abteilung „ziel“ (oder haben danach keine); „sonstiges“ bleibt
 export function loescheAbteilung(z, id, ziel = 'sonstiges') {
@@ -347,12 +404,18 @@ export function loescheAbteilung(z, id, ziel = 'sonstiges') {
   return true;
 }
 
+// Reihenfolge der Abteilungen im Rundgang: zuerst die der Listenart (beim Supermarkt in der Reihenfolge des gewählten Ladens), danach alle anderen,
+// damit kein Eintrag verloren geht
 export function reihenfolgeFuer(z, liste) {
-  const markt = abtSuper(z), bau = abtBau(z);
-  if (liste.schema === 'baumarkt') return [...bau, ...markt];
-  const laden = z.laeden.find(l => l.id === z.laden) ?? z.laeden[0];
-  const rest = markt.filter(a => !laden.reihenfolge.includes(a));
-  return [...laden.reihenfolge.filter(a => markt.includes(a)), ...rest, ...bau];
+  const art = artVon(liste);
+  const eigene = abtVonArt(z, art);
+  const alle = abtIds(z).filter(a => a !== 'sonstiges');
+  let reihe = eigene;
+  if (art === 'supermarkt') {
+    const laden = z.laeden.find(l => l.id === z.laden) ?? z.laeden[0];
+    reihe = [...laden.reihenfolge.filter(a => eigene.includes(a)), ...eigene.filter(a => !laden.reihenfolge.includes(a))];
+  }
+  return [...reihe, ...alle.filter(a => !reihe.includes(a))];
 }
 export function rundgang(z, liste) {
   const reihe = reihenfolgeFuer(z, liste);

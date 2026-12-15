@@ -10,7 +10,7 @@ import {
 import { standText, mailLink, abschlussText } from './bericht.js';
 import { parseCsv, flatasticZuEintraegen } from './import.js';
 import { speicher, modus, setzeModus } from './speicher.js';
-import { einkaufTabs, zeichneEinkaufen, einkaufInit } from './einkauf-ui.js';
+import { einkaufTabs, zeichneEinkaufen, einkaufInit, einkaufTest } from './einkauf-ui.js';
 import { ICONS, BEREICHE } from './icons.js';
 
 const ICH_KEY = 'haushalt.ich';
@@ -113,6 +113,16 @@ function zeichne() {
   } else {
     $('#inhalt').innerHTML = zeichnePlatzhalter(bereich);
   }
+
+  // Kennzeichen neben dem Titel: auf der Einkaufsseite „Produktiv“ bzw. „Testmodus“, sonst wie bisher
+  const marke = $('.titelblock .mockup');
+  if (marke) {
+    const art = !einkaufen ? '' : einkaufTest() ? 'test' : 'produktiv';
+    marke.textContent = t(art === 'test' ? 'app.testmarke' : art === 'produktiv' ? 'app.produktiv' : 'app.mockup');
+    marke.classList.toggle('test', art === 'test');
+    marke.classList.toggle('produktiv', art === 'produktiv');
+  }
+  document.body.classList.toggle('ek-test', einkaufen && einkaufTest());
 }
 
 // Seiten, die es noch nicht gibt (Einkaufen, Müllkalender, Pinnwand)
@@ -286,8 +296,9 @@ function kontoKarte() {
   if (modus === 'cloud') {
     return `<section class="karte"><h2>${esc(t('app.konto.titel'))}</h2>
       <p>${esc(t('app.konto.angemeldet', { email: nutzer?.email ?? '?' }))}</p>
-      <label class="schalter"><input type="checkbox" id="testmodus" ${S.testmodus ? 'checked' : ''}> ${esc(t('app.konto.testmodus'))}</label>
-      <p class="leise">${esc(t(S.testmodus ? 'app.konto.testmodusAn' : 'app.konto.testmodusAus'))}</p>
+      ${speicher.testkonto() ? `<label class="schalter"><input type="checkbox" id="testmodus" ${S.testmodus ? 'checked' : ''}> ${esc(t('app.konto.testmodus'))}</label>
+      <p class="leise">${esc(t(S.testmodus ? 'app.konto.testmodusAn' : 'app.konto.testmodusAus'))}</p>`
+    : `<p class="leise">${esc(t(speicher.meinePerson() ? 'app.konto.testmodusAus' : 'app.konto.nichtZugeordnet'))}</p>`}
       <div class="reihe"><button class="sek" data-aktion="abmelden">${esc(t('app.konto.abmelden'))}</button>
       <button class="sek" data-aktion="zu-lokal">${esc(t('app.konto.zuLokal'))}</button></div></section>`;
   }
@@ -794,7 +805,7 @@ document.addEventListener('change', async ev => {
 
 // Auf der Einkaufsseite zeichnet sich nur die Einkaufsliste selbst neu (einkauf-ui.js), sonst ginge beim Tippen die Tastatur zu,
 // sobald jemand anderes etwas einträgt.
-speicher.beiAenderung(() => { S = speicher.daten(); if (bereich !== 'einkaufen') zeichne(); });
+speicher.beiAenderung(() => { S = speicher.daten(); festeWahl(); if (bereich !== 'einkaufen') zeichne(); }); // die Zuordnung Konto → Person kommt mit den Daten
 
 // ---------- Start ----------
 

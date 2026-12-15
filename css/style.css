@@ -51,6 +51,11 @@ body {
 .kopfzeile h1 { margin: 0; font-size: 1.1rem; }
 .titelblock { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .mockup { background: var(--akzent); color: #2c231c; font-size: .58rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; border-radius: 5px; white-space: nowrap; }
+.mockup.produktiv { background: #2e7d4f; color: #fff; }
+.mockup.test { background: #f2c230; color: #2c231c; }
+body.ek-test .kopf { box-shadow: inset 0 -4px 0 #f2c230; }
+.ek-teststreifen { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; padding: 4px 10px; border: 1px solid #f2c230; border-left-width: 6px; border-radius: 8px; font-size: .82rem; }
+.ek-teststreifen button { flex: 0 0 auto; }
 .hinweis { background: #fff1c9; color: #3d2f10; border-left: 4px solid var(--akzent); border-radius: 8px; padding: 6px 10px; font-size: .85rem; margin: 0 0 8px; }
 .tabs { display: flex; overflow-x: auto; background: var(--karte); border-bottom: 1px solid var(--linie); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 .tabs[hidden] { display: none; }
@@ -233,6 +238,10 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .ek-zeile:last-child { border-bottom: 0; }
 .ek-haken { flex: 0 0 auto; width: 26px; height: 26px; min-height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--haupt-text); background: transparent; }
 .ek-haken:active { background: var(--haupt); }
+/* gerade abgehakt: grüner Haken im Kreis, Eintrag bleibt ein paar Sekunden stehen */
+.ek-gehakt .ek-haken { background: #2e7d4f; border-color: #2e7d4f; position: relative; }
+.ek-gehakt .ek-haken::after { content: ''; position: absolute; left: 7px; top: 2px; width: 6px; height: 12px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.ek-gehakt .ek-text { opacity: .6; }
 .ek-text { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 6px; text-align: left; background: transparent; border: 0; padding: 4px 0; min-height: 36px; color: var(--text); overflow: hidden; }
 .ek-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 3ch; }
 .ek-menge { flex: 0 0 auto; background: var(--grund); border: 1px solid var(--linie); border-radius: 999px; padding: 0 8px; font-size: .85rem; white-space: nowrap; }
@@ -248,7 +257,8 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .ek-blockkopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ek-falt { flex: 1 1 auto; text-align: left; background: transparent; border: 0; padding: 3px 0; min-height: 32px; color: var(--text); font-size: .95rem; }
 .segment.ek-art { flex-wrap: wrap; }
-.segment.ek-art button { flex: 1 1 100%; }
+.segment.ek-art button { flex: 1 1 45%; }
+.segment.ek-art button.ek-artein { flex: 1 1 100%; }
 .ek-neu { border-bottom: 0; min-height: 34px; }
 .ek-gruppeneu { margin: 4px 0 8px; text-align: center; }
 /* Dialog „Neuer Eintrag“: Kopf mit Pfeil, Untergruppe, Abteilungs-Auswahl */
@@ -257,6 +267,8 @@ dialog { overscroll-behavior: contain; }
 .ek-nkopf h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ek-hoch { min-width: 40px; font-size: 1.3rem; line-height: 1; padding: 2px 10px; }
 .ek-nlink { background: none; border: 0; padding: 4px 2px; margin: 0 0 4px; color: var(--haupt-text); font: inherit; font-size: .88rem; text-decoration: underline; cursor: pointer; }
+.ek-nzu { min-width: 6.2rem; text-align: center; } /* „Fertig“ und „Cancel“: gleiche Größe */
+#ekNNeu .ek-nlink { margin: 0 0 0 4px; }
 .ek-nug { margin: 2px 0 6px; align-items: center; }
 .ek-nug input { flex: 1; min-width: 0; }
 .ek-nabtbox select { width: 100%; margin-top: 6px; }
@@ -299,10 +311,14 @@ dialog { overscroll-behavior: contain; }
 
 /* Abteilungen verwalten */
 .ek-abtliste { list-style: none; margin: 6px 0; padding: 0; max-height: 40vh; overflow-y: auto; }
-.ek-abtliste li { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-.ek-abtliste .ek-abtname { flex: 1 1 auto; min-width: 0; }
+.ek-abtliste li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-bottom: 8px; }
+.ek-abtliste .ek-abtname { flex: 1 1 0; min-width: 0; }
 .ek-abtliste button { flex: 0 0 auto; min-width: 36px; }
 .ek-abtplatz { flex: 0 0 36px; }
+.ek-artchips { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 4px; }
+.ek-artchips .chip { padding: 1px 8px; min-height: 26px; font-size: .78rem; }
+.ek-abtliste button.chip { min-width: 0; }
+.ek-chipweg { border-color: #c0392b; color: #c0392b; }
 
 .ek-anz { flex: 0 0 auto; font-size: .78rem; color: var(--leise); }
 #ekVSort { margin-bottom: 4px; }

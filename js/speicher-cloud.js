@@ -4,7 +4,8 @@
 // Aufbau in Firestore (alles unter haushalte/haus):
 //   haushalte/haus                 personen, kontoAktiv, kategorien, testmodus,
 //                                  mitglieder ({E-Mail: {von, am, person?}} = wer hinein darf, jedes Mitglied darf einladen/entfernen),
-//                                  konten ({E-Mail: Personen-Kennung} = feste Zuordnung für den Produktivbetrieb, nur Besitzer)
+//                                  konten ({E-Mail: Personen-Kennung} = feste Zuordnung Konto → Person, nur Besitzer),
+//                                  testkonten ([E-Mail] = wer die Testmodus-Schalter sieht, nur Besitzer)
 //   haushalte/haus/eintraege/{id}  ein Eintrag
 //   haushalte/haus/abschluesse/{id} ein Monatsabschluss
 //   haushalte/haus/meta/zaehler    { wert }  laufende Nummer der Einträge
@@ -29,7 +30,7 @@ let ekInnen = null; // Einkaufslisten (einkauf-cloud.js), entsteht nach der Anme
 const ekHoerer = new Set();
 
 const leereDaten = () => ({
-  version: 2, personen: [], kontoAktiv: true, kategorien: STANDARD_KATEGORIEN, testmodus: true, konten: {}, mitglieder: {},
+  version: 2, personen: [], kontoAktiv: true, kategorien: STANDARD_KATEGORIEN, testmodus: true, konten: {}, testkonten: [], mitglieder: {},
   eintraege: [], abschluesse: [], zaehler: 0,
 });
 let daten = leereDaten();
@@ -41,7 +42,8 @@ function baue() {
     kontoAktiv: haus?.kontoAktiv ?? true,
     kategorien: haus?.kategorien ?? STANDARD_KATEGORIEN,
     testmodus: haus?.testmodus ?? true,
-    konten: haus?.konten ?? {},
+    konten: haus?.konten && typeof haus.konten === 'object' ? haus.konten : {},
+    testkonten: Array.isArray(haus?.testkonten) ? haus.testkonten : [],
     mitglieder: haus?.mitglieder ?? {},
     eintraege: [...eintraege].sort((a, b) => (a.nr ?? 0) - (b.nr ?? 0)),
     abschluesse: [...abschluesse].sort((a, b) => String(a.monat).localeCompare(String(b.monat))),
@@ -170,8 +172,13 @@ export const speicher = {
 
   async abmelden() { trenne(); if (auth) await fb.signOut(auth); nutzer = null; },
   benutzer: () => nutzer ? { email: nutzer.email, name: nutzer.displayName } : null,
-  // Feste Zuordnung Google-Konto → Person (nur im Produktivbetrieb, wenn der Testmodus aus ist)
-  meinePerson: () => (nutzer && !daten.testmodus ? daten.konten[nutzer.email] ?? null : null),
+  // Feste Zuordnung Google-Konto → Person. Nur ein Testkonto darf im Testmodus selbst wählen, als wen es handelt.
+  meinePerson: () => {
+    if (!nutzer || (daten.testmodus && daten.testkonten.includes(meineMail()))) return null;
+    return daten.konten[meineMail()] ?? null;
+  },
+  // Sieht dieses Konto die Testmodus-Schalter (Finanzen und Einkaufslisten)?
+  testkonto: () => daten.testkonten.includes(meineMail()),
   beiFehler(f) { fehlerHoerer.add(f); },
   // Wurde man mit einer Person eingeladen, schlägt die App diese Person als „Ich bin“ vor.
   vorschlagPerson: () => daten.mitglieder[meineMail()]?.person ?? null,
