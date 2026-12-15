@@ -97,8 +97,8 @@ function listeHtml() {
   let h;
   if (ansichtVon(liste) === 'rundgang') h = rundgangHtml(liste);
   else { const w = E.nachBlock(liste); h = blockHtml(w, liste, 0); }
-  if (!h) h = `<section class="karte"><p class="leise">${esc(filterSchluessel() ? t('einkauf.nichtsGefunden', { text: ui.text.trim() }) : t('einkauf.leer'))}</p></section>`;
-  if (!EINGABE_OBEN && !einfach(liste) && ansichtVon(liste) === 'block') h += `<p class="ek-gruppeneu"><button type="button" class="sek klein" data-ek="neueGruppe">＋ ${esc(t('einkauf.neueGruppe'))}</button></p>`;
+  if (!h) h = `<section class="karte"><p class="leise">${esc(filterSchluessel() ? t('einkauf.nichtsGefunden', { text: ui.text.trim() }) : t('einkauf.leer'))}</p>${filterSchluessel() ? '' : `<ul class="ek-zeilen">${neuZeile('', null, null)}</ul>`}</section>`;
+  if (!EINGABE_OBEN && ansichtVon(liste) === 'block') h += `<p class="ek-gruppeneu"><button type="button" class="sek klein" data-ek="neueGruppe">＋ ${esc(t('einkauf.neueGruppe'))}</button></p>`;
   const zuletzt = E.zuletztAbgehakt(liste);
   if (zuletzt.length && !filterSchluessel()) {
     h += `<section class="karte ek-zuletzt"><button type="button" class="ek-falt" data-ek="zuletzt" aria-expanded="${ui.zeigeZuletzt}">${ui.zeigeZuletzt ? '▾' : '▸'} <b>${esc(t('einkauf.zuletzt'))}</b> <span class="leise">(${zuletzt.length})</span></button>
@@ -159,8 +159,9 @@ function vorschlagHtml(text = ui.text, frage = ui.frage, praefix = '') {
     const a = E.aehnlich(Z.katalog, p.name);
     if (a && !vs.includes(a)) h += `<button type="button" class="chip ek-aehnlich" data-ek="${ak('vorschlag')}" data-name="${esc(a)}">${esc(t('einkauf.meintestKurz', { name: a }))}</button>`;
   }
-  if (k && !vs.length && !Z.katalog[k]) h += `<button type="button" class="chip ek-andere" data-ek="${ak('andereAbt')}" data-name="${esc(p.name.trim())}">${esc(t('einkauf.abtWaehlen', { name: p.name.trim() }))}</button>`; // neues Produkt: gleich sagen, wo man es findet
-  if (k && Z.katalog[k]) h += `<button type="button" class="chip ek-andere" data-ek="${ak('andereAbt')}" data-name="${esc(Z.katalog[k].name)}">${esc(t('einkauf.andereAbt', { name: Z.katalog[k].name }))}</button>`;
+  const abtOffen = !!praefix && !!dz?.abtAn; // Abteilungs-Auswahl im Dialog schon offen: die beiden Chips braucht es dann nicht
+  if (!abtOffen && k && !vs.length && !Z.katalog[k]) h += `<button type="button" class="chip ek-andere" data-ek="${ak('andereAbt')}" data-name="${esc(p.name.trim())}">${esc(t('einkauf.abtWaehlen', { name: p.name.trim() }))}</button>`; // neues Produkt: gleich sagen, wo man es findet
+  if (!abtOffen && k && Z.katalog[k]) h += `<button type="button" class="chip ek-andere" data-ek="${ak('andereAbt')}" data-name="${esc(Z.katalog[k].name)}">${esc(t('einkauf.andereAbt', { name: Z.katalog[k].name }))}</button>`;
   return h ? `<div class="chips ek-vorschlaege">${h}</div>` : '';
 }
 
@@ -224,6 +225,22 @@ function dialog(html) {
   if (!d.open) d.showModal();
 }
 const schliesse = () => { const d = dlgEl(); if (d.open) d.close(); };
+
+// Dialog bleibt oben im sichtbaren Bereich, auch wenn bei offener Tastatur die Seite „verschoben“ wird (Handy): bei jeder Änderung des
+// sichtbaren Bereichs (visualViewport) um dessen Versatz nachrücken. Solange ein Feld im Dialog den Fokus hat (Tastatur offen), wird zusätzlich
+// das Scrollen des Hintergrunds gesperrt; bei geschlossener Tastatur bleibt es erlaubt (Dieters Wunsch).
+function dlgLage() {
+  const d = dlgEl(), vv = window.visualViewport;
+  if (!d) return;
+  const versatz = d.open && vv ? Math.round(vv.offsetTop) : 0;
+  d.style.transform = versatz > 1 ? `translateY(${versatz}px)` : '';
+}
+const feldImDialogAktiv = () => { const d = dlgEl(), a = document.activeElement; return !!(d?.open && a && d.contains(a) && a.matches('input, select, textarea')); };
+function dlgScrollSperre(ev) {
+  if (!feldImDialogAktiv()) return;
+  const d = dlgEl(), r = d.getBoundingClientRect(), p = ev.touches?.[0];
+  if (p && (p.clientX < r.left || p.clientX > r.right || p.clientY < r.top || p.clientY > r.bottom) && ev.cancelable) ev.preventDefault();
+}
 const optionen = (liste, aktuell) => liste.map(([wert, name]) => `<option value="${esc(wert)}"${wert === aktuell ? ' selected' : ''}>${esc(name)}</option>`).join('');
 const gruppenOptionen = (liste, ausser) => {
   const opt = [['', t('einkauf.ohneGruppe')]];
@@ -400,7 +417,7 @@ function mehrDialog() {
   dz = { art: 'mehr' };
   dialog(`<h2>${esc(t('einkauf.mehr'))}</h2>
     <div class="ek-menue">
-      ${EINGABE_OBEN || einfach(liste) ? '' : `<button type="button" class="sek" data-ek="neueGruppe">＋ ${esc(t('einkauf.neueGruppe'))}</button>`}
+      ${EINGABE_OBEN ? '' : `<button type="button" class="sek" data-ek="neueGruppe">＋ ${esc(t('einkauf.neueGruppe'))}</button>`}
       <button type="button" class="sek" data-ek="listeBearb">${esc(t('einkauf.listeBearbeiten'))}</button>
       <button type="button" class="sek" data-ek="archivZeigen">${esc(t('einkauf.archiv'))}</button>
       <button type="button" class="sek" data-ek="textEinfuegen">${esc(t('einkauf.textEinfuegen'))}</button>
@@ -467,6 +484,7 @@ function legeAn(text, block, abt, extra = {}) {
   if (r.art !== 'neu') return { art: r.art, eintrag: r.eintrag };
   if (extra.menge) r.eintrag.menge = extra.menge; // Felder im Dialog gehen vor einer im Text erkannten Menge
   if (extra.notiz) r.eintrag.notiz = extra.notiz;
+  if (extra.weitere?.length) E.merkeWeitereAbt(Z, r.eintrag.name, extra.weitere); // zweite/dritte Abteilung: nur in der Vorgabe merken
   ui.frisch = r.eintrag.id;
   clearTimeout(ui.frischTimer);
   ui.frischTimer = setTimeout(() => { ui.frisch = null; document.querySelector('#ekListe .ek-frisch')?.classList.remove('ek-frisch'); }, 2500);
@@ -474,41 +492,100 @@ function legeAn(text, block, abt, extra = {}) {
   return { art: 'neu', eintrag: r.eintrag };
 }
 
+// Kopf des Dialogs „Neuer Eintrag“: Titel (folgt der gewählten Gruppe), Pfeil „eine Stufe höher“ und die kleine Schaltfläche „＋ Untergruppe“.
+// Aus dem Rundgang (Abteilung) heraus gibt es keine Gruppen-Bedienung.
+function neuKopfHtml() {
+  const liste = aktuelleListe();
+  const gruppenOrt = !dz.abt;
+  const pfad = dz.block ? E.blockPfad(liste, dz.block).join(' › ') : '';
+  const titel = t('einkauf.neuTitelIn', { name: dz.abt ? abtName(dz.abt) : pfad || t('einkauf.ohneGruppe') });
+  const hoch = gruppenOrt && dz.block ? `<button type="button" class="sek klein ek-hoch" data-ek="nHoch" aria-label="${esc(t('einkauf.eineStufeHoch'))}" title="${esc(t('einkauf.eineStufeHoch'))}">‹</button>` : '';
+  const name = dz.block ? t('einkauf.untergruppe') : t('einkauf.neueGruppe');
+  const ug = !gruppenOrt ? '' : dz.ugOffen
+    ? `<form id="ekNUGForm" class="reihe ek-nug" autocomplete="off"><input id="ekNUGName" placeholder="${esc(t('einkauf.gruppeBeispiel'))}" aria-label="${esc(name)}" autocapitalize="sentences" enterkeyhint="done" autocomplete="off">
+        <button type="submit" class="prim klein">${esc(t('einkauf.anlegen'))}</button><button type="button" class="sek klein" data-ek="nUGnein" aria-label="${esc(t('app.abbrechen'))}">✕</button></form>`
+    : `<button type="button" class="ek-nlink" data-ek="nUGauf">${esc(dz.block ? t('einkauf.untergruppeKurz') : '＋ ' + t('einkauf.neueGruppe'))}</button>`;
+  return `<div class="ek-nkopf"><h2 id="ekNTitel">${esc(titel)}</h2>${hoch}</div>${ug}`;
+}
+const neuKopf = () => { const e = $('#ekNKopf'); if (e && dz?.art === 'neu') e.innerHTML = neuKopfHtml(); };
+
+// Abteilungs-Auswahl im Dialog (erscheint nach „＋ X: Abteilung wählen …“, ohne eigene Knöpfe): das erste Feld ist die Abteilung des Eintrags,
+// jedes weitere (immer genau ein leeres am Ende) eine mögliche zusätzliche Abteilung, die nur in der Vorgabe gemerkt wird.
+function abtBereichHtml() {
+  if (!dz?.abtAn) return '';
+  const liste = aktuelleListe();
+  const name = E.parseMenge(dz.text).name.trim(), k = E.normalform(name);
+  const va = k ? E.vorgabeVarianten(Z, k) : [];
+  const alle = abtAuswahl(liste).filter(a => !va.includes(a));
+  if (!alle.length) return '';
+  const tipp = va.length ? null : E.abteilungVorschlag(name); // neues Produkt: automatisch erkannte Abteilung vorauswählen
+  let w = dz.abtWerte.filter(a => alle.includes(a));
+  if (!w.length) w = [alle.includes(tipp) ? tipp : alle[0]];
+  if (w.length < alle.length) w.push('');
+  dz.abtWerte = w;
+  const sel = w.map((wert, i) => {
+    const opt = alle.filter(a => a === wert || !w.includes(a)).map(a => [a, abtName(a)]);
+    const mit = i > 0 ? [['', t('einkauf.abtWeitereOpt')]] : [];
+    return `<select class="ek-nabt" data-i="${i}" aria-label="${esc(i ? t('einkauf.abtWeitereOpt') : t('einkauf.abteilung'))}">${optionen([...mit, ...opt], wert)}</select>`;
+  }).join('');
+  return `<div class="ek-frage ek-nabtbox"><div class="ek-nabtkopf"><p>${esc(name ? t('einkauf.abtWelche', { name }) : t('einkauf.abtWelcheKurz'))}</p>
+    <button type="button" class="sek klein" data-ek="nAbtAus" aria-label="${esc(t('einkauf.abtNichtWaehlen'))}" title="${esc(t('einkauf.abtNichtWaehlen'))}">✕</button></div>${sel}</div>`;
+}
+const neuDialogAbt = () => { const e = $('#ekNAbt'); if (e && dz?.art === 'neu') e.innerHTML = abtBereichHtml(); };
+
 // Dialog „Neuer Eintrag“ für eine Gruppe oder Abteilung: Vorschläge wie oben, mehrere Einträge nacheinander möglich
-function neuDialog(block, abt, ort) {
-  dz = { art: 'neu', block: block || null, abt: abt || '', text: '', frage: null, neu: [] };
-  dialog(`<h2>${esc(ort ? t('einkauf.neuTitelIn', { name: ort }) : t('einkauf.neuZeile'))}</h2>
+function neuDialog(block, abt) {
+  dz = { art: 'neu', block: block || null, abt: abt || '', text: '', frage: null, neu: [], abtAn: false, abtWerte: [], ugOffen: false };
+  dialog(`<div id="ekNKopf">${neuKopfHtml()}</div>
     <form id="ekNForm" autocomplete="off"><input id="ekNText" type="text" placeholder="${esc(t('einkauf.platzhalter'))}" enterkeyhint="next" autocapitalize="sentences" autocomplete="off" aria-label="${esc(t('einkauf.platzhalter'))}">
     <div class="reihe ek-nzusatz"><input id="ekNMenge" placeholder="${esc(t('einkauf.menge'))}" aria-label="${esc(t('einkauf.menge'))}" autocomplete="off" enterkeyhint="next"><input id="ekNNotiz" placeholder="${esc(t('einkauf.notiz'))}" aria-label="${esc(t('einkauf.notiz'))}" autocomplete="off" enterkeyhint="done"></div><button type="submit" hidden></button></form>
     <div id="ekNVorschlaege"></div>
+    <div id="ekNAbt"></div>
     <p id="ekNNeu" class="leise" aria-live="polite"></p>
-    <div class="knoepfe"><button type="button" class="sek" data-ek="schliessen">${esc(t('einkauf.fertig'))}</button>
-    <button type="button" class="prim" data-ek="nHinzufuegen">＋ ${esc(t('einkauf.hinzufuegen'))}</button></div>`);
+    <div class="knoepfe"><button type="button" class="prim" data-ek="nHinzufuegen">＋ ${esc(t('einkauf.hinzufuegen'))}</button>
+    <button type="button" class="sek" data-ek="schliessen">${esc(t('einkauf.fertig'))}</button></div>`);
   setTimeout(() => $('#ekNText')?.focus(), 50);
 }
 const neuDialogVorschlaege = () => { const e = $('#ekNVorschlaege'); if (e && dz?.art === 'neu') e.innerHTML = vorschlagHtml(dz.text, dz.frage, 'n'); };
 
+// Neue Untergruppe aus dem Dialog: legt sie unter der aktuellen Gruppe an (ohne Gruppe: oberste Ebene) und macht sie zum Einfügeort
+function neuUntergruppeAnlegen() {
+  if (dz?.art !== 'neu') return;
+  const liste = aktuelleListe(), name = ($('#ekNUGName')?.value ?? '').trim();
+  if (!name) { $('#ekNUGName')?.focus(); return; }
+  const b = E.neuerBlock(liste, name, dz.block || null);
+  if (!b) return;
+  for (const k of E.blockKette(liste, b.id)) ui.zu.delete(k.id);
+  dz.block = b.id; dz.ugOffen = false;
+  speichere(); neuListe(); neuKopf(); neuDialogVorschlaege();
+  $('#ekNText')?.focus();
+}
+
 function neuDialogAdd(text, abtWahl = '') {
   if (dz?.art !== 'neu') return;
   const feld = $('#ekNText');
-  const r = legeAn(text, dz.block, abtWahl || dz.abt, { menge: $('#ekNMenge').value.trim(), notiz: $('#ekNNotiz').value.trim() });
+  // Gewählte Abteilungen: die erste gilt für den Eintrag, weitere werden nur in der Vorgabe gemerkt (ein Eintrag auf der Liste)
+  const abts = dz.abtAn && !abtWahl ? dz.abtWerte.filter(Boolean) : [];
+  const r = legeAn(text, dz.block, abtWahl || abts[0] || dz.abt, { menge: $('#ekNMenge').value.trim(), notiz: $('#ekNNotiz').value.trim(), weitere: abts.slice(1) });
   dz.frage = null;
   if (r.art === 'schon') { $('#ekNNeu').textContent = t('einkauf.schonDa', { name: r.eintrag.name }); }
   else if (r.art === 'neu') {
     dz.neu.push(r.eintrag.name);
     $('#ekNNeu').textContent = `✓ ${t('einkauf.hinzugefuegt')}: ${dz.neu.join(', ')}`;
     feld.value = ''; dz.text = ''; $('#ekNMenge').value = ''; $('#ekNNotiz').value = '';
+    dz.abtAn = false; dz.abtWerte = [];
   }
-  neuDialogVorschlaege(); feld.focus();
+  neuDialogVorschlaege(); neuDialogAbt(); feld.focus();
 }
 
 // Hinzufügen im Dialog: bei knapp daneben getipptem Namen erst nachfragen („Meintest du Käse?“), nie stillschweigend zusammenlegen
+// (nicht, wenn die Abteilungs-Auswahl offen ist: dann hat Dieter den neuen Namen ausdrücklich gewählt)
 function neuDialogAbschicken() {
   if (dz?.art !== 'neu') return;
   const text = $('#ekNText').value;
   const p = E.parseMenge(text);
   if (!E.normalform(p.name)) { $('#ekNText').focus(); return; }
-  if (!einfach(aktuelleListe()) && !Z.katalog[E.normalform(p.name)]) {
+  if (!dz.abtAn && !einfach(aktuelleListe()) && !Z.katalog[E.normalform(p.name)]) {
     const a = E.aehnlich(Z.katalog, p.name);
     if (a) { dz.frage = { text, name: p.name.trim(), vorschlag: a }; neuDialogVorschlaege(); return; }
   }
@@ -575,14 +652,16 @@ function klick(ev) {
     case 'neueGruppe': gruppeDialog(null, EINGABE_OBEN ? ui.block : null); break;
     case 'untergruppe': gruppeDialog(null, d.id); break;
     case 'blockMenue': gruppeDialog(d.id); break;
-    case 'neuDialog': neuDialog(d.block, d.abt, d.ort); break;
+    case 'neuDialog': neuDialog(d.block, d.abt); break;
     case 'nHinzufuegen': neuDialogAbschicken(); break;
     case 'nVorschlag': neuDialogAdd([E.parseMenge(dz.text).menge, d.name].filter(Boolean).join(' ') || d.name, d.abt); break;
     case 'nMeinteJa': { const f = dz.frage; neuDialogAdd([E.parseMenge(f.text).menge, f.vorschlag].filter(Boolean).join(' ') || f.vorschlag); break; }
     case 'nNeuAnlegen': { const f = dz.frage; neuDialogAdd(f.text); break; }
-    case 'nAndereAbt': dz.frage = { abtWahl: true, name: d.name, text: dz.text }; neuDialogVorschlaege(); break;
-    case 'nAbtWahlNein': dz.frage = null; neuDialogVorschlaege(); break;
-    case 'nAbtWahlOk': { const f = dz.frage; neuDialogAdd(f.text, $('#ekNAbtWahl')?.value || ''); break; }
+    case 'nAndereAbt': dz.frage = null; dz.abtAn = true; dz.abtWerte = []; neuDialogVorschlaege(); neuDialogAbt(); break;
+    case 'nAbtAus': dz.abtAn = false; dz.abtWerte = []; neuDialogVorschlaege(); neuDialogAbt(); $('#ekNText')?.focus(); break;
+    case 'nUGauf': dz.ugOffen = true; neuKopf(); $('#ekNUGName')?.focus(); break;
+    case 'nUGnein': dz.ugOffen = false; neuKopf(); $('#ekNText')?.focus(); break;
+    case 'nHoch': { const b = aktuelleListe().bloecke.find(x => x.id === dz.block); dz.block = b?.eltern ?? null; dz.ugOffen = false; neuKopf(); neuDialogVorschlaege(); $('#ekNText')?.focus(); break; }
     case 'gruppeSpeichern': {
       const name = $('#ekGName').value.trim();
       if (!name) { $('#ekGName').focus(); break; }
@@ -1024,17 +1103,22 @@ export function einkaufInit(helfer) {
   document.addEventListener('submit', ev => {
     if (ev.target.id === 'ekForm') { ev.preventDefault(); abschicken(); }
     else if (ev.target.id === 'ekNForm') { ev.preventDefault(); neuDialogAbschicken(); }
+    else if (ev.target.id === 'ekNUGForm') { ev.preventDefault(); neuUntergruppeAnlegen(); }
   });
   document.addEventListener('input', ev => {
     if (ev.target.id !== 'ekText') return;
     ui.text = ev.target.value; ui.frage = null;
     neuVorschlag(); neuListe();
   });
+  window.visualViewport?.addEventListener('scroll', dlgLage);
+  window.visualViewport?.addEventListener('resize', dlgLage);
+  document.addEventListener('touchmove', dlgScrollSperre, { passive: false });
+  dlgEl()?.addEventListener('close', dlgLage);
   document.addEventListener('pointerdown', ziehStart);
   document.addEventListener('pointerdown', tabStart);
   document.addEventListener('contextmenu', ev => { if (ev.target.closest?.('.ek-griff')) ev.preventDefault(); });
   document.addEventListener('input', ev => {
-    if (ev.target.id === 'ekNText' && dz?.art === 'neu') { dz.text = ev.target.value; dz.frage = null; neuDialogVorschlaege(); return; }
+    if (ev.target.id === 'ekNText' && dz?.art === 'neu') { dz.text = ev.target.value; dz.frage = null; neuDialogVorschlaege(); if (dz.abtAn) neuDialogAbt(); return; }
     if (ev.target.id !== 'ekVSuche' || dz?.art !== 'vorgaben') return;
     dz.suche = ev.target.value; $('#ekVListe').innerHTML = vorgabenListeHtml();
   });
@@ -1044,6 +1128,11 @@ export function einkaufInit(helfer) {
     $('#ekVListe').innerHTML = vorgabenListeHtml();
   });
   document.addEventListener('change', ev => {
+    if (ev.target.classList?.contains('ek-nabt') && dz?.art === 'neu') { // Abteilungs-Auswahl im Dialog „Neuer Eintrag“
+      const w = [...dz.abtWerte]; w[+ev.target.dataset.i] = ev.target.value;
+      dz.abtWerte = w.filter(Boolean); neuDialogAbt();
+      return;
+    }
     if (ev.target.id === 'ekEAbt') { // „＋ Neue Abteilung …“: Namensfeld einblenden
       const neu = ev.target.value === '__neu';
       $('#ekENeuAbtZeile').hidden = !neu;

@@ -274,6 +274,14 @@ export function vorgabeVarianten(z, key) {
   const ids = abtIds(z);
   return [...new Set([kat.abt, ...(kat.weitere ?? [])])].filter(a => a && ids.includes(a));
 }
+// Weitere Abteilungen eines Produkts nur in der Vorgabe merken (ohne weiteren Eintrag): sie erscheinen beim nächsten Mal als Varianten-Vorschläge
+export function merkeWeitereAbt(z, name, abts) {
+  const kat = z.katalog[normalform(name)];
+  if (!kat) return;
+  const ids = abtIds(z);
+  const neu = (abts ?? []).filter(a => a && ids.includes(a) && a !== kat.abt);
+  if (neu.length) kat.weitere = [...new Set([...(kat.weitere ?? []), ...neu])];
+}
 export function setzeAbteilung(z, name, abt) {
   const kat = katalogEintrag(z, name);
   kat.abt = abt || null;
