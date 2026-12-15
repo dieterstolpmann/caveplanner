@@ -18,6 +18,8 @@ Sie läuft als Web-App (PWA) im Browser und lässt sich auf dem Handy zum Startb
 - Kategorien (freiwillig), CSV-Import (Flatastic-Export), Sicherung als Datei
 - Deutsch, mit vorbereitetem Gerüst für weitere Sprachen
 - Einkaufslisten: mehrere Listen, Gruppen in Gruppen, Rundgang je Laden, wachsende Vorgabenliste, auch ohne Netz benutzbar und sofort bei allen sichtbar (private Listen werden bei den anderen ausgeblendet)
+- Eigene Abteilungsliste (anlegen, umbenennen, löschen mit Rückfrage)
+- Menü nach Teilbereichen gegliedert, mit einem Haushalts-Block und kurzer Hilfe
 - Müllkalender und Pinnwand sind noch Platzhalter
 
 ## Technik

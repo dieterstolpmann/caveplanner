@@ -1,0 +1,45 @@
+// Hilfetexte (Menü → Hilfe), je Teilbereich ein Abschnitt. Einfaches HTML; bei Änderungen an der Bedienung hier nachziehen.
+export default {
+  de: {
+    'hilfe.titel': 'Hilfe',
+    'hilfe.kopf.allgemein': 'Allgemein',
+    'hilfe.kopf.finanzen': 'Finanzen',
+    'hilfe.kopf.einkaufen': 'Einkaufen',
+    'hilfe.text.allgemein': `
+      <h3>Zurechtfinden</h3>
+      <p>Unten wechselst du zwischen <b>Einkaufen</b>, <b>Finanzen</b> und <b>Menü</b>. Müllkalender und Pinnwand kommen später.</p>
+      <h3>Aktuell bleiben</h3>
+      <p>Änderungen der anderen kommen von selbst an. Nach unten wischen lädt absichtlich nicht neu. Für eine neue Version schließt du die App ganz und öffnest sie wieder.</p>
+      <h3>Haushalt</h3>
+      <p>Im Menü hat jede Person einen eigenen Kasten. Mit dem Stift änderst du die Angaben. Zum Einladen brauchst du die genaue Google-Adresse. Die App verschickt selbst nichts: Teile den Einladungstext, zum Beispiel per WhatsApp.</p>
+      <h3>Daten</h3>
+      <p>„Sicherung speichern“ hebt eine Kopie von Finanzen und Haushalt auf. <b>Vorsicht:</b> „Alle Daten löschen“ gilt bei der gemeinsamen Datenbank für alle. Einkaufslisten sind bei beidem nicht dabei.</p>`,
+    'hilfe.text.finanzen': `
+      <h3>Neuer Eintrag</h3>
+      <p>Tippe in der <b>Übersicht</b> auf das Plus und wähle <b>Ausgabe</b> oder <b>Einnahme</b>. Gib an, wer bezahlt hat und wer beteiligt ist.</p>
+      <h3>Ändern und löschen</h3>
+      <p>Du kannst nur deine eigenen Einträge ändern, solange der Monat offen ist. Gelöschtes landet im <b>Papierkorb</b> (im Menü) und lässt sich zurückholen.</p>
+      <h3>Abrechnung</h3>
+      <p>Hier siehst du den Stand und wer wem wie viel überweisen sollte. Die Überweisung selbst trägst du nicht ein. Wer gemeinsame Konten hat, rechnet untereinander nicht ab.</p>
+      <h3>Monat abschließen</h3>
+      <p>Das geht erst nach Monatsende. Die Einträge sind dann für alle gesperrt. Im <b>Archiv</b> kannst du den Abschluss per E-Mail senden oder rückgängig machen.</p>
+      <h3>Im Menü</h3>
+      <p>Dort kannst du das <b>Gemeinschaftskonto</b> als Zahler anbieten (es wird nicht verrechnet), <b>Kategorien</b> pflegen und CSV-Dateien aus Flatastic importieren.</p>`,
+    'hilfe.text.einkaufen': `
+      <h3>Listen</h3>
+      <p>Jede Liste hat oben einen Reiter, mit ＋ legst du eine neue an. „Einfach – ohne Vorgaben“ passt zum Beispiel für eine Mitbringliste. Eine private Liste wird bei den anderen nur ausgeblendet, sie ist nicht geschützt.</p>
+      <h3>Eintragen und abhaken</h3>
+      <ul>
+        <li><b>„＋ Neuer Eintrag …“</b> steht am Ende jeder Gruppe oder Abteilung.</li>
+        <li>Kreis antippen hakt ab. Gleich nochmal tippen nimmt es zurück, später findest du es unter „Zuletzt abgehakt“.</li>
+        <li>Eintrag antippen, um ihn zu bearbeiten.</li>
+      </ul>
+      <h3>Gruppen oder Rundgang</h3>
+      <p><b>Gruppen</b> ist eure eigene Ordnung. Zieh an ⋮⋮, um Einträge frei zu verschieben, auch in eine andere Gruppe oder auf den Reiter einer anderen Liste.</p>
+      <p><b>Rundgang</b> sortiert nach Abteilungen in Ladenreihenfolge, darin von A bis Z. Deshalb verschiebst du hier nur zwischen Abteilungen: Tippe oder zieh am Ordner-Symbol mit den Pfeilen. Bei anderen Läden als dem Supermarkt heißt die Ansicht „Abteilungen“.</p>
+      <h3>Abteilungen und Läden</h3>
+      <p>In der Abteilungsauswahl legst du oben eine neue an. Mit dem Stift benennst du um, dort findest du auch den Mülleimer zum Löschen. Bei Supermarkt-Listen wählst du im Rundgang den Laden und änderst mit ⇅ die Reihenfolge der Abteilungen.</p>
+      <h3>Mehr</h3>
+      <p>Unter <b>⋯</b> findest du zum Beispiel „Liste bearbeiten“, „Archiv“, „Liste einfügen (Text)“ und „Vorgaben bearbeiten“. Vorgaben sind die bekannten Produkte mit Abteilung und Menge. Vorgaben und Abteilungen erreichst du auch im Menü.</p>`,
+  },
+};

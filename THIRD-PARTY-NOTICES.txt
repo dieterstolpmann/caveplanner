@@ -1,7 +1,7 @@
 Drittanbieter-Hinweise für CAVEplanner
 
 Feather Icons (https://github.com/feathericons/feather)
-Die Linien-Symbole der Navigation (js/icons.js) sind im Stil der Feather Icons gezeichnet.
+Die Linien-Symbole der Navigation und der Abteilungsliste (js/icons.js) sind im Stil der Feather Icons gezeichnet.
 
 The MIT License (MIT)
 

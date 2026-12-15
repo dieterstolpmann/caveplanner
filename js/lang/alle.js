@@ -1,5 +1,6 @@
 // Sammelt alle Sprachdateien. Neue Datei js/lang/<modul>.js hier eintragen (und in sw.js bei DATEIEN).
 import app from './app.js';
 import einkauf from './einkauf.js';
+import hilfe from './hilfe.js';
 
-export default { app, einkauf };
+export default { app, einkauf, hilfe };

@@ -13,3 +13,9 @@ export const ICONS = {
 };
 
 export const BEREICHE = ['einkaufen', 'finanzen', 'muell', 'pinnwand', 'menue'];
+
+// Stift und Mülleimer (Abteilungsliste), Ordner mit Pfeilen (Griff im Rundgang: „in andere Abteilung“)
+const zeichnung = inhalt => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inhalt}</svg>`;
+export const STIFT = zeichnung('<path d="M17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5z"/>');
+export const EIMER = zeichnung('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/>');
+export const ABTGRIFF = zeichnung('<path d="M1.5 7.5A1.5 1.5 0 0 1 3 6h3l2 2h5a1.5 1.5 0 0 1 1.500 1.5v7A1.5 1.5 0 0 1 13 18H3a1.5 1.5 0 0 1-1.500-1.500z"/><path d="M19.500 5v14M17 7.500 19.500 5 22 7.500M17 16.500 19.500 19 22 16.500"/>');

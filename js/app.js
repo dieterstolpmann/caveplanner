@@ -10,8 +10,8 @@ import {
 import { standText, mailLink, abschlussText } from './bericht.js';
 import { parseCsv, flatasticZuEintraegen } from './import.js';
 import { speicher, modus, setzeModus } from './speicher.js';
-import { einkaufTabs, zeichneEinkaufen, einkaufInit, einkaufTest } from './einkauf-ui.js';
-import { ICONS, BEREICHE } from './icons.js';
+import { einkaufTabs, zeichneEinkaufen, einkaufInit, einkaufTest, einkaufEinstellungen } from './einkauf-ui.js';
+import { ICONS, BEREICHE, STIFT } from './icons.js';
 
 const ICH_KEY = 'haushalt.ich';
 const $ = (sel, wurzel = document) => wurzel.querySelector(sel);
@@ -36,6 +36,9 @@ let ich = localStorage.getItem(ICH_KEY);
 const festeWahl = () => { const p = speicher.meinePerson(); if (p) ich = p; };
 let suchtext = '';
 let neuerAbschluss = null; // frisch gemachter Kassensturz: in „Abschlüsse“ aufgeklappt
+// Menü: was aufgeklappt ist, soll ein Neuzeichnen (jede Änderung in der Datenbank) überstehen
+const personOffen = new Set();
+const aufgeklappt = new Set(); // „haushalt-neu“ und die Hilfe-Abschnitte
 
 const heute = () => {
   const d = new Date();
@@ -277,7 +280,7 @@ function zeichneAbschluesse() {
     html += a.ueberweisungen.length
       ? zeilen(a.ueberweisungen.map(v => `<li><span>${esc(t('app.ue.ueberweist', { von: v.vonName, an: v.anName }))}</span><strong>${esc(geld(v.betrag))}</strong></li>`))
       : `<p class="leise">${esc(t('app.ue.nichts'))}</p>`;
-    html += `<div class="knoepfe links"><a class="knopf prim" href="${esc(mailLink(a, S.personen))}">${esc(t('app.ab.mail'))}</a>
+    html += `<div class="knoepfe links"><a class="knopf prim" href="${esc(mailLink(a, personenMitMail()))}">${esc(t('app.ab.mail'))}</a>
       ${navigator.share ? `<button class="sek" data-aktion="abschluss-teilen" data-id="${esc(a.id)}">${esc(t('app.ab.teilen'))}</button>` : ''}</div>`;
     html += `<h3>${esc(t('app.ab.eintraege'))}</h3><ul class="eintraege">${eintr.map(e => eintragZeile(e, true)).join('')}</ul>`;
     html += `<button class="sek breit" data-aktion="abschluss-oeffnen" data-id="${esc(a.id)}">${esc(t('app.ab.wiederOeffnen'))}</button></details>`;
@@ -296,8 +299,8 @@ function kontoKarte() {
   if (modus === 'cloud') {
     return `<section class="karte"><h2>${esc(t('app.konto.titel'))}</h2>
       <p>${esc(t('app.konto.angemeldet', { email: nutzer?.email ?? '?' }))}</p>
-      ${speicher.testkonto() ? `<label class="schalter"><input type="checkbox" id="testmodus" ${S.testmodus ? 'checked' : ''}> ${esc(t('app.konto.testmodus'))}</label>
-      <p class="leise">${esc(t(S.testmodus ? 'app.konto.testmodusAn' : 'app.konto.testmodusAus'))}</p>`
+      ${speicher.testkonto() ? `<label class="schalter testfkt"><input type="checkbox" id="testmodus" ${S.testmodus ? 'checked' : ''}> ${esc(t('app.konto.testmodus'))}</label>
+      <p class="leise testfkt">${esc(t(S.testmodus ? 'app.konto.testmodusAn' : 'app.konto.testmodusAus'))}</p>`
     : `<p class="leise">${esc(t(speicher.meinePerson() ? 'app.konto.testmodusAus' : 'app.konto.nichtZugeordnet'))}</p>`}
       <div class="reihe"><button class="sek" data-aktion="abmelden">${esc(t('app.konto.abmelden'))}</button>
       <button class="sek" data-aktion="zu-lokal">${esc(t('app.konto.zuLokal'))}</button></div></section>`;
@@ -312,24 +315,87 @@ const lokalerTag = zeit => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-// Wer hinein darf (nur mit gemeinsamer Datenbank). Jedes Mitglied darf einladen und entfernen.
-function mitgliederKarte() {
-  if (modus !== 'cloud') return '';
-  const ich_ = (speicher.benutzer()?.email ?? '').toLowerCase();
-  const liste = Object.entries(S.mitglieder ?? {}).sort(([a], [b]) => a.localeCompare(b));
-  let h = `<section class="karte"><h2>${esc(t('app.mit.titel', { anzahl: liste.length }))}</h2><p class="leise">${esc(t('app.mit.hinweis'))}</p><ul class="mitglieder">`;
-  for (const [mail, m] of liste) {
-    const person = m.person ? S.personen.find(p => p.id === m.person)?.name : '';
-    const status = m.dabei ? t('app.mit.dabei', { datum: datumKurz(lokalerTag(m.dabei)) }) : t('app.mit.offen');
-    h += `<li><div><b>${esc(mail)}</b>${mail === ich_ ? ` <span class="leise">${esc(t('app.mit.du'))}</span>` : ''}${person ? `<br><span class="leise">${esc(person)}</span>` : ''}<br><span class="leise${m.dabei ? '' : ' offen'}">${esc(status)}</span></div>
-      <div class="papierknoepfe"><button class="sek klein" data-aktion="einladung-teilen" data-mail="${esc(mail)}">${esc(t('app.mit.teilen'))}</button>
-      <button class="gefahr klein" data-aktion="mitglied-entfernen" data-mail="${esc(mail)}">${esc(t('app.mit.entfernen'))}</button></div></li>`;
+// ---------- Haushalt: Personen und wer hinein darf, zusammen ----------
+
+const meineMail = () => (speicher.benutzer()?.email ?? '').toLowerCase();
+
+// Welche Zugänge (Google-Adressen) gehören zu welcher Person? Feste Zuordnung, sonst die Angabe der Einladung, sonst gleiche E-Mail.
+function zugaenge() {
+  const je = {}, ohne = [];
+  const ids = personenIds();
+  for (const [mail, m] of Object.entries(S.mitglieder ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
+    const p = [S.konten?.[mail], m.person, S.personen.find(q => (q.email ?? '').toLowerCase() === mail)?.id].find(x => x && ids.includes(x));
+    if (p) (je[p] ??= []).push(mail); else ohne.push(mail);
   }
-  h += `</ul><label for="einlMail">${esc(t('app.mit.mail'))}</label><input id="einlMail" type="email" inputmode="email" autocomplete="off" placeholder="${esc(t('app.mit.mailBeispiel'))}">
-    <label for="einlPerson">${esc(t('app.mit.person'))}</label><select id="einlPerson"><option value="">${esc(t('app.mit.personKeine'))}</option>${S.personen.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
-    <p id="einlFehler" class="fehler" role="alert"></p>
-    <button class="prim breit" data-aktion="einladen">${esc(t('app.mit.einladen'))}</button></section>`;
-  return h;
+  return { je, ohne };
+}
+const personenMitMail = () => {
+  const { je } = zugaenge();
+  return S.personen.map(p => ({ ...p, email: (p.email ?? '').trim() || je[p.id]?.[0] || '' }));
+};
+
+const zugangStatus = mail => {
+  const m = S.mitglieder[mail];
+  return m.dabei ? t('app.mit.dabei', { datum: datumKurz(lokalerTag(m.dabei)) }) : t('app.mit.offen');
+};
+const zugangKnoepfe = (mail, mitAdresse) => `<div class="hh-knoepfe">${mitAdresse ? `<span class="leise">${esc(mail)}</span>` : ''}
+  <button class="sek klein" data-aktion="einladung-teilen" data-mail="${esc(mail)}">${esc(t('app.mit.teilen'))}</button>
+  <button class="gefahr klein" data-aktion="mitglied-entfernen" data-mail="${esc(mail)}">${esc(t('app.mit.entfernen'))}</button></div>`;
+
+function personKarte(p, meine, zugang) {
+  const cloud = modus === 'cloud';
+  const ichSelbst = p.id === meine;
+  const partner = S.personen.filter(q => q.id !== p.id && gruppeVon(q) === gruppeVon(p));
+  const zeilen = !cloud ? (p.email ? [`<span class="leise">${esc(p.email)}</span>`] : [])
+    : zugang.length ? zugang.map(mail => `<span class="leise">${esc(mail)}</span><span class="leise${S.mitglieder[mail].dabei ? '' : ' offen'}">${esc(zugangStatus(mail))}</span>`)
+      : [`<span class="leise">${esc(t('app.hh.keinZugang'))}</span>`];
+  const offen = personOffen.has(p.id);
+  return `<div class="hh-person${ichSelbst ? ' hh-ich' : ''}" data-karte="${esc(p.id)}">
+    <div class="hh-kopf"><b>${esc(p.name)}</b>${ichSelbst ? `<span class="leise">${esc(t('app.mit.du'))}</span>` : ''}
+      <button type="button" class="hh-stift" data-aktion="person-auf" data-person="${esc(p.id)}" aria-expanded="${offen}" aria-label="${esc(t('app.hh.bearbeiten', { name: p.name }))}">${STIFT}</button></div>
+    ${zeilen.join('')}
+    <span class="leise">${esc(partner.length ? t('app.hh.zusammen', { namen: partner.map(q => q.name).join(', ') }) : t('app.hh.allein'))}</span>
+    <div class="hh-bearb"${offen ? '' : ' hidden'}>
+      <label>${esc(t('app.es.personName'))}</label><input class="personName" data-person="${esc(p.id)}" value="${esc(p.name)}" aria-label="${esc(t('app.es.personName'))}">
+      <label>${esc(t('app.es.gruppe'))}</label><select class="personGruppe" data-person="${esc(p.id)}"><option value="">${esc(t('app.es.gruppeKeine'))}</option>${
+        S.personen.filter(q => q.id !== p.id).map(q => `<option value="${esc(q.id)}" ${partner[0]?.id === q.id ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select>
+      <label>${esc(t(cloud ? 'app.hh.abschlussMail' : 'app.es.email'))}</label><input class="personEmail" type="email" inputmode="email" data-person="${esc(p.id)}" value="${esc(p.email ?? '')}" placeholder="${esc(zugang[0] ?? '')}">
+      ${!cloud ? '' : zugang.length ? zugang.map(mail => zugangKnoepfe(mail, zugang.length > 1)).join('')
+        : `<label>${esc(t('app.hh.einladenMail'))}</label><div class="reihe"><input class="hh-mail" type="email" inputmode="email" autocomplete="off" data-person="${esc(p.id)}" placeholder="${esc(t('app.mit.mailBeispiel'))}">
+          <button class="sek" data-aktion="einladen-person" data-person="${esc(p.id)}">${esc(t('app.mit.einladen'))}</button></div><p class="fehler hh-fehler" role="alert"></p>`}
+    </div></div>`;
+}
+
+function haushaltKarte() {
+  const cloud = modus === 'cloud';
+  const { je, ohne } = cloud ? zugaenge() : { je: {}, ohne: [] };
+  const meine = [cloud && S.konten?.[meineMail()], cloud && S.mitglieder?.[meineMail()]?.person, ich].find(x => x && personenIds().includes(x)) ?? null;
+  const reihe = [...S.personen].sort((a, b) => (b.id === meine) - (a.id === meine));
+  let h = `<section class="karte haushalt"><h2>${esc(t('app.hh.titel', { anzahl: S.personen.length }))}</h2>`;
+  h += reihe.map(p => personKarte(p, meine, je[p.id] ?? [])).join('');
+  h += ohne.map(mail => `<div class="hh-person hh-ohne${mail === meineMail() ? ' hh-ich' : ''}"><div class="hh-kopf"><b>${esc(mail)}</b>${mail === meineMail() ? `<span class="leise">${esc(t('app.mit.du'))}</span>` : ''}</div>
+      <span class="leise">${esc(t('app.hh.ohnePerson'))}</span><span class="leise${S.mitglieder[mail].dabei ? '' : ' offen'}">${esc(zugangStatus(mail))}</span>${zugangKnoepfe(mail, false)}</div>`).join('');
+  h += `<details class="hh-neu" data-auf="haushalt-neu"${aufgeklappt.has('haushalt-neu') ? ' open' : ''}><summary>＋ ${esc(t(cloud ? 'app.hh.neu' : 'app.es.neuePerson'))}</summary>
+    <label>${esc(t('app.es.neuePerson'))}</label><div class="reihe"><input id="neuePerson" placeholder="${esc(t('app.es.personName'))}" aria-label="${esc(t('app.es.neuePerson'))}">
+    <button class="sek" data-aktion="person-neu">${esc(t('app.es.hinzufuegen'))}</button></div>`;
+  if (cloud) {
+    h += `<p class="leise">${esc(t('app.mit.hinweis'))}</p>
+      <label for="einlMail">${esc(t('app.mit.mail'))}</label><input id="einlMail" type="email" inputmode="email" autocomplete="off" placeholder="${esc(t('app.mit.mailBeispiel'))}">
+      <label for="einlPerson">${esc(t('app.mit.person'))}</label><select id="einlPerson"><option value="">${esc(t('app.mit.personKeine'))}</option>${S.personen.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
+      <p id="einlFehler" class="fehler" role="alert"></p>
+      <button class="prim breit" data-aktion="einladen">${esc(t('app.mit.einladen'))}</button>`;
+  }
+  return h + '</details></section>';
+}
+
+// Einladen: aus „neue Person einladen“ oder direkt bei einer Person, die noch keinen Zugang hat
+async function einladen(mailRoh, person, fehler) {
+  const mail = mailRoh.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { fehler.textContent = t('app.mit.fehlerMail'); return; }
+  if (S.mitglieder?.[mail]) { fehler.textContent = t('app.mit.fehlerSchon'); return; }
+  const eintrag = { von: meineMail(), am: new Date().toISOString(), ...(person ? { person } : {}) };
+  await speicher.setzeMitglieder({ ...(S.mitglieder ?? {}), [mail]: eintrag });
+  if (await bestaetige(t('app.mit.eingeladenTitel'), `<p>${esc(t('app.mit.eingeladenText', { mail }))}</p>`, t('app.mit.teilen'))) teileEinladung(mail);
 }
 
 // Einladungstext zum Weiterschicken (WhatsApp, Mail …): die App verschickt selbst nichts.
@@ -341,40 +407,46 @@ async function teileEinladung(mail) {
   catch { meldung(t('app.mit.kopiertTitel'), `<p class="leise">${esc(text)}</p>`); }
 }
 
+// ---------- Menü ----------
+
+const blockTitel = schluessel => `<h2 class="menueblock">${esc(t(schluessel))}</h2>`;
+
+// Hilfe: ein Abschnitt je Teilbereich (Texte in js/lang/hilfe.js, dort mit einfachem HTML)
+const HILFE = ['allgemein', 'finanzen', 'einkaufen'];
+const hilfeKarte = () => `<section class="karte hilfe"><h2>${esc(t('hilfe.titel'))}</h2>${HILFE.map(x =>
+  `<details data-auf="hilfe-${x}"${aufgeklappt.has('hilfe-' + x) ? ' open' : ''}><summary>${esc(t('hilfe.kopf.' + x))}</summary><div class="hilfetext">${t('hilfe.text.' + x)}</div></details>`).join('')}</section>`;
+
 function zeichneEinstellungen() {
   const papierkorb = S.eintraege.filter(e => e.geloescht && !e.abschluss && e.angelegtVon === ich);
   let html = `<section class="karte menuekopf"><img src="icon-192.png" alt="" width="64" height="64"><div><b>${esc(t('app.name'))} <span class="mockup">${esc(t('app.mockup'))}</span></b><span class="leise">${esc(t('app.slogan'))}</span></div></section>`;
   html += `<p class="hinweis">${esc(t(modus === 'cloud' ? 'app.mockupHinweisCloud' : 'app.mockupHinweis'))}</p>`;
+  html += hilfeKarte();
+
+  html += blockTitel('app.es.blockAllgemein');
   html += kontoKarte();
-  html += mitgliederKarte();
-  if (!festePerson()) html += `<section class="karte"><h2>${esc(t('app.es.ich'))}</h2>
+  html += haushaltKarte();
+  if (!festePerson()) {
+    const test = modus === 'cloud' && speicher.testkonto() && S.testmodus; // Wahl nur durch den Testschalter möglich → rot
+    html += `<section class="karte${test ? ' testfkt' : ''}"><h2>${esc(t('app.es.ich'))}</h2>
     <p class="leise">${esc(t('app.es.ichHinweis'))}</p>
     <select id="ichWahl"><option value="">–</option>${S.personen.map(p => `<option value="${esc(p.id)}" ${p.id === ich ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></section>`;
-
-  html += `<section class="karte"><h2>${esc(t('app.es.personen'))}</h2><p class="leise">${esc(t('app.es.gruppeHinweis'))}</p>`;
-  for (const p of S.personen) {
-    const partner = S.personen.find(q => q.id !== p.id && gruppeVon(q) === gruppeVon(p));
-    html += `<div class="personBlock"><input class="personName" data-person="${esc(p.id)}" value="${esc(p.name)}" aria-label="${esc(t('app.es.personName'))}">
-      <label>${esc(t('app.es.email'))}</label><input class="personEmail" type="email" inputmode="email" data-person="${esc(p.id)}" value="${esc(p.email ?? '')}">
-      <label>${esc(t('app.es.gruppe'))}</label><select class="personGruppe" data-person="${esc(p.id)}"><option value="">${esc(t('app.es.gruppeKeine'))}</option>${
-        S.personen.filter(q => q.id !== p.id).map(q => `<option value="${esc(q.id)}" ${partner?.id === q.id ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select></div>`;
   }
-  html += `<div class="reihe"><input id="neuePerson" placeholder="${esc(t('app.es.neuePerson'))}" aria-label="${esc(t('app.es.neuePerson'))}">
-    <button class="sek" data-aktion="person-neu">${esc(t('app.es.hinzufuegen'))}</button></div>
-    <label class="schalter"><input type="checkbox" id="kontoAktiv" ${S.kontoAktiv ? 'checked' : ''}> ${esc(t('app.es.konto'))}</label></section>`;
-
-  html += `<section class="karte"><h2>${esc(t('app.es.kategorien'))}</h2>
-    <p class="leise">${esc(t('app.es.kategorienHinweis'))}</p>
-    <textarea id="kategorien" rows="6">${esc(S.kategorien.join('\n'))}</textarea></section>`;
-
-  html += `<section class="karte"><h2>${esc(t('app.es.daten'))}</h2>
-    <button class="sek breit" data-aktion="csv-import">${esc(t('app.es.csvImport'))}</button>
+  if (SPRACHEN.length > 1) {
+    html += `<section class="karte"><h2>${esc(t('app.es.sprache'))}</h2><select id="sprachWahl">${SPRACHEN.map(s => `<option value="${s.code}" ${s.code === sprache() ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></section>`;
+  }
+  html += `<section class="karte"><h2>${esc(t('app.es.daten'))}</h2><p class="leise">${esc(t('app.es.datenHinweis'))}</p>
     <button class="sek breit" data-aktion="sicherung-export">${esc(t('app.es.sicherungExport'))}</button>
     <button class="sek breit" data-aktion="sicherung-import">${esc(t('app.es.sicherungImport'))}</button>
     <button class="gefahr breit" data-aktion="alles-loeschen">${esc(t('app.es.allesLoeschen'))}</button>
-    <input type="file" id="dateiCsv" accept=".csv,text/csv" hidden>
     <input type="file" id="dateiSicherung" accept=".json,application/json" hidden></section>`;
 
+  html += blockTitel('app.es.blockFinanzen');
+  html += `<section class="karte"><label class="schalter"><input type="checkbox" id="kontoAktiv" ${S.kontoAktiv ? 'checked' : ''}> ${esc(t('app.es.konto'))}</label></section>`;
+  html += `<section class="karte"><h2>${esc(t('app.es.kategorien'))}</h2>
+    <p class="leise">${esc(t('app.es.kategorienHinweis'))}</p>
+    <textarea id="kategorien" rows="6">${esc(S.kategorien.join('\n'))}</textarea></section>`;
+  html += `<section class="karte"><button class="sek breit" data-aktion="csv-import">${esc(t('app.es.csvImport'))}</button>
+    <input type="file" id="dateiCsv" accept=".csv,text/csv" hidden></section>`;
   html += `<section class="karte"><h2>${esc(t('app.es.papierkorb', { anzahl: papierkorb.length }))}</h2>`;
   if (!papierkorb.length) html += `<p class="leise">${esc(t('app.es.papierkorbLeer'))}</p>`;
   else {
@@ -388,9 +460,9 @@ function zeichneEinstellungen() {
   }
   html += '</section>';
 
-  if (SPRACHEN.length > 1) {
-    html += `<section class="karte"><h2>${esc(t('app.es.sprache'))}</h2><select id="sprachWahl">${SPRACHEN.map(s => `<option value="${s.code}" ${s.code === sprache() ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></section>`;
-  }
+  html += blockTitel('app.es.blockEinkaufen');
+  html += einkaufEinstellungen();
+
   html += `<p class="leise mitte">${esc(t('app.es.version', { version: self.APP_VERSION ?? '?' }))} · ${esc(t(modus === 'cloud' ? 'app.es.prototypCloud' : 'app.es.prototyp'))}</p>`;
   return html;
 }
@@ -692,7 +764,7 @@ window.addEventListener('popstate', ev => {
     if (!ausstehend) { const f = nachBack; nachBack = []; f.forEach(x => x()); }
     return;
   }
-  const offen = [$('#bestaetigung'), dlg].find(d => d.open);
+  const offen = [$('#bestaetigung'), $('#abtwahl'), dlg].find(d => d.open);
   if (offen) { offen._eintrag = 0; offen.close(); return; } // „Zurück“ schließt den obersten Dialog
   const s = ev.state;
   if (s?.dlg) { zurueck(); return; } // übrig gebliebener Dialog-Eintrag: überspringen
@@ -738,15 +810,16 @@ document.addEventListener('click', async ev => {
       await speicher.setzeEinstellungen({ personen: [...S.personen, neuePerson(n, S.personen)] });
       return;
     }
-    case 'einladen': {
-      const mail = $('#einlMail').value.trim().toLowerCase();
-      const fehler = $('#einlFehler');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { fehler.textContent = t('app.mit.fehlerMail'); return; }
-      if (S.mitglieder?.[mail]) { fehler.textContent = t('app.mit.fehlerSchon'); return; }
-      const person = $('#einlPerson').value;
-      const eintrag = { von: (speicher.benutzer()?.email ?? '').toLowerCase(), am: new Date().toISOString(), ...(person ? { person } : {}) };
-      await speicher.setzeMitglieder({ ...(S.mitglieder ?? {}), [mail]: eintrag });
-      if (await bestaetige(t('app.mit.eingeladenTitel'), `<p>${esc(t('app.mit.eingeladenText', { mail }))}</p>`, t('app.mit.teilen'))) teileEinladung(mail);
+    case 'einladen': return einladen($('#einlMail').value, $('#einlPerson').value, $('#einlFehler'));
+    case 'einladen-person': {
+      const karte = knopf.closest('.hh-person');
+      return einladen($('.hh-mail', karte).value, d.person, $('.hh-fehler', karte));
+    }
+    case 'person-auf': {
+      const bearb = $('.hh-bearb', knopf.closest('.hh-person'));
+      bearb.hidden = !bearb.hidden;
+      knopf.setAttribute('aria-expanded', String(!bearb.hidden));
+      if (bearb.hidden) personOffen.delete(d.person); else personOffen.add(d.person);
       return;
     }
     case 'einladung-teilen': return teileEinladung(d.mail);
@@ -802,6 +875,11 @@ document.addEventListener('change', async ev => {
   } else if (el.id === 'dateiCsv' && el.files[0]) { await csvEinlesen(el.files[0]); el.value = ''; }
   else if (el.id === 'dateiSicherung' && el.files[0]) { await sicherungEinlesen(el.files[0]); el.value = ''; }
 });
+
+document.addEventListener('toggle', ev => {
+  const key = ev.target.dataset?.auf;
+  if (key) { if (ev.target.open) aufgeklappt.add(key); else aufgeklappt.delete(key); }
+}, true);
 
 // Auf der Einkaufsseite zeichnet sich nur die Einkaufsliste selbst neu (einkauf-ui.js), sonst ginge beim Tippen die Tastatur zu,
 // sobald jemand anderes etwas einträgt.
