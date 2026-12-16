@@ -1,7 +1,7 @@
 # CAVEplanner – „Unsere Höhle im Griff“
 
-> **⚠️ Entwicklungsversion:** Die App wird noch gebaut und ausprobiert, einzelnes kann sich ändern.
-> Die Daten liegen in einer gemeinsamen Testdatenbank (Firebase, Google-Anmeldung); wer nicht eingeladen ist, kommt nicht hinein.
+> **⚠️ Entwicklungsversion:** Die App wird noch gebaut, einzelnes kann sich ändern.
+> Die Daten liegen in einer gemeinsamen Datenbank (Firebase, Google-Anmeldung); wer nicht eingeladen ist, kommt nicht hinein.
 
 CAVEplanner soll eine kleine Haushalts-App für Wohngemeinschaften und Familien werden:
 gemeinsame Ein- und Ausgaben aufteilen und abrechnen, dazu Einkaufslisten und ein Müllkalender, später auch eine Pinnwand.

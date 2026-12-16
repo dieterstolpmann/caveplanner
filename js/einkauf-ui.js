@@ -567,7 +567,8 @@ function mehrDialog() {
       <button type="button" class="sek" data-ek="vorgabenEditor">${esc(t('einkauf.vorgabenEditor', { n: Object.keys(Z.katalog).length }))}</button>
       <button type="button" class="sek" data-ek="vorgabenExport">${esc(t('einkauf.vorgabenExport', { n: Object.keys(Z.katalog).length }))}</button>
       <button type="button" class="sek" data-ek="dateiWaehlen">${esc(t('einkauf.dateiEinspielen'))}</button>
-      <button type="button" class="gefahr" data-ek="zuruecksetzen">${esc(t('einkauf.zuruecksetzen'))}</button>
+      <button type="button" class="gefahr" data-ek="zuruecksetzen"${S.modus === 'cloud' ? ' disabled' : ''}>${esc(t('einkauf.zuruecksetzen'))}</button>
+      ${S.modus === 'cloud' ? `<p class="leise">${esc(t('einkauf.zuruecksetzenGesperrt'))}</p>` : ''}
     </div><input type="file" id="ekDatei" accept=".json,application/json" hidden>
     <div class="knoepfe"><button type="button" class="prim" data-ek="schliessen">${esc(t('app.schliessen'))}</button></div>`);
 }
@@ -989,6 +990,7 @@ function klick(ev) {
     }
     case 'dateiWaehlen': { const f = $('#ekDatei'); f.onchange = () => { if (f.files[0]) { schliesse(); liesDatei(f.files[0]); } }; f.click(); break; }
     case 'zuruecksetzen':
+      if (S.modus === 'cloud') break; // die gemeinsamen Listen darf niemand im Ganzen verwerfen
       H.bestaetige(t('einkauf.zuruecksetzen'), `<p>${esc(t('einkauf.zuruecksetzenText'))}</p>`, t('einkauf.zuruecksetzen'), true).then(ja => {
         if (ja) { Z = echt.modus === 'cloud' ? startCloud(S.ich) : startZustand(); ui.text = ''; ui.block = null; ui.frage = null; alles(); }
       });

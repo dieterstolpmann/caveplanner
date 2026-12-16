@@ -45,11 +45,12 @@ export function bestaetige(titel, textHtml, okText, gefahr = false) {
   return new Promise(fertig => {
     const d = $('#bestaetigung');
     d.innerHTML = `<form method="dialog"><h2>${esc(titel)}</h2><div class="dlgtext">${textHtml}</div>
-      <div class="knoepfe"><button class="sek" value="nein">${esc(t('app.abbrechen'))}</button>
+      <div class="knoepfe"><button class="sek" value="nein" autofocus>${esc(t('app.abbrechen'))}</button>
       <button class="${gefahr ? 'gefahr' : 'prim'}" value="ja">${esc(okText ?? t('app.ok'))}</button></div></form>`;
     d.returnValue = '';
     d.onclose = () => fertig(d.returnValue === 'ja');
     d.showModal();
+    d.scrollTop = 0; // immer von oben, auch wenn der vorige Dialog gescrollt war
   });
 }
 
