@@ -26,10 +26,10 @@ export const einkaufTest = () => S !== echt;
 // Gibt true zurück, wenn sich dabei etwas geändert hat.
 function testPruefen() {
   if (S !== echt) {
-    if (speicher.testkonto()) return false;
+    if (speicher.debug()) return false;
     S = echt; Z = S.daten(); return true;
   }
-  if (!testGemerkt() || !echt.bereit() || !speicher.testkonto()) return false;
+  if (!testGemerkt() || !echt.bereit() || !speicher.debug()) return false;
   const a = testFortsetzen(echt.ich);
   if (!a) { testBeenden(); return false; }
   S = a; Z = S.daten(); return true;
@@ -564,8 +564,8 @@ function ladenDialog(neu) {
   if (neu) setTimeout(() => $('#ekLadenName')?.focus(), 50);
 }
 
-// Testmodus-Knöpfe (rot markiert), nur für Testkonten
-const testKnoepfe = () => !speicher.testkonto() ? '' : einkaufTest()
+// Testmodus-Knöpfe (rot markiert), nur im Debug Mode
+const testKnoepfe = () => !speicher.debug() ? '' : einkaufTest()
   ? `<button type="button" class="sek testknopf" data-ek="testNeu">${esc(t('einkauf.testNeu'))}</button><button type="button" class="sek testknopf" data-ek="testEnde">${esc(t('einkauf.testEnde'))}</button>`
   : `<button type="button" class="sek testknopf" data-ek="testAn">${esc(t('einkauf.testAn'))}</button>`;
 
@@ -1048,9 +1048,16 @@ function klick(ev) {
 const testAufraeumen = () => { ui.text = ''; ui.block = null; ui.frage = null; ui.nachklang.forEach(clearTimeout); ui.nachklang.clear(); E.halten.clear(); };
 // Frische Kopie der echten Listen ziehen und damit weiterarbeiten
 function testEin() {
-  if (!speicher.testkonto() || !echt.bereit()) return;
+  if (!speicher.debug() || !echt.bereit()) return;
   S = testStarten(echt.daten(), echt.ich); Z = S.daten();
   testAufraeumen(); H.neuZeichnen();
+}
+
+// Für den Schalter „Debug Mode“ (app.js): läuft ein Test, und ihn beenden
+export const einkaufTestGemerkt = () => testGemerkt();
+export function einkaufTestEnde() {
+  testBeenden();
+  if (S !== echt) { S = echt; Z = S.daten(); testAufraeumen(); }
 }
 
 // ---------- Erster Start in der gemeinsamen Datenbank ----------

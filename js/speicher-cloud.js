@@ -15,6 +15,7 @@
 
 import { FIREBASE_CONFIG } from './firebase-config.js';
 import { erzeugeEinkaufCloud } from './einkauf-cloud.js';
+import { debugGewaehlt, merkeBesitzerGeraet } from './debug.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.10.0/';
 const STANDARD_KATEGORIEN = ['Lebensmittel', 'Restaurant', 'Haushalt', 'Auto', 'Freizeit', 'Gesundheit', 'Sonstiges'];
@@ -172,13 +173,18 @@ export const speicher = {
 
   async abmelden() { trenne(); if (auth) await fb.signOut(auth); nutzer = null; },
   benutzer: () => nutzer ? { email: nutzer.email, name: nutzer.displayName } : null,
-  // Feste Zuordnung Google-Konto → Person. Nur ein Testkonto darf im Testmodus selbst wählen, als wen es handelt.
+  // Feste Zuordnung Google-Konto → Person. Nur ein Testkonto im Debug Mode darf (mit Testschalter) selbst wählen, als wen es handelt.
   meinePerson: () => {
-    if (!nutzer || (daten.testmodus && daten.testkonten.includes(meineMail()))) return null;
+    if (!nutzer || (daten.testmodus && speicher.debug())) return null;
     return daten.konten[meineMail()] ?? null;
   },
-  // Sieht dieses Konto die Testmodus-Schalter (Finanzen und Einkaufslisten)?
-  testkonto: () => daten.testkonten.includes(meineMail()),
+  // Darf dieses Konto den Debug Mode einschalten? debug(): ist er auf diesem Gerät eingeschaltet (blendet die Testfunktionen ein)?
+  testkonto: () => {
+    const ja = daten.testkonten.includes(meineMail());
+    if (ja) merkeBesitzerGeraet();
+    return ja;
+  },
+  debug: () => speicher.testkonto() && debugGewaehlt(),
   beiFehler(f) { fehlerHoerer.add(f); },
   // Wurde man mit einer Person eingeladen, schlägt die App diese Person als „Ich bin“ vor.
   vorschlagPerson: () => daten.mitglieder[meineMail()]?.person ?? null,

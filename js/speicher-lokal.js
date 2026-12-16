@@ -13,6 +13,7 @@
 //   zaehler       letzte vergebene laufende Nummer
 
 import { startZustand } from './einkauf-start.js';
+import { debugGewaehlt, besitzerGeraet } from './debug.js';
 
 const KEY = 'haushalt.daten';
 const EK_KEY = 'cave.einkauf.v1';
@@ -88,7 +89,8 @@ export const speicher = {
   async init() { return 'bereit'; }, // lokal gibt es keine Anmeldung
   benutzer: () => null,
   meinePerson: () => null,
-  testkonto: () => true, // nur dieses Gerät: es gibt keine Konten, also darf man alles ausprobieren
+  testkonto: () => besitzerGeraet(), // ohne Konten: nur auf einem Gerät, auf dem schon ein Testkonto angemeldet war
+  debug: () => speicher.testkonto() && debugGewaehlt(),
   vorschlagPerson: () => null,
   async setzeMitglieder() {},
   beiFehler() {},

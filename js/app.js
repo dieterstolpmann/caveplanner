@@ -10,7 +10,9 @@ import {
 import { standText, mailLink, abschlussText } from './bericht.js';
 import { parseCsv, flatasticZuEintraegen } from './import.js';
 import { speicher, modus, setzeModus } from './speicher.js';
-import { einkaufTabs, zeichneEinkaufen, einkaufInit, einkaufTest, einkaufEinstellungen } from './einkauf-ui.js';
+import { einkaufTabs, zeichneEinkaufen, einkaufInit, einkaufTest, einkaufEinstellungen, einkaufTestGemerkt, einkaufTestEnde } from './einkauf-ui.js';
+import { testStarten, testFortsetzen, testGemerkt, testIch, setzeTestIch, testBeenden } from './finanz-test.js';
+import { setzeDebug } from './debug.js';
 import { ICONS, BEREICHE, STIFT } from './icons.js';
 
 const ICH_KEY = 'haushalt.ich';
@@ -18,6 +20,9 @@ const $ = (sel, wurzel = document) => wurzel.querySelector(sel);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let S = speicher.daten();
+let FT = null; // Finanz-Testmodus: die Kopie auf diesem Gerät (finanz-test.js), sonst null
+const finanz = () => FT ?? speicher; // hierhin gehen alle Änderungen an den Finanzen
+const ladeS = () => { S = FT ? { ...speicher.daten(), ...FT.daten() } : speicher.daten(); };
 const FINANZ_TABS = ['uebersicht', 'abrechnung', 'archiv'];
 // Wo man zuletzt war (Hauptpunkt unten, Reiter oben), merkt sich dieses Gerät: Nach Neuladen oder Neustart geht es dort weiter.
 const ORT_KEY = 'cave.ort';
@@ -33,7 +38,7 @@ const startOrt = gemerkterOrt();
 let bereich = startOrt?.b ?? 'finanzen'; // Hauptpunkt der Leiste unten
 let tab = startOrt?.t ?? 'uebersicht'; // zweites Menü oben (nur in Finanzen)
 let ich = localStorage.getItem(ICH_KEY);
-const festeWahl = () => { const p = speicher.meinePerson(); if (p) ich = p; };
+const festeWahl = () => { if (FT) return; const p = speicher.meinePerson(); if (p) ich = p; };
 let suchtext = '';
 let neuerAbschluss = null; // frisch gemachter Kassensturz: in „Abschlüsse“ aufgeklappt
 // Menü: was aufgeklappt ist, soll ein Neuzeichnen (jede Änderung in der Datenbank) überstehen
@@ -97,6 +102,7 @@ function zeichne() {
   // Zweites Menü oben (nur Finanzen)
   const tabs = $('#tabs');
   const einkaufen = bereich === 'einkaufen';
+  const finanzTest = finanzen && !!FT;
   tabs.hidden = !(finanzen || einkaufen); // Finanzen: Übersicht/Abrechnung/Archiv, Einkaufen: eine Liste je Reiter
   if (finanzen) {
     tabs.innerHTML = FINANZ_TABS.map(x =>
@@ -107,7 +113,7 @@ function zeichne() {
   $('#neuKnopf').hidden = !(finanzen && tab === 'uebersicht');
 
   if (finanzen) {
-    $('#inhalt').innerHTML = { uebersicht: zeichneFinanzUebersicht, abrechnung: zeichneUebersicht, archiv: zeichneAbschluesse }[tab]();
+    $('#inhalt').innerHTML = finanzStreifen() + { uebersicht: zeichneFinanzUebersicht, abrechnung: zeichneUebersicht, archiv: zeichneAbschluesse }[tab]();
     if (tab === 'uebersicht') filtereListe();
   } else if (einkaufen) {
     $('#inhalt').innerHTML = zeichneEinkaufen();
@@ -120,12 +126,12 @@ function zeichne() {
   // Kennzeichen neben dem Titel: auf der Einkaufsseite „Produktiv“ bzw. „Testmodus“, sonst wie bisher
   const marke = $('.titelblock .mockup');
   if (marke) {
-    const art = !einkaufen ? '' : einkaufTest() ? 'test' : 'produktiv';
+    const art = einkaufen ? (einkaufTest() ? 'test' : 'produktiv') : finanzTest ? 'test' : '';
     marke.textContent = t(art === 'test' ? 'app.testmarke' : art === 'produktiv' ? 'app.produktiv' : 'app.mockup');
     marke.classList.toggle('test', art === 'test');
     marke.classList.toggle('produktiv', art === 'produktiv');
   }
-  document.body.classList.toggle('ek-test', einkaufen && einkaufTest());
+  document.body.classList.toggle('ek-test', (einkaufen && einkaufTest()) || finanzTest);
 }
 
 // Seiten, die es noch nicht gibt (Einkaufen, Müllkalender, Pinnwand)
@@ -290,6 +296,7 @@ function zeichneAbschluesse() {
 
 // In der Produktivversion bestimmt das Google-Konto, wer man ist; im Testmodus (und lokal) wählt man selbst.
 function festePerson() {
+  if (FT) return null;
   const p = speicher.meinePerson();
   return p && personenIds().includes(p) ? p : null;
 }
@@ -299,7 +306,7 @@ function kontoKarte() {
   if (modus === 'cloud') {
     return `<section class="karte"><h2>${esc(t('app.konto.titel'))}</h2>
       <p>${esc(t('app.konto.angemeldet', { email: nutzer?.email ?? '?' }))}</p>
-      ${speicher.testkonto() ? `<label class="schalter testfkt"><input type="checkbox" id="testmodus" ${S.testmodus ? 'checked' : ''}> ${esc(t('app.konto.testmodus'))}</label>
+      ${speicher.debug() ? `<label class="schalter testfkt"><input type="checkbox" id="testmodus" ${S.testmodus ? 'checked' : ''}> ${esc(t('app.konto.testmodus'))}</label>
       <p class="leise testfkt">${esc(t(S.testmodus ? 'app.konto.testmodusAn' : 'app.konto.testmodusAus'))}</p>`
     : `<p class="leise">${esc(t(speicher.meinePerson() ? 'app.konto.testmodusAus' : 'app.konto.nichtZugeordnet'))}</p>`}
       <div class="reihe"><button class="sek" data-aktion="abmelden">${esc(t('app.konto.abmelden'))}</button>
@@ -407,6 +414,40 @@ async function teileEinladung(mail) {
   catch { meldung(t('app.mit.kopiertTitel'), `<p class="leise">${esc(text)}</p>`); }
 }
 
+// ---------- Debug Mode und Testmodus der Finanzen ----------
+
+const kontoKennung = () => speicher.benutzer()?.email?.toLowerCase() ?? 'lokal';
+const testGeaendert = () => { ladeS(); if (bereich !== 'einkaufen') zeichne(); };
+
+const finanzStreifen = () => FT ? `<div class="ek-teststreifen" role="status"><span>${esc(t('app.ftest.streifen'))}</span><button type="button" class="sek klein" data-aktion="ftest-ende">${esc(t('app.ftest.endeKurz'))}</button></div>` : '';
+
+function finanzTestKarte() {
+  if (!speicher.debug()) return '';
+  const knopf = (aktion, text) => `<button type="button" class="sek testknopf" data-aktion="${aktion}">${esc(t(text))}</button>`;
+  return `<section class="karte"><div class="ek-menue">${FT ? knopf('ftest-neu', 'app.ftest.neu') + knopf('ftest-ende', 'app.ftest.ende') : knopf('ftest-an', 'app.ftest.an')}</div></section>`;
+}
+
+function finanzTestEin() {
+  if (!speicher.debug()) return;
+  FT = testStarten(speicher.daten(), kontoKennung(), testGeaendert);
+  ladeS(); zeichne();
+}
+// Verwirft die Testkopie und stellt die echte Person wieder her
+function finanzTestVerwerfen() {
+  testBeenden(); FT = null;
+  ich = localStorage.getItem(ICH_KEY);
+  ladeS(); festeWahl();
+}
+
+async function debugSchalten(an) {
+  if (!an && (testGemerkt() || einkaufTestGemerkt())
+    && !(await bestaetige(t('app.debug.ausTitel'), `<p>${esc(t('app.debug.ausText'))}</p>`, t('app.debug.ausJa')))) { zeichne(); return; }
+  setzeDebug(an);
+  if (!an) { einkaufTestEnde(); finanzTestVerwerfen(); }
+  else { ladeS(); festeWahl(); }
+  zeichne();
+}
+
 // ---------- Menü ----------
 
 const blockTitel = schluessel => `<h2 class="menueblock">${esc(t(schluessel))}</h2>`;
@@ -426,7 +467,7 @@ function zeichneEinstellungen() {
   html += kontoKarte();
   html += haushaltKarte();
   if (!festePerson()) {
-    const test = modus === 'cloud' && speicher.testkonto() && S.testmodus; // Wahl nur durch den Testschalter möglich → rot
+    const test = !!FT || (modus === 'cloud' && speicher.debug() && S.testmodus); // Wahl nur zum Testen möglich → rot
     html += `<section class="karte${test ? ' testfkt' : ''}"><h2>${esc(t('app.es.ich'))}</h2>
     <p class="leise">${esc(t('app.es.ichHinweis'))}</p>
     <select id="ichWahl"><option value="">–</option>${S.personen.map(p => `<option value="${esc(p.id)}" ${p.id === ich ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></section>`;
@@ -436,11 +477,12 @@ function zeichneEinstellungen() {
   }
   html += `<section class="karte"><h2>${esc(t('app.es.daten'))}</h2><p class="leise">${esc(t('app.es.datenHinweis'))}</p>
     <button class="sek breit" data-aktion="sicherung-export">${esc(t('app.es.sicherungExport'))}</button>
-    <button class="sek breit" data-aktion="sicherung-import">${esc(t('app.es.sicherungImport'))}</button>
-    <button class="gefahr breit" data-aktion="alles-loeschen">${esc(t('app.es.allesLoeschen'))}</button>
-    <input type="file" id="dateiSicherung" accept=".json,application/json" hidden></section>`;
+    <button class="sek breit" data-aktion="sicherung-import" ${FT ? 'disabled' : ''}>${esc(t('app.es.sicherungImport'))}</button>
+    <button class="gefahr breit" data-aktion="alles-loeschen" ${FT ? 'disabled' : ''}>${esc(t('app.es.allesLoeschen'))}</button>
+    <input type="file" id="dateiSicherung" accept=".json,application/json" hidden>${FT ? `<p class="leise testfkt">${esc(t('app.ftest.gesperrt'))}</p>` : ''}</section>`;
 
   html += blockTitel('app.es.blockFinanzen');
+  html += finanzStreifen() + finanzTestKarte();
   html += `<section class="karte"><label class="schalter"><input type="checkbox" id="kontoAktiv" ${S.kontoAktiv ? 'checked' : ''}> ${esc(t('app.es.konto'))}</label></section>`;
   html += `<section class="karte"><h2>${esc(t('app.es.kategorien'))}</h2>
     <p class="leise">${esc(t('app.es.kategorienHinweis'))}</p>
@@ -464,6 +506,10 @@ function zeichneEinstellungen() {
   html += einkaufEinstellungen();
 
   html += `<p class="leise mitte">${esc(t('app.es.version', { version: self.APP_VERSION ?? '?' }))} · ${esc(t(modus === 'cloud' ? 'app.es.prototypCloud' : 'app.es.prototyp'))}</p>`;
+  if (speicher.testkonto()) {
+    html += `<section class="karte"><label class="schalter"><input type="checkbox" id="debugModus" ${speicher.debug() ? 'checked' : ''}> ${esc(t('app.debug.titel'))}</label>
+      <p class="leise">${esc(t('app.debug.hinweis'))}</p></section>`;
+  }
   return html;
 }
 
@@ -582,7 +628,7 @@ function oeffneFormular(id) {
     const jetzt = new Date().toISOString();
     const e = {
       id: alt?.id ?? neueId(),
-      nr: alt?.nr ?? await speicher.neueNr(),
+      nr: alt?.nr ?? await finanz().neueNr(),
       typ: m.typ, datum: m.datum, betrag: c,
       angelegtVon: alt?.angelegtVon ?? ich ?? null, angelegtAm: alt?.angelegtAm ?? jetzt,
     };
@@ -595,14 +641,14 @@ function oeffneFormular(id) {
       e.zahler = m.zahler;
       e.beteiligte = m.zahler === KONTO ? [] : m.beteiligte;
     }
-    await speicher.setzeEintrag(e);
+    await finanz().setzeEintrag(e);
     dlg.close();
   }
 
   async function loeschen() {
     const ok = await bestaetige(t('app.form.loeschenTitel'), `<p>${esc(t('app.form.loeschenText'))}</p>`, t('app.loeschen'), true);
     if (!ok) return;
-    await speicher.setzeEintrag({ ...alt, geloescht: true, geaendertVon: ich ?? null, geaendertAm: new Date().toISOString() });
+    await finanz().setzeEintrag({ ...alt, geloescht: true, geaendertVon: ich ?? null, geaendertAm: new Date().toISOString() });
     dlg.close();
   }
 
@@ -662,14 +708,14 @@ async function monatAbschliessen(monat) {
     `<p>${esc(t('app.ks.text', { monat: bez }))}</p>${staende}<h3>${esc(t('app.ab.ueberweisungen'))}</h3>${liste}`, t('app.ks.abschliessen'));
   if (!ok) return;
   const id = neueId();
-  await speicher.setzeAbschluss({
+  await finanz().setzeAbschluss({
     id, monat, datum: heute(), bezeichnung: bez, von: zr.von, bis: zr.bis, anzahl: aktiv.length,
     gruppen: gruppen.map(g => ({ name: g.name, betrag: g.betrag, mitglieder: g.mitglieder.length })),
     einzel: S.personen.map(p => ({ name: p.name, betrag: stand[p.id] ?? 0 })),
     ueberweisungen: vorschlag,
   });
   // auch gelöschte Einträge dieses Monats werden mit abgeschlossen, damit sie nicht später in den Monat zurückkehren
-  await speicher.setzeEintraege(imMonat.map(e => ({ ...e, abschluss: id })));
+  await finanz().setzeEintraege(imMonat.map(e => ({ ...e, abschluss: id })));
   neuerAbschluss = id;
   geheZu('finanzen', 'archiv');
   zeichne();
@@ -679,8 +725,8 @@ async function abschlussWiederOeffnen(id) {
   const ok = await bestaetige(t('app.ab.wiederOeffnenTitel'), `<p>${esc(t('app.ab.wiederOeffnenText'))}</p>`, t('app.ab.wiederOeffnen'));
   if (!ok) return;
   const betroffen = S.eintraege.filter(e => e.abschluss === id).map(e => { const { abschluss, ...rest } = e; return rest; });
-  await speicher.setzeEintraege(betroffen);
-  await speicher.loescheAbschluss(id);
+  await finanz().setzeEintraege(betroffen);
+  await finanz().loescheAbschluss(id);
   geheZu('finanzen', 'abrechnung');
   zeichne();
 }
@@ -701,14 +747,14 @@ async function csvEinlesen(datei) {
   if (!ok) return;
   const jetzt = new Date().toISOString();
   const neu = [];
-  for (const e of r.neu) neu.push({ ...e, id: neueId(), nr: await speicher.neueNr(), angelegtVon: e.zahler, angelegtAm: jetzt });
-  await speicher.setzeEintraege(neu);
+  for (const e of r.neu) neu.push({ ...e, id: neueId(), nr: await finanz().neueNr(), angelegtVon: e.zahler, angelegtAm: jetzt });
+  await finanz().setzeEintraege(neu);
   geheZu('finanzen', 'uebersicht');
   zeichne();
 }
 
 function sicherungExportieren() {
-  const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(speicher.daten(), null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `haushalt-sicherung-${heute()}.json`;
@@ -723,7 +769,7 @@ async function sicherungEinlesen(datei) {
     return meldung(t('app.es.sicherungImport'), `<p>${esc(t('app.sicherung.ungueltig'))}</p>`);
   }
   const ok = await bestaetige(t('app.es.sicherungImport'), `<p>${esc(t('app.sicherung.frage', { anzahl: neu.eintraege.length }))}</p>`, t('app.sicherung.ok'), true);
-  if (ok) await speicher.ersetzeAlles(neu);
+  if (ok && !FT) await speicher.ersetzeAlles(neu);
 }
 
 // ---------- Zurück-Taste ----------
@@ -796,11 +842,11 @@ document.addEventListener('click', async ev => {
     case 'abschluss-oeffnen': return abschlussWiederOeffnen(d.id);
     case 'wiederherstellen': {
       const e = S.eintraege.find(x => x.id === d.id);
-      if (e) await speicher.setzeEintrag({ ...e, geloescht: false });
+      if (e) await finanz().setzeEintrag({ ...e, geloescht: false });
       return;
     }
     case 'endgueltig': {
-      if (await bestaetige(t('app.es.endgueltigTitel'), `<p>${esc(t('app.es.endgueltigText'))}</p>`, t('app.loeschen'), true)) await speicher.loescheEintragEndgueltig(d.id);
+      if (await bestaetige(t('app.es.endgueltigTitel'), `<p>${esc(t('app.es.endgueltigText'))}</p>`, t('app.loeschen'), true)) await finanz().loescheEintragEndgueltig(d.id);
       return;
     }
     case 'person-neu': {
@@ -839,7 +885,14 @@ document.addEventListener('click', async ev => {
     case 'csv-import': return $('#dateiCsv').click();
     case 'sicherung-import': return $('#dateiSicherung').click();
     case 'sicherung-export': return sicherungExportieren();
+    case 'ftest-an': {
+      if (await bestaetige(t('app.ftest.anTitel'), `<p>${esc(t('app.ftest.anText'))}</p>`, t('app.ftest.anJa'))) finanzTestEin();
+      return;
+    }
+    case 'ftest-neu': finanzTestEin(); return;
+    case 'ftest-ende': finanzTestVerwerfen(); zeichne(); return;
     case 'alles-loeschen': {
+      if (FT) return;
       if (await bestaetige(t('app.es.allesLoeschenTitel'), `<p>${esc(t(modus === 'cloud' ? 'app.es.allesLoeschenTextCloud' : 'app.es.allesLoeschenText'))}</p>`, t('app.es.allesLoeschenOk'), true)) { await speicher.ersetzeAlles(null); einrichtung(); }
     }
   }
@@ -855,10 +908,15 @@ document.addEventListener('input', ev => {
 
 document.addEventListener('change', async ev => {
   const el = ev.target;
-  if (el.id === 'ichWahl') { ich = el.value || null; ich ? localStorage.setItem(ICH_KEY, ich) : localStorage.removeItem(ICH_KEY); zeichne(); }
-  else if (el.id === 'kontoAktiv') await speicher.setzeEinstellungen({ kontoAktiv: el.checked });
+  if (el.id === 'ichWahl') {
+    ich = el.value || null;
+    if (FT) setzeTestIch(ich); else if (ich) localStorage.setItem(ICH_KEY, ich); else localStorage.removeItem(ICH_KEY);
+    zeichne();
+  }
+  else if (el.id === 'debugModus') await debugSchalten(el.checked);
+  else if (el.id === 'kontoAktiv') await finanz().setzeEinstellungen({ kontoAktiv: el.checked });
   else if (el.id === 'testmodus') await speicher.setzeEinstellungen({ testmodus: el.checked });
-  else if (el.id === 'kategorien') await speicher.setzeEinstellungen({ kategorien: el.value.split('\n').map(s => s.trim()).filter(Boolean) });
+  else if (el.id === 'kategorien') await finanz().setzeEinstellungen({ kategorien: el.value.split('\n').map(s => s.trim()).filter(Boolean) });
   else if (el.id === 'sprachWahl') setzeSprache(el.value);
   else if (el.classList.contains('personEmail')) {
     await speicher.setzeEinstellungen({ personen: S.personen.map(p => (p.id === el.dataset.person ? { ...p, email: el.value.trim() } : p)) });
@@ -883,7 +941,7 @@ document.addEventListener('toggle', ev => {
 
 // Auf der Einkaufsseite zeichnet sich nur die Einkaufsliste selbst neu (einkauf-ui.js), sonst ginge beim Tippen die Tastatur zu,
 // sobald jemand anderes etwas einträgt.
-speicher.beiAenderung(() => { S = speicher.daten(); festeWahl(); if (bereich !== 'einkaufen') zeichne(); }); // die Zuordnung Konto → Person kommt mit den Daten
+speicher.beiAenderung(() => { if (FT && !speicher.debug()) FT = null; ladeS(); festeWahl(); if (bereich !== 'einkaufen') zeichne(); }); // die Zuordnung Konto → Person kommt mit den Daten
 
 // ---------- Start ----------
 
@@ -985,7 +1043,11 @@ async function start() {
   let status = await speicher.init();
   while (status !== 'bereit') status = await anmeldeSeite(status);
   document.body.classList.remove('anmeldung');
-  S = speicher.daten();
+  if (speicher.debug() && testGemerkt()) { // Testmodus nach dem Neuladen weiterführen
+    FT = testFortsetzen(kontoKennung(), testGeaendert);
+    if (FT) ich = testIch() ?? ich; else testBeenden();
+  }
+  ladeS();
   festeWahl();
   const vorschlag = speicher.vorschlagPerson();
   if (!ich && vorschlag && personenIds().includes(vorschlag)) { ich = vorschlag; localStorage.setItem(ICH_KEY, ich); }
