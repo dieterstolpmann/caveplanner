@@ -172,7 +172,7 @@ function vorschlagHtml(text = ui.text, frage = ui.frage, praefix = '') {
       <button type="button" class="prim klein" data-ek="${ak('meinteJa')}">${esc(t('einkauf.jaName', { name: frage.vorschlag }))}</button></div></div>`;
   }
   if (frage?.abtWahl) { // „Leberwurst in anderer Abteilung“: Abteilung wählen und hinzufügen
-    const va = E.vorgabeVarianten(Z, E.normalform(frage.name));
+    const va = E.vorgabeVarianten(Z, E.katalogSchluessel(Z.katalog, frage.name));
     const opt = abtAuswahl(liste).filter(a => !va.includes(a)).map(a => [a, abtName(a)]);
     const tipp = va.length ? null : E.abteilungVorschlag(frage.name); // neues Produkt: die automatisch erkannte Abteilung vorauswählen
     return `<div class="ek-frage"><p>${esc(t('einkauf.abtWelche', { name: frage.name }))}</p>
@@ -182,7 +182,7 @@ function vorschlagHtml(text = ui.text, frage = ui.frage, praefix = '') {
   }
   const p = E.parseMenge(text);
   const vs = E.vorschlaege(Z.katalog, p.name, 6);
-  const k = E.normalform(p.name);
+  const k = E.katalogSchluessel(Z.katalog, p.name);
   // Kommt ein Produkt in mehreren Abteilungen vor (z. B. Leberwurst von der Theke und aus dem Kühlregal), gibt es je Abteilung einen Vorschlag
   const hier = praefix ? dz?.abt ?? '' : '';
   let h = vs.map(n => {
@@ -196,7 +196,7 @@ function vorschlagHtml(text = ui.text, frage = ui.frage, praefix = '') {
     if (a && !vs.includes(a)) h += vorschlagChip(ak('vorschlag'), a, { hier, text: t('einkauf.meintestKurz', { name: a }), klasse: ' ek-aehnlich' });
   }
   const abtOffen = !!praefix && !!dz?.abtAn; // Abteilungs-Auswahl im Dialog schon offen: die beiden Chips braucht es dann nicht
-  if (!abtOffen && k && !vs.length && !Z.katalog[k]) h += `<button type="button" class="chip ek-andere" data-ek="${ak('andereAbt')}" data-name="${esc(p.name.trim())}">${esc(t('einkauf.abtWaehlen', { name: p.name.trim() }))}</button>`; // neues Produkt: gleich sagen, wo man es findet
+  if (!abtOffen && k && !Z.katalog[k] && !E.vorschlaege(Z.katalog, p.name, 1, { nurDirekt: true }).length) h += `<button type="button" class="chip ek-andere" data-ek="${ak('andereAbt')}" data-name="${esc(p.name.trim())}">${esc(t('einkauf.abtWaehlen', { name: p.name.trim() }))}</button>`; // neues Produkt: gleich sagen, wo man es findet
   if (!abtOffen && k && Z.katalog[k]) h += `<button type="button" class="chip ek-andere" data-ek="${ak('andereAbt')}" data-name="${esc(Z.katalog[k].name)}">${esc(t('einkauf.andereAbt', { name: Z.katalog[k].name }))}</button>`;
   return h ? `<div class="chips ek-vorschlaege">${h}</div>` : '';
 }
@@ -504,7 +504,7 @@ function abtFeldKlick(feld) {
   const leer = [['', feld.dataset.leer]];
   if (feld.classList.contains('ek-nabt')) { // Dialog „Neuer Eintrag“: die erste Abteilung gilt für den Eintrag, weitere sind Varianten
     const i = +feld.dataset.i;
-    const name = E.parseMenge(dz.text).name.trim(), va = E.vorgabeVarianten(Z, E.normalform(name));
+    const name = E.parseMenge(dz.text).name.trim(), va = E.vorgabeVarianten(Z, E.katalogSchluessel(Z.katalog, name));
     abtWahl({
       titel: name ? t('einkauf.abtFuer', { name }) : t('einkauf.abtWelcheKurz'),
       wert: feld.value, leer: i > 0 ? leer : [],
@@ -638,7 +638,7 @@ function abschicken() {
   const text = $('#ekText')?.value ?? '';
   const p = E.parseMenge(text);
   if (!E.normalform(p.name)) return;
-  if (!einfach(aktuelleListe()) && !Z.katalog[E.normalform(p.name)]) {
+  if (!einfach(aktuelleListe()) && !Z.katalog[E.katalogSchluessel(Z.katalog, p.name)]) {
     const a = E.aehnlich(Z.katalog, p.name);
     if (a) { ui.frage = { text, name: p.name.trim(), vorschlag: a }; neuVorschlag(); return; }
   }
@@ -682,7 +682,7 @@ const neuKopf = () => { const e = $('#ekNKopf'); if (e && dz?.art === 'neu') e.i
 function abtBereichHtml() {
   if (!dz?.abtAn) return '';
   const liste = aktuelleListe();
-  const name = E.parseMenge(dz.text).name.trim(), k = E.normalform(name);
+  const name = E.parseMenge(dz.text).name.trim(), k = E.katalogSchluessel(Z.katalog, name);
   const va = k ? E.vorgabeVarianten(Z, k) : [];
   const alle = abtAuswahl(liste).filter(a => !va.includes(a));
   if (!alle.length) return '';
@@ -759,7 +759,7 @@ function neuDialogAdd(text, abtWahl = '') {
   const feld = $('#ekNText');
   // Gewählte Abteilungen: die erste gilt für den Eintrag, weitere werden nur in der Vorgabe gemerkt (ein Eintrag auf der Liste)
   const abts = dz.abtAn && !abtWahl ? dz.abtWerte.filter(Boolean) : [];
-  const kk = E.normalform(E.parseMenge(text).name), snap = Z.katalog[kk] ? JSON.stringify(Z.katalog[kk]) : null; // für „Rückgängig“
+  const kk = E.katalogSchluessel(Z.katalog, E.parseMenge(text).name), snap = Z.katalog[kk] ? JSON.stringify(Z.katalog[kk]) : null; // für „Rückgängig“
   const r = legeAn(text, dz.block, abtWahl || abts[0] || dz.abt, { menge: $('#ekNMenge').value.trim(), notiz: $('#ekNNotiz').value.trim(), weitere: abts.slice(1) });
   dz.frage = null;
   if (r.art === 'schon') { dz.hinweis = t('einkauf.schonDa', { name: r.eintrag.name }); }
@@ -778,7 +778,7 @@ function neuDialogAbschicken() {
   const text = $('#ekNText').value;
   const p = E.parseMenge(text);
   if (!E.normalform(p.name)) { $('#ekNText').focus(); return; }
-  if (!dz.abtAn && !einfach(aktuelleListe()) && !Z.katalog[E.normalform(p.name)]) {
+  if (!dz.abtAn && !einfach(aktuelleListe()) && !Z.katalog[E.katalogSchluessel(Z.katalog, p.name)]) {
     const a = E.aehnlich(Z.katalog, p.name);
     if (a) { dz.frage = { text, name: p.name.trim(), vorschlag: a }; neuDialogVorschlaege(); return; }
   }

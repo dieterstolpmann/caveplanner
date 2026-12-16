@@ -37,6 +37,15 @@ export function normalform(text) {
     .normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, ' ').trim();
 }
+// „und“ und „&“ sind gleich: „Wurst und Käse“ meint die Vorgabe „Wurst & Käse“ und umgekehrt („&“ fällt schon in der
+// Normalform weg). Nur zum Vergleichen; die Schlüssel in der Datenbank bleiben, wie sie sind.
+const ohneUnd = key => key.split(' ').filter(w => w !== 'und').join(' ');
+export function katalogSchluessel(katalog, name) {
+  const k = normalform(name);
+  if (katalog[k]) return k;
+  const o = ohneUnd(k);
+  return (o && Object.keys(katalog).find(s => ohneUnd(s) === o)) || k;
+}
 // Noch gröber (ae→a …): findet auch „Kase“ für „Käse“. Nur für Vorschläge, nie zum automatischen Zusammenführen.
 const grob = key => key.replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
 
@@ -57,7 +66,7 @@ const erlaubterAbstand = laenge => (laenge >= 8 ? 2 : laenge >= 5 ? 1 : 0); // k
 
 // Ähnlichster vorhandener Katalog-Eintrag zu einer Eingabe (nur Vorschlag „Meintest du …?“), oder null
 export function aehnlich(katalog, text) {
-  const k = normalform(text);
+  const k = katalogSchluessel(katalog, text);
   if (!k || katalog[k]) return null;
   const g = grob(k);
   let bester = null;
@@ -70,23 +79,50 @@ export function aehnlich(katalog, text) {
   return bester ? bester.name : null;
 }
 
-// Vorschläge beim Tippen: erst Wortanfang, dann enthalten; häufig Benutzte zuerst
-export function vorschlaege(katalog, text, max = 6) {
-  const k = normalform(text);
+// Ergeben alle Wörter einer Vorgabe zusammen genau das Getippte? „schokopudding“ = „Pudding, Schoko“, „tomatensuppe“ = „Suppe, Tomate“.
+// Zwischen den Teilen darf ein Fugen-n/-s dazukommen oder ein End-e wegfallen („Kirschjoghurt“).
+function ergibt(wort, teile) {
+  if (!teile.length) return wort === '';
+  return teile.some((teil, i) => {
+    const rest = teile.filter((_, j) => j !== i);
+    const formen = [teil, teil + 'n', teil + 's'];
+    if (rest.length) formen.push(teil.replace(/e$/, ''));
+    return formen.some(f => wort.startsWith(f) && ergibt(wort.slice(f.length), rest));
+  });
+}
+
+// Vorschläge beim Tippen: erst Wortanfang, dann enthalten, dann zusammengesetzte Wörter; häufig Benutzte zuerst.
+// `nurDirekt` lässt die zusammengesetzten weg (für die Frage, ob ein Produkt neu ist).
+export function vorschlaege(katalog, text, max = 6, { nurDirekt = false } = {}) {
+  const roh = normalform(text);
+  const k = ohneUnd(roh) || roh;
   if (!k) return [];
+  const getippt = k.split(' ');
+  const zusammen = getippt.join('');
   const treffer = [];
-  for (const [schluessel, e] of Object.entries(katalog)) {
+  for (const [voll, e] of Object.entries(katalog)) {
+    const schluessel = ohneUnd(voll) || voll;
     const worte = schluessel.split(' ');
-    const rang = schluessel.startsWith(k) ? 0 : worte.some(w => w.startsWith(k)) ? 1 : schluessel.includes(k) ? 2 : -1;
-    if (rang >= 0) treffer.push({ rang, e });
+    let rang = schluessel.startsWith(k) ? 0 : worte.some(w => w.startsWith(k)) ? 1 : schluessel.includes(k) ? 2 : -1;
+    let teil = 0; // Länge des getroffenen Wortteils: je länger, desto weiter vorn
+    if (rang < 0 && !nurDirekt) {
+      // alle Wörter in beliebiger Reihenfolge („Schoko Pudding“) oder zusammengeschrieben („Schokopudding“)
+      if (getippt.every(g => worte.some(w => w.startsWith(g))) || ergibt(zusammen, worte)) rang = 3;
+      else { // nur ein Teil passt (ab 5 Buchstaben). Das Wortende sagt, was es ist („Schokomilch“ ist eine Milch), darum vor dem Anfang („Schoko…“).
+        const laenge = passt => Math.max(0, ...worte.filter(w => w.length >= 5 && getippt.some(g => passt(g, w))).map(w => w.length));
+        const ende = laenge((g, w) => g.endsWith(w)), anfang = laenge((g, w) => g.startsWith(w));
+        if (ende || anfang) { rang = ende ? 4 : 5; teil = ende || anfang; }
+      }
+    }
+    if (rang >= 0) treffer.push({ rang, teil, e });
   }
-  treffer.sort((a, b) => a.rang - b.rang || (b.e.n ?? 0) - (a.e.n ?? 0) || a.e.name.localeCompare(b.e.name, 'de'));
+  treffer.sort((a, b) => a.rang - b.rang || b.teil - a.teil || (b.e.n ?? 0) - (a.e.n ?? 0) || a.e.name.localeCompare(b.e.name, 'de'));
   return treffer.slice(0, max).map(x => x.e.name);
 }
 
 // ---------- Mengen ----------
 
-const EINHEIT = '(?:kg|g|mg|ml|cl|l|liter|stk\\.?|st\\.?|stück|packungen?|pckg?\\.?|pck\\.?|pkg?\\.?|ltr\\.?|päckchen|dosen?|flaschen?|kisten?|kästen|kasten|kartons?|paletten?|beutel|gläser|glas|bunde?|bund|netze?|netz|tüten?|rollen?|becher|stangen?)';
+const EINHEIT = '(?:kg|kilo|kilogramm|g|gramm|pfund|mg|ml|cl|l|liter|stk\\.?|st\\.?|stück|packungen?|pckg?\\.?|pck\\.?|pkg?\\.?|ltr\\.?|päckchen|dosen?|flaschen?|kisten?|kästen|kasten|kartons?|paletten?|beutel|gläser|glas|bunde?|bund|netze?|netz|tüten?|rollen?|becher|stangen?)';
 const ZAHL = '\\d+(?:[.,]\\d+)?';
 const VORNE = new RegExp(`^(${ZAHL})\\s*(x|×)?\\s*(${EINHEIT})?\\s+(\\S.*)$`, 'i');
 const HINTEN = new RegExp(`^(\\S.*?)\\s+(${ZAHL})\\s*(x|×|${EINHEIT})\\s*$`, 'i');
@@ -194,7 +230,7 @@ const ersteGross = s => s.charAt(0).toLocaleUpperCase('de') + s.slice(1);
 
 // Eintrag in den Katalog bringen (Schreibweise vereinheitlichen) und zurückgeben
 export function katalogEintrag(z, name) {
-  const k = normalform(name);
+  const k = katalogSchluessel(z.katalog, name);
   if (!z.katalog[k]) { const v = abteilungVorschlag(name); z.katalog[k] = { name: ersteGross(name.trim()), abt: abtIds(z).includes(v) ? v : null, menge: '', n: 0, neu: true }; }
   return z.katalog[k];
 }
@@ -209,7 +245,7 @@ export function fuegeHinzu(z, liste, text, blockId = null, abt = null) {
   // Einfache Listen berühren die gemeinsame Vorgabenliste (Namen, Abteilungen, Mengen) nicht
   const kat = einfach ? { name: ersteGross(name), menge: '', n: 0 } : katalogEintrag(z, name);
   const wunsch = !einfach && abt && abtIds(z).includes(abt) ? abt : null; // gewünschte Abteilung (z. B. gewählte Variante)
-  const doppelt = liste.eintraege.find(e => !e.erledigt && (e.block ?? null) === (blockId ?? null) && normalform(e.name) === k && (!wunsch || abtDesEintrags(z, e) === wunsch));
+  const doppelt = liste.eintraege.find(e => !e.erledigt && (e.block ?? null) === (blockId ?? null) && ohneUnd(normalform(e.name)) === ohneUnd(k) && (!wunsch || abtDesEintrags(z, e) === wunsch));
   if (doppelt) return { art: 'schon', eintrag: doppelt };
   const e = { id: neueId(), name: kat.name, menge: p.menge || kat.menge || '', notiz: '', block: blockId, erledigt: null };
   if (p.menge) kat.menge = p.menge; // merkt sich die zuletzt benutzte Menge
@@ -254,7 +290,7 @@ export function setzeSchreibweise(z, name) {
 }
 export function neueVorgabe(z, name, abt, menge) {
   const n = ersteGross(String(name ?? '').trim());
-  const k = normalform(n);
+  const k = katalogSchluessel(z.katalog, n);
   if (!k) return { art: 'leer' };
   if (z.katalog[k]) return { art: 'vorhanden', name: z.katalog[k].name };
   z.katalog[k] = { name: n, abt: abt || null, menge: String(menge ?? '').trim(), n: 0 };
@@ -284,7 +320,7 @@ export function vorgabeVarianten(z, key) {
 }
 // Weitere Abteilungen eines Produkts nur in der Vorgabe merken (ohne weiteren Eintrag): sie erscheinen beim nächsten Mal als Varianten-Vorschläge
 export function merkeWeitereAbt(z, name, abts) {
-  const kat = z.katalog[normalform(name)];
+  const kat = z.katalog[katalogSchluessel(z.katalog, name)];
   if (!kat) return;
   const ids = abtIds(z);
   const neu = (abts ?? []).filter(a => a && ids.includes(a) && a !== kat.abt);
@@ -526,7 +562,7 @@ export function importiereKatalog(z, liste) {
   let neu = 0, ergaenzt = 0;
   for (const x of Array.isArray(liste) ? liste : []) {
     if (!x?.name) continue;
-    const k = normalform(x.name);
+    const k = katalogSchluessel(z.katalog, x.name);
     if (!k) continue;
     const abt = abtIds(z).includes(x.abt) ? x.abt : null;
     if (!z.katalog[k]) { z.katalog[k] = { name: String(x.name).trim(), abt, menge: x.menge ?? '', n: 0 }; neu++; }
