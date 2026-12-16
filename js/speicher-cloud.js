@@ -17,6 +17,7 @@
 import { FIREBASE_CONFIG } from './firebase-config.js';
 import { erzeugeEinkaufCloud } from './einkauf-cloud.js';
 import { erzeugeMuellCloud } from './muell-cloud.js';
+import { meldeDabei, speichereMitglieder } from './mitglieder-cloud.js';
 import { debugGewaehlt, merkeBesitzerGeraet } from './debug.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.10.0/';
@@ -135,13 +136,9 @@ const jetzt = () => new Date().toISOString();
 let dabeiGemeldet = '';
 function traeEinSich() {
   const mail = meineMail();
-  if (!haus || !mail || dabeiGemeldet === mail) return;
-  const eintrag = haus.mitglieder?.[mail];
-  if (eintrag?.dabei) return;
+  if (!mail || dabeiGemeldet === mail) return;
   dabeiGemeldet = mail;
-  const zeit = jetzt();
-  const neu = eintrag ? { ...eintrag, dabei: zeit } : { von: mail, am: zeit, dabei: zeit };
-  schreibe(fb.updateDoc(hausRef, { mitglieder: { ...(haus.mitglieder ?? {}), [mail]: neu } }));
+  meldeDabei({ fb, hausRef, mail, zeit: jetzt() }).catch(err => { dabeiGemeldet = ''; console.warn(err.code ?? err); });
 }
 
 function trenne() {
@@ -205,8 +202,8 @@ export const speicher = {
   beiFehler(f) { fehlerHoerer.add(f); },
   // Wurde man mit einer Person eingeladen, schlägt die App diese Person als „Ich bin“ vor.
   vorschlagPerson: () => daten.mitglieder[meineMail()]?.person ?? null,
-  // Die ganze Liste ersetzen (Einladen = Eintrag dazu, Entfernen = Eintrag weg). Alle Mitglieder dürfen das.
-  async setzeMitglieder(liste) { await schreibe(fb.updateDoc(hausRef, { mitglieder: sauber(liste) })); },
+  // Neue Liste übergeben (Einladen = Eintrag dazu, Entfernen = Eintrag weg); geschrieben wird nur der Unterschied. Alle Mitglieder dürfen das.
+  async setzeMitglieder(liste) { await schreibe(speichereMitglieder({ fb, hausRef, vorher: daten.mitglieder, nachher: liste })); },
 
   daten: () => daten,
   beiAenderung(f) { hoerer.add(f); return () => hoerer.delete(f); },
