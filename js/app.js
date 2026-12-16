@@ -62,8 +62,8 @@ function zeichne() {
   zeichneHinweise();
   zeichneKachel();
 
-  // Kennzeichen neben dem Titel: „Produktiv“, „Testmodus“ oder wie bisher
-  const art = testAn() ? 'test' : b?.marke?.() ?? '';
+  // Kennzeichen neben dem Titel: „Produktiv“ und „Testmodus“ nur für Testkonten (nur sie können umschalten), sonst wie bisher
+  const art = !speicher.testkonto() ? '' : testAn() ? 'test' : b?.marke?.() ?? '';
   const marke = $('.titelblock .mockup');
   if (marke) {
     marke.textContent = t(art === 'test' ? 'app.testmarke' : art === 'produktiv' ? 'app.produktiv' : 'app.mockup');

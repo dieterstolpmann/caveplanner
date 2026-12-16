@@ -4,7 +4,7 @@
 //   tabs(tab), zeichne(tab), nachZeichnen(tab)    zweites Menü oben, Seiteninhalt, Nacharbeit
 //   kopfStand()             Betrag oben rechts (in Cent) oder null
 //   neuKnopf(tab), neu()    Plus-Knopf: sichtbar? / angetippt
-//   marke()                 'produktiv' oder '' für das Schild neben dem Titel (im Testmodus steht dort immer „Testmodus“)
+//   marke()                 'produktiv' oder '' für das Schild neben dem Titel (nur Testkonten sehen es; im Testmodus steht dort „Testmodus“)
 //   block, einstellungen()  Überschrift und Inhalt auf der Menü-Seite
 //   aktionen                { name: (dataset, knopf) => … } für Knöpfe mit data-aktion="name"
 //   eingabe(el), aenderung(el)                    Tippen bzw. Ändern in einem Feld
