@@ -25,3 +25,7 @@ export function speichereMitglieder({ fb, hausRef, vorher, nachher }) {
   for (const mail of Object.keys(vorher)) if (!(mail in nachher)) paare.push(feld(fb, mail), fb.deleteField());
   return paare.length ? fb.updateDoc(hausRef, ...paare) : Promise.resolve();
 }
+
+// Das eigene Google-Konto fest mit einer Person verbinden (Feld „konten“). Die Regel-Vorlage erlaubt das jedem
+// Mitglied genau einmal (firestore.rules); wo die Regeln es nicht erlauben, lehnt die Datenbank ab.
+export const verbindeKonto = ({ fb, hausRef, mail, person }) => fb.updateDoc(hausRef, new fb.FieldPath('konten', mail), person);

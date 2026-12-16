@@ -8,6 +8,7 @@ const DATEIEN = [
   'js/lang/alle.js', 'js/lang/app.js', 'js/lang/einkauf.js', 'js/lang/hilfe.js', 'js/einkauf.js', 'js/einkauf-ui.js', 'js/einkauf-test.js', 'js/einkauf-abtwahl.js', 'js/einkauf-sync.js', 'js/einkauf-cloud.js', 'js/einkauf-start.js', 'js/einkauf-start-daten.js',
   'js/testmodus.js', 'js/muell.js', 'js/muell-ui.js', 'js/muell-ablage.js', 'js/muell-cloud.js', 'js/lang/muell.js', 'js/mitglieder-cloud.js',
   'js/todo.js', 'js/todo-ui.js', 'js/todo-ablage.js', 'js/todo-cloud.js', 'js/lang/todo.js',
+  'js/info.js', 'js/lang/info.js', 'js/installation.js', 'js/anleitung.js', 'js/lang/anleitung.js', 'firestore.rules', 'THIRD-PARTY-NOTICES.txt',
 ];
 
 self.addEventListener('install', e => {

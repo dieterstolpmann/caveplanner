@@ -406,6 +406,11 @@ h2.menueblock { margin: 16px 4px 6px; padding-bottom: 3px; font-size: 1rem; colo
 .hilfetext h3 { margin: 8px 0 2px; font-size: .9rem; color: var(--text); }
 .hilfetext p { margin: 0 0 6px; }
 .hilfetext ul { margin: 0 0 6px; padding-left: 18px; }
+.hilfetext a { color: var(--haupt-text); overflow-wrap: anywhere; }
+.login .hilfe { text-align: left; margin-top: .8rem; }
+.linkknopf { display: block; margin: .4rem auto 0; background: none; border: 0; padding: 4px; color: var(--haupt-text); text-decoration: underline; }
+#anleitung input, #anleitung textarea { width: 100%; margin: 0 0 6px; }
+#anleitung h3 { font-size: 1rem; margin-top: 14px; }
 
 /* Müllkalender: Karten je Abholung, spätere Termine als Liste, Hinweis über den anderen Seiten */
 .mu-tonne { display: inline-flex; flex: 0 0 auto; }

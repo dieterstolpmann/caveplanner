@@ -1,0 +1,112 @@
+rules_version = '2';
+// Sicherheitsregeln für die Datenbank (Cloud Firestore) von CAVEplanner.
+// Vorlage zum Einfügen in der Firebase-Konsole unter Firestore → Regeln. Vorher unten bei istBesitzer()
+// die eigene Google-Adresse eintragen – nur dort in der Konsole, nicht in diese öffentliche Datei.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- Wer ist wer? ----
+    function angemeldet() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    // Besitzer: darf immer alles einrichten (hier die eigene Mail-Adresse eintragen, klein geschrieben)
+    function istBesitzer() {
+      return angemeldet() && request.auth.token.email == 'DEINE-ADRESSE@gmail.com';
+    }
+    function hausDaten() {
+      return get(/databases/$(database)/documents/haushalte/haus).data;
+    }
+    // Mitglied: Besitzer oder ein Konto, das im Haushalts-Dokument unter "mitglieder" eingetragen ist.
+    // Jedes Mitglied darf diese Liste ändern (Personen einladen und entfernen).
+    function istMitglied() {
+      return istBesitzer()
+        || (angemeldet() && request.auth.token.email in hausDaten().get('mitglieder', {}).keys());
+    }
+    // Testmodus: nur der Besitzer darf dann als jede Person handeln (zum Ausprobieren mit nur einem Google-Konto).
+    // Alle anderen handeln immer nur als die Person, die ihrem Konto unter "konten" fest zugeordnet ist.
+    function testmodus() {
+      return hausDaten().get('testmodus', false) == true;
+    }
+    function darfAlsPerson(person) {
+      return (testmodus() && istBesitzer())
+        || hausDaten().get('konten', {}).get(request.auth.token.email, null) == person;
+    }
+    // Ein Mitglied darf sein eigenes Konto genau EINMAL mit einer Person verbinden. Steht in der Einladung
+    // eine Person, nur mit dieser; sonst nur mit einer, die noch kein Konto hat. Ändern kann das danach
+    // nur der Besitzer (in der Konsole).
+    function verbindetNurSichSelbst() {
+      let mail = request.auth.token.email;
+      let alt = resource.data.get('konten', {});
+      let neu = request.resource.data.get('konten', {});
+      let eingeladenAls = resource.data.get('mitglieder', {}).get(mail, {}).get('person', null);
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['konten'])
+        && !(mail in alt)
+        && neu.diff(alt).affectedKeys().hasOnly([mail])
+        && (eingeladenAls == neu[mail] || (eingeladenAls == null && !(neu[mail] in alt.values())));
+    }
+
+    match /haushalte/haus {
+      allow read: if istMitglied();
+      allow create: if istBesitzer();
+      // Testmodus-Schalter, Zuordnung Konto -> Person ("konten") und Testkonten ("testkonten": wer den Testmodus sieht)
+      // darf nur der Besitzer ändern (Ausnahme: sich selbst einmal verbinden); die Mitgliederliste darf jedes Mitglied ändern
+      allow update: if istBesitzer()
+        || (istMitglied()
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['testmodus', 'konten', 'testkonten'])
+                || verbindetNurSichSelbst()));
+
+      match /meta/{dokument} {
+        allow read, write: if istMitglied();
+      }
+
+      match /eintraege/{id} {
+        allow read: if istMitglied();
+        // neu anlegen: als sich selbst (im Testmodus als jede Person), nie schon abgeschlossen
+        allow create: if istMitglied()
+          && darfAlsPerson(request.resource.data.get('angelegtVon', ''))
+          && !('abschluss' in request.resource.data);
+        allow update: if istMitglied() && (
+          // Monatsabschluss setzen oder aufheben: nur das Feld "abschluss" ändert sich (auch bei fremden Einträgen)
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['abschluss'])
+          // sonst: nur eigene, noch nicht abgeschlossene Einträge
+          || (!('abschluss' in resource.data)
+              && !('abschluss' in request.resource.data)
+              && request.resource.data.angelegtVon == resource.data.angelegtVon
+              && darfAlsPerson(resource.data.angelegtVon)));
+        allow delete: if istMitglied() && (
+          (!('abschluss' in resource.data) && darfAlsPerson(resource.data.angelegtVon))
+          || (istBesitzer() && testmodus()));
+      }
+
+      // Einkaufslisten: alle Mitglieder dürfen alles (private Listen werden nur in der App ausgeblendet, kein echter Schutz – so gewollt)
+      match /einkaufEintraege/{id} {
+        allow read, write: if istMitglied();
+      }
+      match /einkaufListen/{id} {
+        allow read, write: if istMitglied();
+      }
+
+      // Müllkalender: Termine liegen unter meta/muellplan (siehe oben), die Haken je Termin hier.
+      // Alle Mitglieder dürfen alles – auch fremde Haken zurücknehmen (so gewollt).
+      match /muellHaken/{id} {
+        allow read, write: if istMitglied();
+      }
+
+      // To-do-Liste: alle Mitglieder dürfen alles (eintragen, abhaken, ändern, löschen – so gewollt)
+      match /aufgaben/{id} {
+        allow read, write: if istMitglied();
+      }
+
+      // Private To-dos: ein Fach je Konto, lesen und schreiben darf nur dieses Konto (auch der Besitzer nicht über die App)
+      match /privat/{mail}/aufgaben/{id} {
+        allow read, write: if istMitglied() && request.auth.token.email.lower() == mail;
+      }
+
+      match /abschluesse/{id} {
+        allow read: if istMitglied();
+        allow create, update: if istMitglied();
+        allow delete: if istMitglied();
+      }
+    }
+  }
+}

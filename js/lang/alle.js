@@ -4,5 +4,7 @@ import einkauf from './einkauf.js';
 import hilfe from './hilfe.js';
 import muell from './muell.js';
 import todo from './todo.js';
+import info from './info.js';
+import anleitung from './anleitung.js';
 
-export default { app, einkauf, hilfe, muell, todo };
+export default { app, einkauf, hilfe, muell, todo, info, anleitung };

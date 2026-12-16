@@ -1,8 +1,9 @@
 // Erster Start und Anmeldung: Namen erfragen, „wer bist du“, Anmeldeseite für die gemeinsame Datenbank.
 import { t } from './i18n.js';
 import { speicher, modus, setzeModus } from './speicher.js';
-import { ICH_KEY, $, esc, dlg, S, ich, setzeIch, zeichne, personenIds, sicherungEinlesen } from './gemeinsam.js';
+import { ICH_KEY, $, esc, dlg, S, FT, ich, setzeIch, zeichne, personenIds, sicherungEinlesen } from './gemeinsam.js';
 import { neuePerson } from './haushalt.js';
+import { datenschutzAnmeldung } from './info.js';
 
 // Erster Start: nach den Namen im Haushalt fragen (oder eine Sicherung einspielen). Gibt true zurück, wenn der Dialog offen ist.
 export function einrichtung() {
@@ -45,13 +46,19 @@ export function abschlussEinrichtung() {
   ichAbfragen();
 }
 
+// Google-Konto und Person fest verbinden (nur gemeinsame Datenbank, nie im Testmodus)
+export function verbindePerson(person) {
+  if (!FT && personenIds().includes(person)) speicher.beanspruchePerson?.(person);
+}
+
 export function ichAbfragen() {
-  if (ich && personenIds().includes(ich)) return;
+  if (ich && personenIds().includes(ich)) { verbindePerson(ich); return; }
+  const fest = modus === 'cloud' && !speicher.meinePerson();
   const d = $('#bestaetigung');
-  d.innerHTML = `<form method="dialog"><h2>${esc(t('app.ich.titel'))}</h2><p>${esc(t('app.ich.text'))}</p>
+  d.innerHTML = `<form method="dialog"><h2>${esc(t('app.ich.titel'))}</h2><p>${esc(t('app.ich.text'))}</p>${fest ? `<p class="leise">${esc(t('app.ich.fest'))}</p>` : ''}
     <div class="chips">${S.personen.map(p => `<button class="chip" value="${esc(p.id)}">${esc(p.name)}</button>`).join('')}</div></form>`;
   d.onclose = () => {
-    if (d.returnValue) { setzeIch(d.returnValue); localStorage.setItem(ICH_KEY, ich); zeichne(); }
+    if (d.returnValue) { setzeIch(d.returnValue); localStorage.setItem(ICH_KEY, ich); verbindePerson(ich); zeichne(); }
   };
   d.returnValue = '';
   d.showModal();
@@ -72,7 +79,9 @@ export function anmeldeSeite(status) {
     <h2>${esc(t('app.start.titel'))}</h2><p class="slogan">${esc(t('app.slogan'))}</p>
     <p class="hinweis">${esc(t(modus === 'cloud' ? 'app.mockupHinweisCloud' : 'app.mockupHinweis'))}</p><p>${esc(texte[0])}</p>
     <button class="prim breit" data-l="${texte[1]}">${esc(t(texte[1] === 'anmelden' ? 'app.login.google' : texte[1] === 'anderes' ? 'app.login.anderes' : 'app.login.nochmal'))}</button>
-    <button class="sek breit" data-l="lokal">${esc(t('app.login.lokal'))}</button></section>`;
+    <button class="sek breit" data-l="lokal">${esc(t('app.login.lokal'))}</button>
+    ${datenschutzAnmeldung()}
+    <button type="button" class="linkknopf" data-anleitung>${esc(t('anleitung.link'))}</button></section>`;
   return new Promise(fertig => {
     $('#inhalt').onclick = async ev => {
       const knopf = ev.target.closest('[data-l]');

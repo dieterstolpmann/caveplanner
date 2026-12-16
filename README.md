@@ -9,6 +9,12 @@ Sie läuft als Web-App (PWA) im Browser und lässt sich auf dem Handy zum Startb
 
 **Ausprobieren:** https://dieterstolpmann.github.io/caveplanner/
 
+## Für den eigenen Haushalt einrichten
+
+Die App braucht für jeden Haushalt eine eigene (kostenlose) Datenbank. Die Schritt-für-Schritt-Anleitung, ohne Programmierkenntnisse:
+**https://dieterstolpmann.github.io/caveplanner/?einrichten=an**
+Die Sicherheitsregeln dafür stehen in [`firestore.rules`](firestore.rules).
+
 ## Was die App schon kann
 
 - Ein- und Ausgaben erfassen und auf frei wählbare Personen zu gleichen Anteilen aufteilen (Einnahmen zählen wie negative Ausgaben)
@@ -35,5 +41,6 @@ Lokal starten: Ordner mit einem beliebigen Webserver ausliefern (zum Beispiel `n
 
 - **Keine Beratung:** Die Rechnung ist ein Hilfsmittel ohne Gewähr.
 - **Symbol:** Das App-Symbol wurde mit einer KI (Gemini) erzeugt.
-- **Symbole in der Navigation:** im Stil der [Feather Icons](https://feathericons.com) (MIT-Lizenz), siehe `THIRD-PARTY-NOTICES.txt`.
+- **Symbole:** aus bzw. im Stil der [Feather Icons](https://feathericons.com) (MIT), der Geldschein nach [Lucide](https://lucide.dev) (ISC), siehe `THIRD-PARTY-NOTICES.txt`.
+- **Quellen, Lizenzen, Datenschutz:** in der App unter Menü → „Über die App“.
 - **Lizenz:** [MIT](LICENSE).

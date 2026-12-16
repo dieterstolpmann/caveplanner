@@ -10,7 +10,8 @@ import {
   ICH_KEY, $, esc, dlg, ladeS, ich, setzeIch, festeWahl, setzeHuelle, aufgeklappt, personenIds, bestaetige, meldung,
 } from './gemeinsam.js';
 import { zeichneEinstellungen, menueAktionen, menueAenderung } from './menue.js';
-import { einrichtung, ichAbfragen, anmeldeSeite } from './anmeldung.js';
+import { einrichtung, ichAbfragen, anmeldeSeite, verbindePerson } from './anmeldung.js';
+import { anleitungBeimStart } from './anleitung.js';
 import { ICONS, BEREICHE } from './icons.js';
 
 // Wo man zuletzt war (Hauptpunkt unten, Reiter oben), merkt sich dieses Gerät: Nach Neuladen oder Neustart geht es dort weiter.
@@ -191,6 +192,7 @@ async function start() {
   $('#kopfVersion').textContent = 'v' + (self.APP_VERSION ?? ''); // nur in der Entwicklungsphase: Version neben der Plakette (später wieder entfernen)
   baueLeiste();
   speicher.beiFehler(err => meldung(t('app.cloud.fehlerTitel'), `<p>${esc(t('app.cloud.fehlerText', { code: err?.code ?? '?' }))}</p>`));
+  await anleitungBeimStart();
   let status = await speicher.init();
   while (status !== 'bereit') status = await anmeldeSeite(status);
   document.body.classList.remove('anmeldung');
@@ -199,6 +201,7 @@ async function start() {
   festeWahl();
   const vorschlag = speicher.vorschlagPerson();
   if (!ich && vorschlag && personenIds().includes(vorschlag)) { setzeIch(vorschlag); localStorage.setItem(ICH_KEY, ich); }
+  verbindePerson(personenIds().includes(vorschlag) ? vorschlag : ich);
   zeichne();
   if (!einrichtung()) ichAbfragen();
 }

@@ -8,9 +8,10 @@ import {
   sicherungExportieren, sicherungEinlesen,
 } from './gemeinsam.js';
 import { festePerson, kontoKarte, haushaltKarte, haushaltAktionen, haushaltAenderung } from './haushalt.js';
-import { einrichtung } from './anmeldung.js';
+import { einrichtung, verbindePerson } from './anmeldung.js';
 import { BAUSTEINE } from './bausteine.js';
 import { testGemerkt, testVerwerfen } from './testmodus.js';
+import { infoKarte } from './info.js';
 
 const blockTitel = schluessel => `<h2 class="menueblock">${esc(t(schluessel))}</h2>`;
 
@@ -47,6 +48,8 @@ export function zeichneEinstellungen() {
 
   for (const b of BAUSTEINE) if (b.einstellungen) html += blockTitel(b.block) + b.einstellungen();
 
+  html += blockTitel('info.block') + infoKarte();
+
   html += `<p class="leise mitte">${esc(t('app.es.version', { version: self.APP_VERSION ?? '?' }))} · ${esc(t(modus === 'cloud' ? 'app.es.prototypCloud' : 'app.es.prototyp'))}</p>`;
   if (speicher.testkonto()) {
     html += `<section class="karte"><label class="schalter"><input type="checkbox" id="debugModus" ${speicher.debug() ? 'checked' : ''}> ${esc(t('app.debug.titel'))}</label>
@@ -78,6 +81,7 @@ export async function menueAenderung(el) {
   if (el.id === 'ichWahl') {
     setzeIch(el.value || null);
     if (FT) setzeTestIch(ich); else if (ich) localStorage.setItem(ICH_KEY, ich); else localStorage.removeItem(ICH_KEY);
+    verbindePerson(ich);
     zeichne();
   }
   else if (el.id === 'debugModus') await debugSchalten(el.checked);

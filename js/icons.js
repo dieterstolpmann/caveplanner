@@ -1,6 +1,6 @@
 // Symbole der Hauptnavigation als einfache Linien-Grafiken (SVG, Farbe folgt dem Text).
-// Gestaltung im Stil von Feather Icons (MIT-Lizenz, feathericons.com) – vor einer Veröffentlichung in die
-// Lizenzhinweise aufnehmen (siehe README).
+// Aus bzw. im Stil von Feather Icons (MIT); der Geldschein folgt Lucide „banknote“ (ISC).
+// Lizenzhinweise: THIRD-PARTY-NOTICES.txt und js/lang/info.js.
 const svg = inhalt =>
   `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${inhalt}</svg>`;
 

@@ -18,7 +18,7 @@ import { FIREBASE_CONFIG } from './firebase-config.js';
 import { erzeugeEinkaufCloud } from './einkauf-cloud.js';
 import { erzeugeMuellCloud } from './muell-cloud.js';
 import { erzeugeTodoCloud } from './todo-cloud.js';
-import { meldeDabei, speichereMitglieder } from './mitglieder-cloud.js';
+import { meldeDabei, speichereMitglieder, verbindeKonto } from './mitglieder-cloud.js';
 import { debugGewaehlt, merkeBesitzerGeraet } from './debug.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.10.0/';
@@ -219,6 +219,11 @@ export const speicher = {
   },
   debug: () => speicher.testkonto() && debugGewaehlt(),
   beiFehler(f) { fehlerHoerer.add(f); },
+  // Hat das Konto noch keine Person, wird die gewählte einmalig fest eingetragen (ohne Erlaubnis passiert nichts).
+  beanspruchePerson(person) {
+    if (!nutzer || !person || daten.konten[meineMail()]) return;
+    verbindeKonto({ fb, hausRef, mail: meineMail(), person }).catch(err => console.warn(err.code ?? err));
+  },
   // Wurde man mit einer Person eingeladen, schlägt die App diese Person als „Ich bin“ vor.
   vorschlagPerson: () => daten.mitglieder[meineMail()]?.person ?? null,
   // Neue Liste übergeben (Einladen = Eintrag dazu, Entfernen = Eintrag weg); geschrieben wird nur der Unterschied. Alle Mitglieder dürfen das.

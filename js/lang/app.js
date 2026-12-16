@@ -253,6 +253,7 @@ export default {
     'app.import.frage': '{anzahl} Einträge gefunden, zusammen {summe}, vom {von} bis {bis}. Schon vorhanden und übersprungen: {doppelt}. In abgeschlossenen Monaten (übersprungen): {gesperrt}. Nicht lesbar: {fehlerhaft}. Importieren?',
     'app.import.ok': 'Importieren',
 
+    'app.ich.fest': 'Deine Wahl wird fest mit deinem Google-Konto verbunden.',
     'app.sicherung.ungueltig': 'Diese Datei ist keine gültige Sicherung.',
     'app.sicherung.frage': 'Die Sicherung enthält {anzahl} Einträge. Alle jetzigen Daten auf diesem Gerät werden dadurch ersetzt.',
     'app.sicherung.ok': 'Einspielen',

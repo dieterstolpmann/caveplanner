@@ -2,6 +2,7 @@
 import { t, datumKurz } from './i18n.js';
 import { gruppeVon } from './rechnen.js';
 import { speicher, modus, setzeModus } from './speicher.js';
+import { FREMDE_KOPIE } from './installation.js';
 import { STIFT } from './icons.js';
 import { $, esc, S, FT, ich, neueId, personenIds, aufgeklappt, bestaetige, meldung } from './gemeinsam.js';
 
@@ -26,7 +27,8 @@ export function kontoKarte() {
       <button class="sek" data-aktion="zu-lokal">${esc(t('app.konto.zuLokal'))}</button></div></section>`;
   }
   return `<section class="karte"><h2>${esc(t('app.konto.titel'))}</h2><p class="leise">${esc(t('app.konto.lokal'))}</p>
-    <button class="sek breit" data-aktion="zu-cloud">${esc(t('app.konto.zuCloud'))}</button></section>`;
+    ${FREMDE_KOPIE ? `<button type="button" class="sek breit" data-anleitung>${esc(t('anleitung.link'))}</button>`
+      : `<button class="sek breit" data-aktion="zu-cloud">${esc(t('app.konto.zuCloud'))}</button>`}</section>`;
 }
 
 // Zeitstempel (UTC, ISO) → Kalendertag der Ortszeit als „JJJJ-MM-TT“
