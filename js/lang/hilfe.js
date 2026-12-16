@@ -6,15 +6,25 @@ export default {
     'hilfe.kopf.finanzen': 'Finanzen',
     'hilfe.kopf.einkaufen': 'Einkaufen',
     'hilfe.kopf.muell': 'Müllkalender',
+    'hilfe.kopf.todo': 'To-do',
     'hilfe.text.allgemein': `
       <h3>Zurechtfinden</h3>
-      <p>Unten wechselst du zwischen <b>Einkaufen</b>, <b>Finanzen</b>, <b>Müllkalender</b> und <b>Menü</b>. Die Pinnwand kommt später.</p>
+      <p>Unten wechselst du zwischen <b>Einkaufen</b>, <b>Finanzen</b>, <b>Müllkalender</b>, <b>To-do</b> und <b>Menü</b>.</p>
       <h3>Aktuell bleiben</h3>
       <p>Änderungen der anderen kommen von selbst an. Nach unten wischen lädt absichtlich nicht neu. Für eine neue Version schließt du die App ganz und öffnest sie wieder.</p>
       <h3>Haushalt</h3>
       <p>Im Menü hat jede Person einen eigenen Kasten. Mit dem Stift änderst du die Angaben. Zum Einladen brauchst du die genaue Google-Adresse. Die App verschickt selbst nichts: Teile den Einladungstext, zum Beispiel per WhatsApp.</p>
       <h3>Daten</h3>
-      <p>„Sicherung speichern“ hebt eine Kopie von Finanzen und Haushalt auf. Einspielen und „Alle Daten löschen“ sind in der gemeinsamen Datenbank gesperrt. Einkaufslisten und Müllkalender sind bei beidem nicht dabei.</p>`,
+      <p>„Sicherung speichern“ hebt eine Kopie von Finanzen und Haushalt auf. Einspielen und „Alle Daten löschen“ sind in der gemeinsamen Datenbank gesperrt. Einkaufslisten, Müllkalender und To-do-Liste sind bei beidem nicht dabei.</p>`,
+    'hilfe.text.todo': `
+      <h3>Eintragen</h3>
+      <p>Tippe auf das Plus, schreib auf, was zu tun ist, und speichere. Alles andere ist freiwillig: <b>Bis wann</b>, <b>Wer</b> (ohne Auswahl: egal wer) und <b>Wiederholen</b>.</p>
+      <h3>Abhaken und ändern</h3>
+      <p>Der Kreis hakt ab, ein Haken reicht für alle. Unter <b>Erledigt</b> nimmst du ihn mit ↶ zurück. Ein Tipp auf den Text öffnet das To-do zum Ändern oder Löschen.</p>
+      <h3>Wiederkehrendes</h3>
+      <p>Feste Termine, zum Beispiel „1. Dienstag im Monat“, oder ein Abstand nach dem Erledigen, zum Beispiel „3 Monate später“. Nach dem Abhaken steht der nächste Termin da. Liegengebliebenes stapelt sich nicht.</p>
+      <h3>Wichtig und Später</h3>
+      <p>Ein <b>★ wichtiges</b> To-do steht ab dem Fälligkeitstag (auf Wunsch früher) oben auf allen anderen Seiten, ohne Datum sofort. Tippe darauf, um es abzuhaken oder auf später zu stellen. Zurückstellen gilt nur für dich. Die App schickt keine Benachrichtigungen aufs Handy.</p>`,
     'hilfe.text.muell': `
       <h3>Abhaken</h3>
       <p>Tippe auf den Kreis bei <b>Rausgestellt</b>, sobald die Tonne oder der Sack draußen ist. Das geht frühestens drei Tage vor der Leerung. Danach steht an der Stelle <b>Reingeholt</b>, abhakbar ab dem Tag der Leerung. Lohnt sich die Abholung nicht, wähle <b>Nicht nötig</b>. Versehentlich getippt? Mit dem kleinen Pfeil ↶ nimmst du den Haken nach einer Rückfrage zurück, auch den von anderen.</p>

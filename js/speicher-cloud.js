@@ -9,7 +9,7 @@
 //   haushalte/haus/eintraege/{id}  ein Eintrag
 //   haushalte/haus/abschluesse/{id} ein Monatsabschluss
 //   haushalte/haus/meta/zaehler    { wert }  laufende Nummer der Einträge
-//   Einkaufslisten: einkauf-cloud.js, Müllkalender: muell-cloud.js
+//   Einkaufslisten: einkauf-cloud.js, Müllkalender: muell-cloud.js, To-do-Liste: todo-cloud.js
 // Wer was darf, steht in den Sicherheitsregeln (Projekt-Ordner Firebase/firestore.rules), nicht hier.
 //
 // Das Firebase-Paket wird beim ersten Start direkt von Google geladen (kein Build-Schritt nötig).
@@ -17,6 +17,7 @@
 import { FIREBASE_CONFIG } from './firebase-config.js';
 import { erzeugeEinkaufCloud } from './einkauf-cloud.js';
 import { erzeugeMuellCloud } from './muell-cloud.js';
+import { erzeugeTodoCloud } from './todo-cloud.js';
 import { meldeDabei, speichereMitglieder } from './mitglieder-cloud.js';
 import { debugGewaehlt, merkeBesitzerGeraet } from './debug.js';
 
@@ -34,6 +35,8 @@ let ekInnen = null; // Einkaufslisten (einkauf-cloud.js), entsteht nach der Anme
 const ekHoerer = new Set();
 let muInnen = null; // Müllkalender (muell-cloud.js), ebenso
 const muHoerer = new Set();
+let tdInnen = null; // To-do-Liste (todo-cloud.js), ebenso
+const tdHoerer = new Set();
 
 const leereDaten = () => ({
   version: 2, personen: [], kontoAktiv: true, kategorien: STANDARD_KATEGORIEN, testmodus: true, konten: {}, testkonten: [], mitglieder: {},
@@ -85,7 +88,7 @@ function verbinde() {
     let fertig = false;
     const pruefe = () => {
       if (fertig || !(da.haus && da.e && da.a && da.z)) return;
-      fertig = true; gestartet = true; baue(); traeEinSich(); starteEinkauf(); starteMuell(); fertigMelden('bereit');
+      fertig = true; gestartet = true; baue(); traeEinSich(); starteEinkauf(); starteMuell(); starteTodo(); fertigMelden('bereit');
     };
     const fehler = err => {
       if (!fertig) { fertig = true; trenne(); fertigMelden(err.code === 'permission-denied' ? 'verboten' : 'fehler'); }
@@ -130,6 +133,18 @@ const muell = {
   setzeInklusive(anzahl) { muInnen?.setzeInklusive(anzahl); },
   setzeVorlauf(jahr, anzahl) { muInnen?.setzeVorlauf(jahr, anzahl); },
 };
+function starteTodo() {
+  if (tdInnen) return;
+  tdInnen = erzeugeTodoCloud({ fb, db, hausRef, bei: () => tdHoerer.forEach(f => f()), meldeFehler });
+}
+const todo = {
+  daten: () => tdInnen?.daten() ?? null,
+  beiAenderung(f) { tdHoerer.add(f); return () => tdHoerer.delete(f); },
+  neu(aufgabe) { tdInnen?.neu(aufgabe); },
+  aendere(id, teil) { tdInnen?.aendere(id, teil); },
+  stelleZurueck(id, person, wert) { tdInnen?.stelleZurueck(id, person, wert); },
+  loesche(id) { tdInnen?.loesche(id); },
+};
 const jetzt = () => new Date().toISOString();
 
 // Wer hineinkommt, wird in der Mitgliederliste vermerkt:
@@ -147,6 +162,7 @@ function trenne() {
   abmelder.forEach(f => f());
   ekInnen?.stoppe(); ekInnen = null;
   muInnen?.stoppe(); muInnen = null;
+  tdInnen?.stoppe(); tdInnen = null;
   abmelder = []; gestartet = false; dabeiGemeldet = ''; haus = null; eintraege = []; abschluesse = []; zaehler = 0; daten = leereDaten();
 }
 
@@ -154,6 +170,7 @@ export const speicher = {
   modus: 'cloud',
   einkauf,
   muell,
+  todo,
 
   // Lädt Firebase und prüft, ob schon jemand angemeldet ist. Ergebnis: 'bereit' | 'anmelden' | 'verboten' | 'fehler'
   async init() {

@@ -15,10 +15,12 @@
 import { startZustand } from './einkauf-start.js';
 import { debugGewaehlt, besitzerGeraet } from './debug.js';
 import { muellAblage } from './muell-ablage.js';
+import { todoAblage } from './todo-ablage.js';
 
 const KEY = 'haushalt.daten';
 const EK_KEY = 'cave.einkauf.v1';
 const MU_KEY = 'cave.muell.v1';
+const TD_KEY = 'cave.todo.v1';
 
 const neueDaten = () => ({
   version: 2,
@@ -92,10 +94,18 @@ const muellLokal = muellAblage(MU_KEY, muellGeaendert);
 const muell = { ...muellLokal, beiAenderung(f) { muellHoerer.add(f); return () => muellHoerer.delete(f); } };
 window.addEventListener('storage', e => { if (e.key === MU_KEY) { muellLokal.neuLaden(); muellGeaendert(); } });
 
+// To-do-Liste (Gegenstück: todo-cloud.js)
+const todoHoerer = new Set();
+const todoGeaendert = () => todoHoerer.forEach(f => f());
+const todoLokal = todoAblage(TD_KEY, todoGeaendert);
+const todo = { ...todoLokal, beiAenderung(f) { todoHoerer.add(f); return () => todoHoerer.delete(f); } };
+window.addEventListener('storage', e => { if (e.key === TD_KEY) { todoLokal.neuLaden(); todoGeaendert(); } });
+
 export const speicher = {
   modus: 'lokal',
   einkauf,
   muell,
+  todo,
   async init() { return 'bereit'; }, // lokal gibt es keine Anmeldung
   benutzer: () => null,
   meinePerson: () => null,

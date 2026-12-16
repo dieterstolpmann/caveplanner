@@ -206,8 +206,8 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
   transition: opacity .4s ease;
 }
 .splash-weg { opacity: 0; pointer-events: none; }
-.splash-icon { width: min(68vw, 40vh, 320px); height: auto; margin-top: auto; border-radius: 22%; box-shadow: 0 8px 24px rgba(53, 41, 32, .25); margin-bottom: 22px; pointer-events: none; }
-.splash-titel { margin: 0; font-size: 2rem; letter-spacing: .01em; }
+.splash-icon { width: min(68vw, 40vh, 320px); height: auto; border-radius: 22%; box-shadow: 0 8px 24px rgba(53, 41, 32, .25); margin: 22px 0 8px; pointer-events: none; }
+.splash-titel { margin: auto 0 0; font-size: 2rem; letter-spacing: .01em; }
 .splash-slogan { margin: 4px 0 0; font-size: 1.1rem; color: var(--haupt-text); font-weight: 600; }
 .splash-bedeutung { margin: 14px 0 0; font-size: .95rem; color: var(--leise); }
 .splash-bedeutung b { color: var(--haupt-text); font-size: 1.1em; }
@@ -460,3 +460,34 @@ button.mu-wahl:active .mu-kreis { background: var(--haupt); }
 .ek-gruppennotiz { margin: 0 0 4px; font-size: .85rem; font-style: italic; color: var(--leise); overflow-wrap: anywhere; }
 .ek-text.ek-mitgn { flex-wrap: wrap; align-content: center; row-gap: 0; }
 .ek-gnotiz { flex: 1 0 100%; min-width: 0; font-size: .8rem; font-style: italic; color: var(--leise); overflow-wrap: anywhere; }
+
+/* To-do-Liste */
+.td-filter { background: var(--karte); }
+.td-kopf-ueber { color: var(--minus); }
+.td-liste { list-style: none; padding-top: 2px; padding-bottom: 2px; }
+.td-zeile { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--linie); }
+.td-zeile:first-child { border-top: 0; }
+.td-haken { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 38px; min-height: 44px; padding: 0; border: 0; background: transparent; }
+button.td-haken:active .mu-kreis { background: var(--haupt); }
+.td-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 5px 0; border: 0; background: transparent; color: var(--text); text-align: left; overflow-wrap: anywhere; }
+.td-text b { font-weight: 600; }
+.td-text small { color: var(--leise); }
+.td-ueber .td-text small { color: var(--minus); }
+.td-fertig .td-text b { text-decoration: line-through; opacity: .65; }
+.td-stern { color: var(--akzent); }
+.td-mehr summary { cursor: pointer; margin: 16px 4px 6px; padding-bottom: 3px; font-size: 1rem; font-weight: 700; color: var(--haupt-text); border-bottom: 2px solid var(--haupt-text); }
+#tdFehler:empty { display: none; }
+.td-hinweis { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 4px; text-align: left; font-weight: 600;
+  background: var(--karte); color: var(--text); border: 1px solid var(--haupt-text); border-left-width: 6px; }
+.td-hinweis span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.td-hinweis small { color: var(--leise); font-size: .85rem; }
+.td-pfeil { color: var(--leise); }
+.td-weitere { display: block; margin: 0 0 4px auto; border: 0; background: transparent; color: var(--leise); text-decoration: underline; min-height: 30px; padding: 2px 6px; font-size: .85rem; }
+label.schalter small { display: block; }
+#tdDatum { margin-top: 6px; }
+.td-wdh { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.td-wdh select { flex: 1 1 30%; width: auto; }
+.td-wdh p { margin: 0; }
+.td-ruht { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.td-unten { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; }
+.td-unten .gefahr { margin-left: auto; }

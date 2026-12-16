@@ -20,6 +20,7 @@
 import { finanzen } from './finanzen-ui.js';
 import { einkaufen } from './einkauf-ui.js';
 import { muell } from './muell-ui.js';
+import { todo } from './todo-ui.js';
 
-export const BAUSTEINE = [finanzen, einkaufen, muell];
+export const BAUSTEINE = [finanzen, einkaufen, muell, todo];
 export const baustein = id => BAUSTEINE.find(b => b.id === id);

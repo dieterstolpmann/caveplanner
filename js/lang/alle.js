@@ -3,5 +3,6 @@ import app from './app.js';
 import einkauf from './einkauf.js';
 import hilfe from './hilfe.js';
 import muell from './muell.js';
+import todo from './todo.js';
 
-export default { app, einkauf, hilfe, muell };
+export default { app, einkauf, hilfe, muell, todo };

@@ -57,7 +57,7 @@ function zeichne() {
   if (b?.tabs) tabs.innerHTML = b.tabs(tab);
   $('#neuKnopf').hidden = !b?.neuKnopf?.(tab);
 
-  $('#inhalt').innerHTML = b ? b.zeichne(tab) : bereich === 'menue' ? zeichneEinstellungen() : zeichnePlatzhalter(bereich);
+  $('#inhalt').innerHTML = b ? b.zeichne(tab) : zeichneEinstellungen();
   b?.nachZeichnen?.(tab);
   zeichneHinweise();
   zeichneKachel();
@@ -81,12 +81,6 @@ function zeichneKachel() {
   kachel.hidden = !html;
   kachel.classList.toggle('an', testAn());
   kachel.innerHTML = html;
-}
-
-// Seiten, die es noch nicht gibt (Pinnwand)
-function zeichnePlatzhalter(b) {
-  return `<section class="karte platzhalter"><div class="gross">${ICONS[b]}</div>
-    <h2>${esc(t('app.bereich.' + b))}</h2><p class="leise">${esc(t('app.platzhalter'))}</p></section>`;
 }
 
 // Leiste ganz unten: ein Symbol mit kleinem Untertitel je Hauptpunkt
@@ -184,10 +178,10 @@ for (const b of BAUSTEINE) b.abonniere?.(() => {
   if (document.body.classList.contains('anmeldung')) return;
   if (bereich === b.id || bereich === 'menue') zeichne(); else zeichneHinweise();
 });
-// Am nächsten Tag wieder hervorgeholt: Hinweise und Müllkalender auf den neuen Tag bringen
+// Am nächsten Tag (oder abends) wieder hervorgeholt: Hinweise, Müllkalender und To-do-Liste auf den neuen Stand bringen
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || document.body.classList.contains('anmeldung')) return;
-  if (bereich === 'muell') zeichne(); else zeichneHinweise();
+  if (bereich === 'muell' || bereich === 'todo') zeichne(); else zeichneHinweise();
 });
 
 // ---------- Start ----------
