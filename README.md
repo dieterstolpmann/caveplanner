@@ -4,7 +4,7 @@
 > Die Daten liegen in einer gemeinsamen Testdatenbank (Firebase, Google-Anmeldung); wer nicht eingeladen ist, kommt nicht hinein.
 
 CAVEplanner soll eine kleine Haushalts-App für Wohngemeinschaften und Familien werden:
-gemeinsame Ein- und Ausgaben aufteilen und abrechnen, später auch Einkaufsliste, Müllkalender und Pinnwand.
+gemeinsame Ein- und Ausgaben aufteilen und abrechnen, dazu Einkaufslisten und ein Müllkalender, später auch eine Pinnwand.
 Sie läuft als Web-App (PWA) im Browser und lässt sich auf dem Handy zum Startbildschirm hinzufügen.
 
 **Ausprobieren:** https://dieterstolpmann.github.io/caveplanner/
@@ -20,7 +20,8 @@ Sie läuft als Web-App (PWA) im Browser und lässt sich auf dem Handy zum Startb
 - Einkaufslisten: mehrere Listen, Gruppen in Gruppen, Rundgang je Laden, wachsende Vorgabenliste, auch ohne Netz benutzbar und sofort bei allen sichtbar (private Listen werden bei den anderen ausgeblendet)
 - Eigene Abteilungsliste (anlegen, umbenennen, löschen mit Rückfrage)
 - Menü nach Teilbereichen gegliedert, mit einem Haushalts-Block und kurzer Hilfe
-- Müllkalender und Pinnwand sind noch Platzhalter
+- Müllkalender: Termine aus der CSV-Datei des Abfallbetriebs importieren, Haken „rausgestellt“, „reingeholt“ und „nicht nötig“ mit Namen, Hinweis beim Öffnen ab dem Vortag, eigener Testmodus
+- Die Pinnwand ist noch ein Platzhalter
 
 ## Technik
 

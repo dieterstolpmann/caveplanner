@@ -8,7 +8,7 @@ export default {
     'app.produktiv': 'Produktiv',
     'app.testmarke': 'Testmodus',
     'app.splash.bedeutung': '<b>C</b>hecklisten · <b>A</b>usgaben · <b>V</b>orräte · <b>E</b>rledigungen',
-    'app.splash.zweck': 'Die gemeinsame Haushaltskasse für alle, die zusammen wohnen – später auch mit Einkauf, Müllkalender und Pinnwand.',
+    'app.splash.zweck': 'Die gemeinsame Haushaltskasse für alle, die zusammen wohnen – mit Einkauf und Müllkalender, später auch Pinnwand.',
     'app.splash.hold': 'Hold',
     'app.splash.fuss': '2026 by Dieter Stolpmann with Claude Code',
     'app.mockupHinweis': 'Das ist eine Entwicklungsversion: Sie wird noch gebaut und ausprobiert, einzelnes kann sich ändern. Die Daten bleiben nur auf diesem Gerät.',

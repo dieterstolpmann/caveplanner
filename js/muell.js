@@ -1,0 +1,93 @@
+// Kern des Müllkalenders: Termine einlesen, sortieren, was ist sichtbar, was ist zu tun. Ohne Oberfläche und ohne Speicher.
+//
+// Termin:  { d: 'JJJJ-MM-TT', s: Sorte }
+// Haken je Termin (Schlüssel „d_s“):  { raus?: {von, am}, rein?: {von, am}, nicht?: {von, am} }
+// Datumsangaben sind immer Text „JJJJ-MM-TT“ (Ortszeit), gerechnet wird in UTC – so verrutscht nichts um einen Tag.
+
+export const SORTEN = ['restmuell', 'papier', 'glas', 'gelb', 'bio', 'schrott', 'schadstoff'];
+export const MIT_HAKEN = new Set(['restmuell', 'papier', 'glas', 'gelb', 'bio']); // die anderen sind nur Termine
+export const RUECKBLICK = 5; // so viele Tage bleibt Vergangenes sichtbar
+export const VORSCHAU = 7; // so viele Tage im Voraus stehen die Haken-Knöpfe bereit
+
+export const schluessel = t => t.d + '_' + t.s;
+
+export function plusTage(iso, n) {
+  const [j, m, t] = iso.split('-').map(Number);
+  return new Date(Date.UTC(j, m - 1, t + n)).toISOString().slice(0, 10);
+}
+
+const ordne = liste => [...liste].sort((a, b) => a.d.localeCompare(b.d) || SORTEN.indexOf(a.s) - SORTEN.indexOf(b.s));
+
+// ---------- CSV des Abfuhrbetriebs: eine Spalte je Sorte, „;“, Datum TT.MM.JJJJ, Spalten unterschiedlich lang ----------
+
+const SPALTEN = [
+  [/rest/i, 'restmuell'], [/papier|pappe/i, 'papier'], [/glas/i, 'glas'], [/gelb/i, 'gelb'], [/bio/i, 'bio'],
+  [/schrott/i, 'schrott'], [/schadstoff/i, 'schadstoff'],
+];
+
+function isoDatum(text) {
+  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text);
+  if (!m) return null;
+  const iso = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return plusTage(iso, 0) === iso ? iso : null; // 31.02. gibt es nicht
+}
+
+// Ergebnis: { termine, unbekannt: [Spaltennamen], falsch: [Zellen] }
+export function leseTermine(text) {
+  const zeilen = String(text).replace(/^﻿/, '').split(/\r?\n/).filter(z => z.trim());
+  const kopf = (zeilen.shift() ?? '').split(';').map(x => x.trim());
+  const sorten = kopf.map(name => SPALTEN.find(([muster]) => muster.test(name))?.[1] ?? null);
+  const unbekannt = kopf.filter((name, i) => name && !sorten[i]);
+  const gesehen = new Map();
+  const falsch = [];
+  for (const zeile of zeilen) {
+    zeile.split(';').forEach((zelle, i) => {
+      const wert = zelle.trim();
+      if (!wert || !sorten[i]) return;
+      const d = isoDatum(wert);
+      if (!d) falsch.push(wert);
+      else gesehen.set(d + '_' + sorten[i], { d, s: sorten[i] });
+    });
+  }
+  return { termine: ordne(gesehen.values()), unbekannt, falsch };
+}
+
+// Ein neuer Import ersetzt nur den Zeitraum, den er selbst abdeckt; Älteres und Späteres bleibt.
+export function mischeTermine(alt, neu) {
+  if (!neu.length) return ordne(alt);
+  const von = neu[0].d;
+  const bis = neu[neu.length - 1].d;
+  return ordne([...alt.filter(t => t.d < von || t.d > bis), ...neu]);
+}
+
+// ---------- Anzeige ----------
+
+// „raus, aber noch nicht rein“ bleibt stehen, egal wie alt
+const haengt = (t, h) => MIT_HAKEN.has(t.s) && !!h?.raus && !h.rein;
+
+export function aufteilen(termine, haken, heute) {
+  const ab = plusTage(heute, -RUECKBLICK);
+  const bis = plusTage(heute, VORSCHAU);
+  const aktuell = [];
+  const spaeter = [];
+  for (const t of ordne(termine)) {
+    if (t.d > bis) spaeter.push(t);
+    else if (t.d >= ab || haengt(t, haken[schluessel(t)])) aktuell.push(t);
+  }
+  return { aktuell, spaeter };
+}
+
+// Was ist jetzt zu tun? art: 'raus' | 'rein' | 'info'; wann: 'heute' | 'morgen' | 'frueher'
+export function hinweise(termine, haken, heute) {
+  const morgen = plusTage(heute, 1);
+  const liste = [];
+  for (const t of ordne(termine)) {
+    const h = haken[schluessel(t)];
+    const wann = t.d === heute ? 'heute' : t.d === morgen ? 'morgen' : 'frueher';
+    if (haengt(t, h) && t.d <= heute) liste.push({ t, art: 'rein', wann });
+    else if (wann === 'frueher') continue;
+    else if (!MIT_HAKEN.has(t.s)) liste.push({ t, art: 'info', wann });
+    else if (!h?.raus && !h?.nicht) liste.push({ t, art: 'raus', wann });
+  }
+  return liste;
+}

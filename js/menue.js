@@ -14,7 +14,7 @@ import { BAUSTEINE } from './bausteine.js';
 const blockTitel = schluessel => `<h2 class="menueblock">${esc(t(schluessel))}</h2>`;
 
 // Hilfe: ein Abschnitt je Teilbereich (Texte in js/lang/hilfe.js, dort mit einfachem HTML)
-const HILFE = ['allgemein', 'finanzen', 'einkaufen'];
+const HILFE = ['allgemein', 'finanzen', 'einkaufen', 'muell'];
 const hilfeKarte = () => `<section class="karte hilfe"><h2>${esc(t('hilfe.titel'))}</h2>${HILFE.map(x =>
   `<details data-auf="hilfe-${x}"${aufgeklappt.has('hilfe-' + x) ? ' open' : ''}><summary>${esc(t('hilfe.kopf.' + x))}</summary><div class="hilfetext">${t('hilfe.text.' + x)}</div></details>`).join('')}</section>`;
 

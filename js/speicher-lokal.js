@@ -14,9 +14,11 @@
 
 import { startZustand } from './einkauf-start.js';
 import { debugGewaehlt, besitzerGeraet } from './debug.js';
+import { muellAblage } from './muell-ablage.js';
 
 const KEY = 'haushalt.daten';
 const EK_KEY = 'cave.einkauf.v1';
+const MU_KEY = 'cave.muell.v1';
 
 const neueDaten = () => ({
   version: 2,
@@ -83,9 +85,17 @@ const einkauf = {
   speichere(z) { ekZ = z; try { localStorage.setItem(EK_KEY, JSON.stringify(z)); } catch { /* Speicher voll */ } },
 };
 
+// Müllkalender: Termine und Haken (Gegenstück: muell-cloud.js)
+const muellHoerer = new Set();
+const muellGeaendert = () => muellHoerer.forEach(f => f());
+const muellLokal = muellAblage(MU_KEY, muellGeaendert);
+const muell = { ...muellLokal, beiAenderung(f) { muellHoerer.add(f); return () => muellHoerer.delete(f); } };
+window.addEventListener('storage', e => { if (e.key === MU_KEY) { muellLokal.neuLaden(); muellGeaendert(); } });
+
 export const speicher = {
   modus: 'lokal',
   einkauf,
+  muell,
   async init() { return 'bereit'; }, // lokal gibt es keine Anmeldung
   benutzer: () => null,
   meinePerson: () => null,

@@ -398,3 +398,28 @@ h2.menueblock { margin: 16px 4px 6px; padding-bottom: 3px; font-size: 1rem; colo
 .hilfetext h3 { margin: 8px 0 2px; font-size: .9rem; color: var(--text); }
 .hilfetext p { margin: 0 0 6px; }
 .hilfetext ul { margin: 0 0 6px; padding-left: 18px; }
+
+/* Müllkalender: Karten je Abholung, spätere Termine als Liste, Hinweis über den anderen Seiten */
+.mu-tonne { display: inline-flex; flex: 0 0 auto; }
+.mu-tonne svg { width: 26px; height: 26px; }
+.mu-restmuell { color: #7a7a7a; } .mu-papier { color: #2f7ac4; } .mu-glas { color: #2f8f55; } .mu-gelb { color: #b98a00; }
+.mu-bio { color: #94602c; } .mu-schrott { color: #6f7d8c; } .mu-schadstoff { color: #c2452f; }
+.mu-kopf { display: flex; align-items: center; gap: 10px; }
+.mu-kopf div { display: flex; flex-direction: column; min-width: 0; }
+.mu-fertig .mu-kopf { opacity: .6; }
+.mu-knoepfe { display: flex; gap: 8px; margin-top: 6px; }
+.mu-knoepfe button { flex: 1; min-height: 40px; }
+.mu-stand { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.mu-liste { list-style: none; padding-top: 2px; padding-bottom: 2px; }
+.mu-liste li { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--linie); }
+.mu-liste li:first-child { border-top: 0; }
+.mu-liste li span:nth-child(2) { flex: 0 0 7.5em; color: var(--leise); }
+.mu-liste .mu-tonne svg { width: 20px; height: 20px; }
+.mu-teststreifen { flex-wrap: wrap; }
+.mu-uhr { display: flex; gap: 4px; flex-wrap: wrap; }
+#hinweise { max-width: 640px; margin: 0 auto; padding: 0 8px; }
+#hinweise:not(:empty) { padding-top: 8px; }
+.anmeldung #hinweise { display: none; }
+.mu-hinweis { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 4px; text-align: left; font-weight: 600;
+  background: var(--karte); color: var(--text); border: 1px solid var(--akzent); border-left-width: 6px; }
+.mu-hinweis .mu-tonne svg { width: 20px; height: 20px; }

@@ -79,6 +79,8 @@ export const datumKurz = iso =>
   alsDatum(iso).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: 'numeric' });
 export const datumTag = iso =>
   alsDatum(iso).toLocaleDateString(locale(), { day: '2-digit', month: 'short' });
+export const datumWochentag = iso =>
+  alsDatum(iso).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
 export const monatUeberschrift = iso =>
   alsDatum(iso).toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
 

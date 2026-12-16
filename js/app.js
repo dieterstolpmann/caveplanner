@@ -29,6 +29,11 @@ const seitenwechsel = () => { for (const b of BAUSTEINE) b.seitenwechsel?.(); };
 
 // ---------- Zeichnen ----------
 
+// Hinweise der Bausteine (z. B. „morgen Gelber Sack“) über allen anderen Seiten
+function zeichneHinweise() {
+  $('#hinweise').innerHTML = BAUSTEINE.filter(b => b.id !== bereich).map(b => b.hinweis?.() ?? '').join('');
+}
+
 function zeichne() {
   for (const b of document.querySelectorAll('#leiste [data-bereich]')) {
     b.setAttribute('aria-current', String(b.dataset.bereich === bereich));
@@ -53,6 +58,7 @@ function zeichne() {
 
   $('#inhalt').innerHTML = b ? b.zeichne(tab) : bereich === 'menue' ? zeichneEinstellungen() : zeichnePlatzhalter(bereich);
   b?.nachZeichnen?.(tab);
+  zeichneHinweise();
 
   // Kennzeichen neben dem Titel: „Produktiv“, „Testmodus“ oder wie bisher
   const art = b?.marke?.() ?? '';
@@ -66,7 +72,7 @@ function zeichne() {
 }
 const zeichneBeiDaten = () => { if (!baustein(bereich)?.zeichnetSelbst) zeichne(); };
 
-// Seiten, die es noch nicht gibt (Müllkalender, Pinnwand)
+// Seiten, die es noch nicht gibt (Pinnwand)
 function zeichnePlatzhalter(b) {
   return `<section class="karte platzhalter"><div class="gross">${ICONS[b]}</div>
     <h2>${esc(t('app.bereich.' + b))}</h2><p class="leise">${esc(t('app.platzhalter'))}</p></section>`;
@@ -130,7 +136,7 @@ const AKTIONEN = Object.assign({}, menueAktionen, ...BAUSTEINE.map(b => b.aktion
 const wechsle = (b, tb) => { geheZu(b, tb); seitenwechsel(); zeichne(); window.scrollTo(0, 0); };
 
 document.addEventListener('click', async ev => {
-  const nav = ev.target.closest('#leiste [data-bereich]');
+  const nav = ev.target.closest('#leiste [data-bereich], #hinweise [data-bereich]');
   if (nav) return wechsle(nav.dataset.bereich, tab);
   const reiter = ev.target.closest('#tabs [data-tab]');
   if (reiter) return wechsle(bereich, reiter.dataset.tab);
@@ -160,6 +166,16 @@ speicher.beiAenderung(() => {
   for (const b of BAUSTEINE) b.datenGeaendert?.();
   ladeS(); festeWahl(); // die Zuordnung Konto → Person kommt mit den Daten
   zeichneBeiDaten();
+});
+
+for (const b of BAUSTEINE) b.abonniere?.(() => {
+  if (document.body.classList.contains('anmeldung')) return;
+  if (bereich === b.id || bereich === 'menue') zeichne(); else zeichneHinweise();
+});
+// Am nächsten Tag wieder hervorgeholt: Hinweise und Müllkalender auf den neuen Tag bringen
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || document.body.classList.contains('anmeldung')) return;
+  if (bereich === 'muell') zeichne(); else zeichneHinweise();
 });
 
 // ---------- Start ----------

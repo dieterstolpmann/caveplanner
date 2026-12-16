@@ -9,12 +9,14 @@
 //   haushalte/haus/eintraege/{id}  ein Eintrag
 //   haushalte/haus/abschluesse/{id} ein Monatsabschluss
 //   haushalte/haus/meta/zaehler    { wert }  laufende Nummer der Einträge
+//   Einkaufslisten: einkauf-cloud.js, Müllkalender: muell-cloud.js
 // Wer was darf, steht in den Sicherheitsregeln (Projekt-Ordner Firebase/firestore.rules), nicht hier.
 //
 // Das Firebase-Paket wird beim ersten Start direkt von Google geladen (kein Build-Schritt nötig).
 
 import { FIREBASE_CONFIG } from './firebase-config.js';
 import { erzeugeEinkaufCloud } from './einkauf-cloud.js';
+import { erzeugeMuellCloud } from './muell-cloud.js';
 import { debugGewaehlt, merkeBesitzerGeraet } from './debug.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.10.0/';
@@ -29,6 +31,8 @@ const hoerer = new Set();
 const fehlerHoerer = new Set();
 let ekInnen = null; // Einkaufslisten (einkauf-cloud.js), entsteht nach der Anmeldung
 const ekHoerer = new Set();
+let muInnen = null; // Müllkalender (muell-cloud.js), ebenso
+const muHoerer = new Set();
 
 const leereDaten = () => ({
   version: 2, personen: [], kontoAktiv: true, kategorien: STANDARD_KATEGORIEN, testmodus: true, konten: {}, testkonten: [], mitglieder: {},
@@ -80,7 +84,7 @@ function verbinde() {
     let fertig = false;
     const pruefe = () => {
       if (fertig || !(da.haus && da.e && da.a && da.z)) return;
-      fertig = true; gestartet = true; baue(); traeEinSich(); starteEinkauf(); fertigMelden('bereit');
+      fertig = true; gestartet = true; baue(); traeEinSich(); starteEinkauf(); starteMuell(); fertigMelden('bereit');
     };
     const fehler = err => {
       if (!fertig) { fertig = true; trenne(); fertigMelden(err.code === 'permission-denied' ? 'verboten' : 'fehler'); }
@@ -112,6 +116,17 @@ const einkauf = {
   beiAenderung(f) { ekHoerer.add(f); return () => ekHoerer.delete(f); },
   speichere(z) { ekInnen?.speichere(z); },
 };
+// Bewusst nicht Teil von „bereit“: Ein Fehler hier darf die übrige App nicht aussperren.
+function starteMuell() {
+  if (muInnen) return;
+  muInnen = erzeugeMuellCloud({ fb, db, hausRef, bei: () => muHoerer.forEach(f => f()), meldeFehler });
+}
+const muell = {
+  daten: () => muInnen?.daten() ?? null,
+  beiAenderung(f) { muHoerer.add(f); return () => muHoerer.delete(f); },
+  setzeTermine(termine, importiert) { muInnen?.setzeTermine(termine, importiert); },
+  setzeHaken(termin, feld, wert) { muInnen?.setzeHaken(termin, feld, wert); },
+};
 const jetzt = () => new Date().toISOString();
 
 // Wer hineinkommt, wird in der Mitgliederliste vermerkt:
@@ -132,12 +147,14 @@ function traeEinSich() {
 function trenne() {
   abmelder.forEach(f => f());
   ekInnen?.stoppe(); ekInnen = null;
+  muInnen?.stoppe(); muInnen = null;
   abmelder = []; gestartet = false; dabeiGemeldet = ''; haus = null; eintraege = []; abschluesse = []; zaehler = 0; daten = leereDaten();
 }
 
 export const speicher = {
   modus: 'cloud',
   einkauf,
+  muell,
 
   // Lädt Firebase und prüft, ob schon jemand angemeldet ist. Ergebnis: 'bereit' | 'anmelden' | 'verboten' | 'fehler'
   async init() {

@@ -9,10 +9,13 @@
 //   aktionen                { name: (dataset, knopf) => … } für Knöpfe mit data-aktion="name"
 //   eingabe(el), aenderung(el)                    Tippen bzw. Ändern in einem Feld
 //   seitenwechsel(), datenGeaendert()             Seite gewechselt / Daten haben sich geändert
+//   hinweis()               HTML, das über allen anderen Seiten steht (oder '')
+//   abonniere(neuMalen)     eigene Datenquelle: neuMalen() aufrufen, wenn sich dort etwas ändert
 //   zeichnetSelbst          true: bei Datenänderungen zeichnet der Baustein selbst neu
 //   testGemerkt(), testFortsetzen(), testEnde()   eigener Testmodus
 import { finanzen } from './finanzen-ui.js';
 import { einkaufen } from './einkauf-ui.js';
+import { muell } from './muell-ui.js';
 
-export const BAUSTEINE = [finanzen, einkaufen];
+export const BAUSTEINE = [finanzen, einkaufen, muell];
 export const baustein = id => BAUSTEINE.find(b => b.id === id);

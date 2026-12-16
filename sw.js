@@ -6,6 +6,7 @@ const DATEIEN = [
   './', 'index.html', 'version.js', 'manifest.webmanifest', 'css/style.css', 'icon-192.png', 'icon-512.png', 'favicon.png',
   'js/app.js', 'js/bericht.js', 'js/icons.js', 'js/i18n.js', 'js/rechnen.js', 'js/import.js', 'js/speicher.js', 'js/speicher-lokal.js', 'js/speicher-cloud.js', 'js/firebase-config.js', 'js/debug.js', 'js/finanz-test.js', 'js/gemeinsam.js', 'js/bausteine.js', 'js/finanzen-ui.js', 'js/haushalt.js', 'js/menue.js', 'js/anmeldung.js',
   'js/lang/alle.js', 'js/lang/app.js', 'js/lang/einkauf.js', 'js/lang/hilfe.js', 'js/einkauf.js', 'js/einkauf-ui.js', 'js/einkauf-test.js', 'js/einkauf-abtwahl.js', 'js/einkauf-sync.js', 'js/einkauf-cloud.js', 'js/einkauf-start.js', 'js/einkauf-start-daten.js',
+  'js/muell.js', 'js/muell-ui.js', 'js/muell-ablage.js', 'js/muell-cloud.js', 'js/lang/muell.js',
 ];
 
 self.addEventListener('install', e => {

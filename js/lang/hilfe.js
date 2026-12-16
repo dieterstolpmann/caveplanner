@@ -5,15 +5,23 @@ export default {
     'hilfe.kopf.allgemein': 'Allgemein',
     'hilfe.kopf.finanzen': 'Finanzen',
     'hilfe.kopf.einkaufen': 'Einkaufen',
+    'hilfe.kopf.muell': 'Müllkalender',
     'hilfe.text.allgemein': `
       <h3>Zurechtfinden</h3>
-      <p>Unten wechselst du zwischen <b>Einkaufen</b>, <b>Finanzen</b> und <b>Menü</b>. Müllkalender und Pinnwand kommen später.</p>
+      <p>Unten wechselst du zwischen <b>Einkaufen</b>, <b>Finanzen</b>, <b>Müllkalender</b> und <b>Menü</b>. Die Pinnwand kommt später.</p>
       <h3>Aktuell bleiben</h3>
       <p>Änderungen der anderen kommen von selbst an. Nach unten wischen lädt absichtlich nicht neu. Für eine neue Version schließt du die App ganz und öffnest sie wieder.</p>
       <h3>Haushalt</h3>
       <p>Im Menü hat jede Person einen eigenen Kasten. Mit dem Stift änderst du die Angaben. Zum Einladen brauchst du die genaue Google-Adresse. Die App verschickt selbst nichts: Teile den Einladungstext, zum Beispiel per WhatsApp.</p>
       <h3>Daten</h3>
-      <p>„Sicherung speichern“ hebt eine Kopie von Finanzen und Haushalt auf. <b>Vorsicht:</b> „Alle Daten löschen“ gilt bei der gemeinsamen Datenbank für alle. Einkaufslisten sind bei beidem nicht dabei.</p>`,
+      <p>„Sicherung speichern“ hebt eine Kopie von Finanzen und Haushalt auf. <b>Vorsicht:</b> „Alle Daten löschen“ gilt bei der gemeinsamen Datenbank für alle. Einkaufslisten und Müllkalender sind bei beidem nicht dabei.</p>`,
+    'hilfe.text.muell': `
+      <h3>Haken setzen</h3>
+      <p>Tippe auf <b>Rausgestellt</b>, sobald die Tonne oder der Sack draußen ist. Ab dem Abholtag gibt es dann <b>Reingeholt</b>. Lohnt sich die Abholung nicht, wähle <b>Nicht nötig</b>. Alle sehen, wer was angetippt hat, und jeder darf jeden Haken zurücknehmen.</p>
+      <h3>Hinweise</h3>
+      <p>Ab dem Vortag steht beim Öffnen der App oben ein Hinweis, bis jemand „Rausgestellt“ oder „Nicht nötig“ angetippt hat. Etwas, das draußen steht und noch nicht reingeholt ist, bleibt stehen. Die App schickt keine Benachrichtigungen aufs Handy.</p>
+      <h3>Termine</h3>
+      <p>Die Termine importiert eine Person als CSV-Datei (im Menü), sie gelten dann für alle.</p>`,
     'hilfe.text.finanzen': `
       <h3>Neuer Eintrag</h3>
       <p>Tippe in der <b>Übersicht</b> auf das Plus und wähle <b>Ausgabe</b> oder <b>Einnahme</b>. Gib an, wer bezahlt hat und wer beteiligt ist.</p>
