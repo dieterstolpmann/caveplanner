@@ -19,6 +19,8 @@ export function muellAblage(key, geaendert) {
     daten: () => z,
     neuLaden() { z = lese(key) ?? z; },
     setzeTermine(termine, importiert) { z = { ...z, termine, importiert }; sichern(); },
+    setzeInklusive(anzahl) { z = { ...z, inklusive: anzahl }; sichern(); },
+    setzeVorlauf(jahr, anzahl) { z = { ...z, vorlauf: { ...z.vorlauf, [jahr]: anzahl } }; sichern(); },
     // wert = { von, am } setzt den Haken, null nimmt ihn zurück
     setzeHaken(termin, feld, wert) {
       const h = { ...z.haken[termin] };
@@ -36,7 +38,7 @@ const DATEN = 'cave.muell.testdaten';
 const TAGE = 'cave.muell.testtage'; // so viele Tage geht die Test-Uhr vor oder nach
 
 export function testStarten(echt, konto, geaendert) {
-  const kopie = { termine: echt?.termine ?? [], haken: echt?.haken ?? {}, importiert: echt?.importiert ?? null };
+  const kopie = { termine: echt?.termine ?? [], haken: echt?.haken ?? {}, importiert: echt?.importiert ?? null, inklusive: echt?.inklusive, vorlauf: echt?.vorlauf };
   localStorage.setItem(DATEN, JSON.stringify(kopie));
   localStorage.setItem(FLAG, konto);
   localStorage.removeItem(TAGE);

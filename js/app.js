@@ -5,6 +5,7 @@ import { speicher } from './speicher.js';
 import { einkaufInit } from './einkauf-ui.js';
 import { FINANZ_TABS } from './finanzen-ui.js';
 import { BAUSTEINE, baustein } from './bausteine.js';
+import { testAn, testKachel, testAktionen, testPruefen, testWiederherstellen } from './testmodus.js';
 import {
   ICH_KEY, $, esc, dlg, ladeS, ich, setzeIch, festeWahl, setzeHuelle, aufgeklappt, personenIds, bestaetige, meldung,
 } from './gemeinsam.js';
@@ -59,9 +60,10 @@ function zeichne() {
   $('#inhalt').innerHTML = b ? b.zeichne(tab) : bereich === 'menue' ? zeichneEinstellungen() : zeichnePlatzhalter(bereich);
   b?.nachZeichnen?.(tab);
   zeichneHinweise();
+  zeichneKachel();
 
   // Kennzeichen neben dem Titel: „Produktiv“, „Testmodus“ oder wie bisher
-  const art = b?.marke?.() ?? '';
+  const art = testAn() ? 'test' : b?.marke?.() ?? '';
   const marke = $('.titelblock .mockup');
   if (marke) {
     marke.textContent = t(art === 'test' ? 'app.testmarke' : art === 'produktiv' ? 'app.produktiv' : 'app.mockup');
@@ -71,6 +73,15 @@ function zeichne() {
   document.body.classList.toggle('ek-test', art === 'test');
 }
 const zeichneBeiDaten = () => { if (!baustein(bereich)?.zeichnetSelbst) zeichne(); };
+
+// Testmodus-Kachel unter der Überschrift (nur im Debug Mode); sie bleibt beim Scrollen stehen
+function zeichneKachel() {
+  const kachel = $('#testKachel');
+  const html = testKachel(baustein(bereich)?.testLeiste?.() ?? '');
+  kachel.hidden = !html;
+  kachel.classList.toggle('an', testAn());
+  kachel.innerHTML = html;
+}
 
 // Seiten, die es noch nicht gibt (Pinnwand)
 function zeichnePlatzhalter(b) {
@@ -132,7 +143,7 @@ setzeHuelle({ zeichne, geheZu, zeichneBeiDaten });
 
 // ---------- Ereignisse ----------
 
-const AKTIONEN = Object.assign({}, menueAktionen, ...BAUSTEINE.map(b => b.aktionen ?? {}));
+const AKTIONEN = Object.assign({}, menueAktionen, testAktionen, ...BAUSTEINE.map(b => b.aktionen ?? {}));
 const wechsle = (b, tb) => { geheZu(b, tb); seitenwechsel(); zeichne(); window.scrollTo(0, 0); };
 
 document.addEventListener('click', async ev => {
@@ -163,9 +174,10 @@ document.addEventListener('toggle', ev => {
 }, true);
 
 speicher.beiAenderung(() => {
-  for (const b of BAUSTEINE) b.datenGeaendert?.();
+  testPruefen();
   ladeS(); festeWahl(); // die Zuordnung Konto → Person kommt mit den Daten
   zeichneBeiDaten();
+  zeichneKachel();
 });
 
 for (const b of BAUSTEINE) b.abonniere?.(() => {
@@ -188,7 +200,7 @@ async function start() {
   let status = await speicher.init();
   while (status !== 'bereit') status = await anmeldeSeite(status);
   document.body.classList.remove('anmeldung');
-  for (const b of BAUSTEINE) b.testFortsetzen?.();
+  testWiederherstellen();
   ladeS();
   festeWahl();
   const vorschlag = speicher.vorschlagPerson();

@@ -127,6 +127,8 @@ const muell = {
   beiAenderung(f) { muHoerer.add(f); return () => muHoerer.delete(f); },
   setzeTermine(termine, importiert) { muInnen?.setzeTermine(termine, importiert); },
   setzeHaken(termin, feld, wert) { muInnen?.setzeHaken(termin, feld, wert); },
+  setzeInklusive(anzahl) { muInnen?.setzeInklusive(anzahl); },
+  setzeVorlauf(jahr, anzahl) { muInnen?.setzeVorlauf(jahr, anzahl); },
 };
 const jetzt = () => new Date().toISOString();
 

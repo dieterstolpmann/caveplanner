@@ -4,7 +4,7 @@
 //   tabs(tab), zeichne(tab), nachZeichnen(tab)    zweites Menü oben, Seiteninhalt, Nacharbeit
 //   kopfStand()             Betrag oben rechts (in Cent) oder null
 //   neuKnopf(tab), neu()    Plus-Knopf: sichtbar? / angetippt
-//   marke()                 'test', 'produktiv' oder '' für das Schild neben dem Titel
+//   marke()                 'produktiv' oder '' für das Schild neben dem Titel (im Testmodus steht dort immer „Testmodus“)
 //   block, einstellungen()  Überschrift und Inhalt auf der Menü-Seite
 //   aktionen                { name: (dataset, knopf) => … } für Knöpfe mit data-aktion="name"
 //   eingabe(el), aenderung(el)                    Tippen bzw. Ändern in einem Feld
@@ -12,7 +12,11 @@
 //   hinweis()               HTML, das über allen anderen Seiten steht (oder '')
 //   abonniere(neuMalen)     eigene Datenquelle: neuMalen() aufrufen, wenn sich dort etwas ändert
 //   zeichnetSelbst          true: bei Datenänderungen zeichnet der Baustein selbst neu
-//   testGemerkt(), testFortsetzen(), testEnde()   eigener Testmodus
+//   Testmodus (gesteuert von testmodus.js, gilt immer für alle Bereiche zusammen):
+//   testGemerkt()      liegt eine Testkopie auf dem Gerät?    testGespeichert()  ... die auch zu diesem Konto passt
+//   testBereit()       sind die echten Daten geladen?          testEin()          auf die Kopie umschalten (ggf. neu ziehen)
+//   testAus()          wieder die echten Daten, Kopie bleibt   testEnde()         Kopie verwerfen
+//   testLeiste()       eigene Knöpfe in der Testkachel
 import { finanzen } from './finanzen-ui.js';
 import { einkaufen } from './einkauf-ui.js';
 import { muell } from './muell-ui.js';

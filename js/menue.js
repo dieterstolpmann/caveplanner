@@ -10,6 +10,7 @@ import {
 import { festePerson, kontoKarte, haushaltKarte, haushaltAktionen, haushaltAenderung } from './haushalt.js';
 import { einrichtung } from './anmeldung.js';
 import { BAUSTEINE } from './bausteine.js';
+import { testGemerkt, testVerwerfen } from './testmodus.js';
 
 const blockTitel = schluessel => `<h2 class="menueblock">${esc(t(schluessel))}</h2>`;
 
@@ -52,11 +53,11 @@ export function zeichneEinstellungen() {
 }
 
 async function debugSchalten(an) {
-  if (!an && BAUSTEINE.some(b => b.testGemerkt?.())
+  if (!an && testGemerkt()
     && !(await bestaetige(t('app.debug.ausTitel'), `<p>${esc(t('app.debug.ausText'))}</p>`, t('app.debug.ausJa')))) { zeichne(); return; }
+  if (!an) testVerwerfen(); // solange der Debug Mode noch an ist
   setzeDebug(an);
-  if (!an) for (const b of BAUSTEINE) b.testEnde?.();
-  else { ladeS(); festeWahl(); }
+  ladeS(); festeWahl();
   zeichne();
 }
 

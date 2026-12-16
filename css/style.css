@@ -54,8 +54,15 @@ body {
 .mockup.produktiv { background: #2e7d4f; color: #fff; }
 .mockup.test { background: #f2c230; color: #2c231c; }
 body.ek-test .kopf { box-shadow: inset 0 -4px 0 #f2c230; }
-.ek-teststreifen { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; padding: 4px 10px; border: 1px solid #f2c230; border-left-width: 6px; border-radius: 8px; font-size: .82rem; }
-.ek-teststreifen button { flex: 0 0 auto; }
+
+/* Testmodus-Kachel unter der Überschrift (nur im Debug Mode) */
+.testkachel { background: var(--kopf); color: var(--kopf-text); border-top: 1px solid rgba(255,255,255,.14); border-left: 8px solid #3f8f4a; padding: 3px 12px 3px 8px; font-size: .82rem; }
+.testkachel.an { background: #f2c230; color: #2c231c; border-left-color: #8a6a00; }
+.testkachel button.sek { background: transparent; color: inherit; border-color: currentColor; }
+.tk-zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding: 2px 0; }
+.tk-knoepfe { display: flex; gap: 6px; margin-left: auto; }
+.tk-stand small { opacity: .8; }
+.anmeldung #testKachel { display: none; }
 .hinweis { background: #fff1c9; color: #3d2f10; border-left: 4px solid var(--akzent); border-radius: 8px; padding: 6px 10px; font-size: .85rem; margin: 0 0 8px; }
 .tabs { display: flex; overflow-x: auto; background: var(--karte); border-bottom: 1px solid var(--linie); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 .tabs[hidden] { display: none; }
@@ -407,15 +414,27 @@ h2.menueblock { margin: 16px 4px 6px; padding-bottom: 3px; font-size: 1rem; colo
 .mu-kopf { display: flex; align-items: center; gap: 10px; }
 .mu-kopf div { display: flex; flex-direction: column; min-width: 0; }
 .mu-fertig .mu-kopf { opacity: .6; }
-.mu-knoepfe { display: flex; gap: 8px; margin-top: 6px; }
-.mu-knoepfe button { flex: 1; min-height: 40px; }
-.mu-stand { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.mu-zeile { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.mu-wahl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 2px 0; border: 0; background: transparent; color: var(--text); text-align: left; font-weight: 600; }
+.mu-kreis { flex: 0 0 auto; position: relative; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--haupt-text); }
+button.mu-wahl:active .mu-kreis { background: var(--haupt); }
+.mu-an .mu-kreis { background: #2e7d4f; border-color: #2e7d4f; }
+.mu-an .mu-kreis::after { content: ''; position: absolute; left: 7px; top: 2px; width: 6px; height: 12px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.mu-aus .mu-kreis { border-color: var(--leise); }
+.mu-aus .mu-kreis::after { content: ''; position: absolute; left: 5px; top: 10px; width: 12px; height: 2px; background: var(--leise); }
+.mu-nicht { flex: 0 0 auto; border: 0; background: transparent; color: var(--leise); font-size: .85rem; text-decoration: underline; padding: 6px 4px; }
+.mu-zurueck { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 36px; min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--leise); }
+.mu-vorher { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; min-height: 28px; font-size: .85rem; color: var(--leise); }
+.mu-zaehler { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; border-left: 6px solid var(--plus); }
+.mu-zaehler b { font-size: 1.2rem; color: var(--plus); }
+.mu-zaehler .mu-extra { color: var(--leise); font-size: .85rem; }
+.mu-zaehler.zuviel { border-left-color: var(--minus); }
+.mu-zaehler.zuviel b, .mu-zaehler.zuviel .mu-extra { color: var(--minus); }
 .mu-liste { list-style: none; padding-top: 2px; padding-bottom: 2px; }
 .mu-liste li { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--linie); }
 .mu-liste li:first-child { border-top: 0; }
 .mu-liste li span:nth-child(2) { flex: 0 0 7.5em; color: var(--leise); }
 .mu-liste .mu-tonne svg { width: 20px; height: 20px; }
-.mu-teststreifen { flex-wrap: wrap; }
 .mu-uhr { display: flex; gap: 4px; flex-wrap: wrap; }
 #hinweise { max-width: 640px; margin: 0 auto; padding: 0 8px; }
 #hinweise:not(:empty) { padding-top: 8px; }

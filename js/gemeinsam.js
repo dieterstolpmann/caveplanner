@@ -1,7 +1,7 @@
 // Gemeinsames für alle Bausteine: Daten, „wer bin ich“, kleine Helfer, Standard-Dialoge und die Sicherung.
 // Veränderliche Werte (S, ich, FT) lesen die Bausteine direkt; ändern geht nur über die setze…-Funktionen.
 import { t } from './i18n.js';
-import { KONTO } from './rechnen.js';
+import { KONTO, uebertragEintraege } from './rechnen.js';
 import { speicher } from './speicher.js';
 
 export const ICH_KEY = 'haushalt.ich';
@@ -13,7 +13,11 @@ export let S = speicher.daten();
 export let FT = null; // Finanz-Testmodus: die Kopie auf diesem Gerät (finanz-test.js), sonst null
 export const setzeFT = x => { FT = x; };
 export const finanz = () => FT ?? speicher; // hierhin gehen alle Änderungen an den Finanzen
-export const ladeS = () => { S = FT ? { ...speicher.daten(), ...FT.daten() } : speicher.daten(); };
+// S.eintraege enthält zusätzlich die Übertrags-Zeilen aus den Abschlüssen (Feld „uebertrag“): nur ansehen und rechnen, nie speichern
+export const ladeS = () => {
+  const d = FT ? { ...speicher.daten(), ...FT.daten() } : speicher.daten();
+  S = { ...d, eintraege: [...d.eintraege, ...uebertragEintraege(d.abschluesse)] };
+};
 
 export let ich = localStorage.getItem(ICH_KEY);
 export const setzeIch = id => { ich = id; };

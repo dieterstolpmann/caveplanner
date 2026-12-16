@@ -16,8 +16,10 @@ export default {
       <h3>Daten</h3>
       <p>„Sicherung speichern“ hebt eine Kopie von Finanzen und Haushalt auf. <b>Vorsicht:</b> „Alle Daten löschen“ gilt bei der gemeinsamen Datenbank für alle. Einkaufslisten und Müllkalender sind bei beidem nicht dabei.</p>`,
     'hilfe.text.muell': `
-      <h3>Haken setzen</h3>
-      <p>Tippe auf <b>Rausgestellt</b>, sobald die Tonne oder der Sack draußen ist. Ab dem Abholtag gibt es dann <b>Reingeholt</b>. Lohnt sich die Abholung nicht, wähle <b>Nicht nötig</b>. Alle sehen, wer was angetippt hat, und jeder darf jeden Haken zurücknehmen.</p>
+      <h3>Abhaken</h3>
+      <p>Tippe auf den Kreis bei <b>Rausgestellt</b>, sobald die Tonne oder der Sack draußen ist. Das geht frühestens drei Tage vor der Leerung. Danach steht an der Stelle <b>Reingeholt</b>, abhakbar ab dem Tag der Leerung. Lohnt sich die Abholung nicht, wähle <b>Nicht nötig</b>. Versehentlich getippt? Mit dem kleinen Pfeil ↶ nimmst du den Haken nach einer Rückfrage zurück, auch den von anderen.</p>
+      <h3>Restmüll-Zähler</h3>
+      <p>Oben siehst du, wie oft die Restmülltonne in diesem Jahr draußen war. Grün: noch im Preis enthalten. Rot: kostet extra. Im Menü stellst du ein, wie viele Leerungen im Preis stecken, und kannst den Stand richtigstellen.</p>
       <h3>Hinweise</h3>
       <p>Ab dem Vortag steht beim Öffnen der App oben ein Hinweis, bis jemand „Rausgestellt“ oder „Nicht nötig“ angetippt hat. Etwas, das draußen steht und noch nicht reingeholt ist, bleibt stehen. Die App schickt keine Benachrichtigungen aufs Handy.</p>
       <h3>Termine</h3>
@@ -30,7 +32,7 @@ export default {
       <h3>Abrechnung</h3>
       <p>Hier siehst du den Stand und wer wem wie viel überweisen sollte. Die Überweisung selbst trägst du nicht ein. Wer gemeinsame Konten hat, rechnet untereinander nicht ab.</p>
       <h3>Monat abschließen</h3>
-      <p>Das geht erst nach Monatsende. Die Einträge sind dann für alle gesperrt. Im <b>Archiv</b> kannst du den Abschluss per E-Mail senden oder rückgängig machen.</p>
+      <p>Das geht erst nach Monatsende. Die Einträge sind dann für alle gesperrt. Den offenen Betrag überweist ihr, oder du wählst <b>übertragen</b>: Dann zählt er ab dem 1. des nächsten Monats weiter. Im <b>Archiv</b> kannst du den Abschluss per E-Mail senden oder rückgängig machen.</p>
       <h3>Im Menü</h3>
       <p>Dort kannst du das <b>Gemeinschaftskonto</b> als Zahler anbieten (es wird nicht verrechnet), <b>Kategorien</b> pflegen und CSV-Dateien aus Flatastic importieren.</p>`,
     'hilfe.text.einkaufen': `

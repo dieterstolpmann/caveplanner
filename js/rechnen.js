@@ -166,6 +166,18 @@ export function offeneMonate(eintraege) {
 // Ein Monat darf erst abgeschlossen werden, wenn er vorbei ist (heuteIso = „JJJJ-MM-TT“).
 export const abschliessbar = (monat, heuteIso) => monat < monatVon(heuteIso);
 
+// ---------- Übertrag ----------
+// Statt zu überweisen, kann der offene Stand beim Abschluss auf den 1. des Folgemonats mitgenommen werden. Der Abschluss
+// merkt sich dafür nur die Posten (uebertrag: { am, posten: [{ von, an, betrag }] }). Angezeigt werden sie als Ausgleichs-Zeilen,
+// die nirgends als Eintrag gespeichert sind: Wird der Abschluss rückgängig gemacht, verschwinden sie damit von selbst.
+// „von“ ist, wer das Geld noch bekommt, „an“, wer es noch schuldet (so ergibt salden() wieder genau den Stand je Person).
+export const uebertragPosten = stand => ausgleichsvorschlag(stand).map(v => ({ von: v.an, an: v.von, betrag: v.betrag }));
+export const uebertragEintraege = abschluesse => abschluesse.flatMap(a => (a.uebertrag?.posten ?? []).map((p, i) => ({
+  id: `ue_${a.id}_${i}`, typ: 'ausgleich', datum: a.uebertrag.am, titel: '', ...p, uebertrag: a.id, herkunft: a.monat,
+  // ist der Folgemonat abgeschlossen, gehört die Zeile zu dessen Abschluss
+  abschluss: abschluesse.find(b => b.monat === monatVon(a.uebertrag.am))?.id,
+})));
+
 // Erster Tag des Folgemonats („JJJJ-MM-TT“) – ab da ist der Monat abschließbar
 export function ersterTagNach(monat) {
   const [j, m] = monat.split('-').map(Number);

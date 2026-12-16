@@ -4,7 +4,7 @@ import {
 } from './i18n.js';
 import {
   KONTO, parseBetrag, teile, salden, gruppenStaende, gruppenAusgleich, offene, summen, zeitraum,
-  monatVon, offeneMonate, abschliessbar, ersterTagNach,
+  monatVon, offeneMonate, abschliessbar, ersterTagNach, uebertragPosten,
 } from './rechnen.js';
 import { standText, mailLink, abschlussText } from './bericht.js';
 import { parseCsv, flatasticZuEintraegen } from './import.js';
@@ -24,7 +24,7 @@ let neuerAbschluss = null; // frisch gemachter Kassensturz: in „Abschlüsse“
 const gruppenListe = stand => gruppenStaende(stand, S.personen).map(g => ({ ...g, name: namenListe(g.mitglieder.map(name)) }));
 const meineGruppe = stand => gruppenListe(stand).find(g => g.mitglieder.includes(ich));
 // Ändern und Löschen: nur eigene Einträge, solange noch kein Kassensturz gemacht wurde
-const darfAendern = e => !e.abschluss && !!ich && e.angelegtVon === ich;
+const darfAendern = e => !e.abschluss && !e.uebertrag && !!ich && e.angelegtVon === ich;
 
 // Finanzen → Übersicht: kurzer Stand und die offenen Einträge
 function zeichneFinanzUebersicht() {
@@ -86,6 +86,8 @@ function zeichneUebersicht() {
   return html;
 }
 
+const uebertragTitel = e => t('app.ei.uebertrag', { monat: monatUeberschrift(e.herkunft + '-01') });
+
 // Eine Zeile in der Eintragsliste (auch im Abschluss-Archiv, dort ohne Antippen)
 function eintragZeile(e, antippbar) {
   let titel;
@@ -93,8 +95,8 @@ function eintragZeile(e, antippbar) {
   let betrag;
   let klasse = '';
   if (e.typ === 'ausgleich') {
-    titel = t('app.ei.ausgleichTitel', { von: name(e.von), an: name(e.an) });
-    unten = datumTag(e.datum);
+    titel = e.uebertrag ? uebertragTitel(e) : t('app.ei.ausgleichTitel', { von: name(e.von), an: name(e.an) });
+    unten = e.uebertrag ? `${datumTag(e.datum)} · ${t('app.ei.schuldet', { wer: name(e.an), an: name(e.von) })}` : datumTag(e.datum);
     betrag = geld(e.betrag);
     klasse = 'ausgleich';
   } else {
@@ -128,7 +130,7 @@ function filtereListe() {
   const q = suchtext.trim().toLowerCase();
   const liste = sortiert(offene(S.eintraege).filter(e => !e.geloescht)).filter(e => {
     if (!q) return true;
-    const text = [e.titel, e.kategorie, e.zahler && name(e.zahler), e.von && name(e.von), e.an && name(e.an)].join(' ').toLowerCase();
+    const text = [e.titel, e.uebertrag && uebertragTitel(e), e.kategorie, e.zahler && name(e.zahler), e.von && name(e.von), e.an && name(e.an)].join(' ').toLowerCase();
     return text.includes(q);
   });
   let html = '';
@@ -163,7 +165,10 @@ function zeichneAbschluesse() {
         `<li><span>${esc(p.name)}</span><strong class="${standKlasse(p.betrag)}">${esc(standText(p.betrag))}</strong></li>`))}`;
     }
     html += `<h3>${esc(t('app.ab.ueberweisungen'))}</h3>`;
-    html += a.ueberweisungen.length
+    if (a.uebertrag) {
+      html += `<p class="leise">${esc(t('app.ab.uebertragen', { datum: datumKurz(a.uebertrag.am) }))}</p>`
+        + zeilen(a.uebertrag.liste.map(v => `<li><span>${esc(t('app.ei.schuldet', { wer: v.vonName, an: v.anName }))}</span><strong>${esc(geld(v.betrag))}</strong></li>`));
+    } else html += a.ueberweisungen.length
       ? zeilen(a.ueberweisungen.map(v => `<li><span>${esc(t('app.ue.ueberweist', { von: v.vonName, an: v.anName }))}</span><strong>${esc(geld(v.betrag))}</strong></li>`))
       : `<p class="leise">${esc(t('app.ue.nichts'))}</p>`;
     html += `<div class="knoepfe links"><a class="knopf prim" href="${esc(mailLink(a, personenMitMail()))}">${esc(t('app.ab.mail'))}</a>
@@ -179,25 +184,6 @@ function zeichneAbschluesse() {
 const kontoKennung = () => speicher.benutzer()?.email?.toLowerCase() ?? 'lokal';
 const testGeaendert = () => { ladeS(); zeichneBeiDaten(); };
 
-const finanzStreifen = () => FT ? `<div class="ek-teststreifen" role="status"><span>${esc(t('app.ftest.streifen'))}</span><button type="button" class="sek klein" data-aktion="ftest-ende">${esc(t('app.ftest.endeKurz'))}</button></div>` : '';
-
-function finanzTestKarte() {
-  if (!speicher.debug()) return '';
-  const knopf = (aktion, text) => `<button type="button" class="sek testknopf" data-aktion="${aktion}">${esc(t(text))}</button>`;
-  return `<section class="karte"><div class="ek-menue">${FT ? knopf('ftest-neu', 'app.ftest.neu') + knopf('ftest-ende', 'app.ftest.ende') : knopf('ftest-an', 'app.ftest.an')}</div></section>`;
-}
-
-function finanzTestEin() {
-  if (!speicher.debug()) return;
-  setzeFT(testStarten(speicher.daten(), kontoKennung(), testGeaendert));
-  ladeS(); zeichne();
-}
-// Verwirft die Testkopie und stellt die echte Person wieder her
-function finanzTestVerwerfen() {
-  testBeenden(); setzeFT(null);
-  setzeIch(localStorage.getItem(ICH_KEY));
-  ladeS(); festeWahl();
-}
 
 // ---------- Eintrag nur ansehen (fremd oder abgeschlossen) ----------
 
@@ -217,10 +203,14 @@ function zeigeEintrag(e) {
   }
   if (e.angelegtVon) z += zeile(t('app.view.angelegt'), name(e.angelegtVon));
   if (e.geaendertVon) z += zeile(t('app.view.geaendert'), name(e.geaendertVon));
-  const hinweis = e.abschluss ? t('app.view.gesperrt') : t('app.view.fremd', { wer: e.angelegtVon ? name(e.angelegtVon) : '?' });
+  if (e.uebertrag) {
+    z = zeile(t('app.view.art'), uebertragTitel(e)) + zeile(t('app.view.schuldet'), name(e.an)) + zeile(t('app.view.bekommt'), name(e.von))
+      + zeile(t('app.form.betrag'), geld(e.betrag)) + zeile(t('app.form.datum'), datumKurz(e.datum));
+  }
+  const hinweis = e.uebertrag ? t('app.view.uebertrag') : e.abschluss ? t('app.view.gesperrt') : t('app.view.fremd', { wer: e.angelegtVon ? name(e.angelegtVon) : '?' });
   dlg.onclick = ev => { if (ev.target.closest('[data-f="schliessen"]')) dlg.close(); };
   dlg.oninput = null; dlg.onchange = null;
-  dlg.innerHTML = `<h2>${esc(e.typ === 'ausgleich' ? t('app.typ.ausgleich') : e.titel)}</h2><ul class="zeilen">${z}</ul>
+  dlg.innerHTML = `<h2>${esc(e.uebertrag ? t('app.ei.uebertragKurz') : e.typ === 'ausgleich' ? t('app.typ.ausgleich') : e.titel)}</h2><ul class="zeilen">${z}</ul>
     <p class="leise">${esc(hinweis)}</p>
     <div class="knoepfe"><button type="button" class="prim" data-f="schliessen">${esc(t('app.schliessen'))}</button></div>`;
   dlg.showModal();
@@ -390,27 +380,40 @@ async function monatAbschliessen(monat) {
   const liste = vorschlag.length
     ? `<ul class="zeilen">${vorschlag.map(v => `<li><span>${esc(t('app.ue.ueberweist', { von: v.vonName, an: v.anName }))}</span><strong>${esc(geld(v.betrag))}</strong></li>`).join('')}</ul>`
     : `<p class="leise">${esc(t('app.ue.nichts'))}</p>`;
+  // Übertrag statt Überweisung: nur wenn es etwas auszugleichen gibt und der Folgemonat noch offen ist
+  const am = ersterTagNach(monat);
+  const uebertragbar = vorschlag.length > 0 && !S.abschluesse.some(a => a.monat === monatVon(am));
+  const wahl = (wert, text, an) => `<label class="schalter"><input type="radio" name="ksWie" value="${wert}"${an ? ' checked' : ''}> <span>${esc(text)}</span></label>`;
+  const wie = uebertragbar ? `<h3>${esc(t('app.ks.wie'))}</h3>${wahl('geld', t('app.ks.ueberweisen'), true)}${wahl('uebertrag', t('app.ks.uebertragen', { datum: datumKurz(am) }))}` : '';
   const ok = await bestaetige(t('app.ks.titel', { monat: bez }),
-    `<p>${esc(t('app.ks.text', { monat: bez }))}</p>${staende}<h3>${esc(t('app.ab.ueberweisungen'))}</h3>${liste}`, t('app.ks.abschliessen'));
+    `<p>${esc(t('app.ks.text', { monat: bez }))}</p>${staende}<h3>${esc(t('app.ab.ueberweisungen'))}</h3>${liste}${wie}`, t('app.ks.abschliessen'));
   if (!ok) return;
+  const uebertragen = uebertragbar && $('#bestaetigung input[name=ksWie]:checked')?.value === 'uebertrag';
   const id = neueId();
   await finanz().setzeAbschluss({
     id, monat, datum: heute(), bezeichnung: bez, von: zr.von, bis: zr.bis, anzahl: aktiv.length,
     gruppen: gruppen.map(g => ({ name: g.name, betrag: g.betrag, mitglieder: g.mitglieder.length })),
     einzel: S.personen.map(p => ({ name: p.name, betrag: stand[p.id] ?? 0 })),
-    ueberweisungen: vorschlag,
+    ueberweisungen: uebertragen ? [] : vorschlag,
+    ...(uebertragen ? { uebertrag: { am, posten: uebertragPosten(stand), liste: vorschlag.map(v => ({ vonName: v.vonName, anName: v.anName, betrag: v.betrag })) } } : {}),
   });
   // auch gelöschte Einträge dieses Monats werden mit abgeschlossen, damit sie nicht später in den Monat zurückkehren
-  await finanz().setzeEintraege(imMonat.map(e => ({ ...e, abschluss: id })));
+  await finanz().setzeEintraege(imMonat.filter(e => !e.uebertrag).map(e => ({ ...e, abschluss: id })));
   neuerAbschluss = id;
   geheZu('finanzen', 'archiv');
   zeichne();
 }
 
 async function abschlussWiederOeffnen(id) {
-  const ok = await bestaetige(t('app.ab.wiederOeffnenTitel'), `<p>${esc(t('app.ab.wiederOeffnenText'))}</p>`, t('app.ab.wiederOeffnen'));
+  const a = S.abschluesse.find(x => x.id === id);
+  if (!a) return;
+  // Steckt der übertragene Betrag schon in einem neueren Abschluss, muss der zuerst weg – sonst würde er doppelt zählen
+  const danach = a.uebertrag && S.abschluesse.find(b => b.monat === monatVon(a.uebertrag.am));
+  if (danach) return meldung(t('app.ab.wiederOeffnen'), `<p>${esc(t('app.ab.erstNeueren', { monat: danach.bezeichnung }))}</p>`);
+  const text = t('app.ab.wiederOeffnenText') + (a.uebertrag ? ' ' + t('app.ab.uebertragWeg') : '');
+  const ok = await bestaetige(t('app.ab.wiederOeffnenTitel'), `<p>${esc(text)}</p>`, t('app.ab.wiederOeffnen'));
   if (!ok) return;
-  const betroffen = S.eintraege.filter(e => e.abschluss === id).map(e => { const { abschluss, ...rest } = e; return rest; });
+  const betroffen = S.eintraege.filter(e => e.abschluss === id && !e.uebertrag).map(e => { const { abschluss, ...rest } = e; return rest; });
   await finanz().setzeEintraege(betroffen);
   await finanz().loescheAbschluss(id);
   geheZu('finanzen', 'abrechnung');
@@ -444,7 +447,6 @@ async function csvEinlesen(datei) {
 function einstellungen() {
   const papierkorb = S.eintraege.filter(e => e.geloescht && !e.abschluss && e.angelegtVon === ich);
   let html = '';
-  html += finanzStreifen() + finanzTestKarte();
   html += `<section class="karte"><label class="schalter"><input type="checkbox" id="kontoAktiv" ${S.kontoAktiv ? 'checked' : ''}> ${esc(t('app.es.konto'))}</label></section>`;
   html += `<section class="karte"><h2>${esc(t('app.es.kategorien'))}</h2>
     <p class="leise">${esc(t('app.es.kategorienHinweis'))}</p>
@@ -473,7 +475,7 @@ export const finanzen = {
   block: 'app.es.blockFinanzen',
   tabs: tab => FINANZ_TABS.map(x =>
     `<button type="button" role="tab" data-tab="${x}" aria-selected="${x === tab}">${esc(t('app.tab.' + x))}</button>`).join(''),
-  zeichne: tab => finanzStreifen() + { uebersicht: zeichneFinanzUebersicht, abrechnung: zeichneUebersicht, archiv: zeichneAbschluesse }[tab](),
+  zeichne: tab => ({ uebersicht: zeichneFinanzUebersicht, abrechnung: zeichneUebersicht, archiv: zeichneAbschluesse })[tab](),
   nachZeichnen: tab => { if (tab === 'uebersicht') filtereListe(); },
   // Oben rechts: Stand des eigenen gemeinsamen Kontos
   kopfStand() {
@@ -483,7 +485,7 @@ export const finanzen = {
   },
   neuKnopf: tab => tab === 'uebersicht',
   neu: () => oeffneFormular(null),
-  marke: () => (FT ? 'test' : ''),
+  marke: () => 'produktiv',
   einstellungen,
   aktionen: {
     'eintrag': d => oeffneFormular(d.id),
@@ -503,11 +505,6 @@ export const finanzen = {
       if (await bestaetige(t('app.es.endgueltigTitel'), `<p>${esc(t('app.es.endgueltigText'))}</p>`, t('app.loeschen'), true)) await finanz().loescheEintragEndgueltig(d.id);
     },
     'csv-import': () => $('#dateiCsv').click(),
-    'ftest-an': async () => {
-      if (await bestaetige(t('app.ftest.anTitel'), `<p>${esc(t('app.ftest.anText'))}</p>`, t('app.ftest.anJa'))) finanzTestEin();
-    },
-    'ftest-neu': () => finanzTestEin(),
-    'ftest-ende': () => { finanzTestVerwerfen(); zeichne(); },
   },
   eingabe(el) { if (el.id === 'suche') { suchtext = el.value; filtereListe(); } },
   async aenderung(el) {
@@ -516,12 +513,21 @@ export const finanzen = {
     else if (el.id === 'dateiCsv' && el.files[0]) { await csvEinlesen(el.files[0]); el.value = ''; }
   },
   seitenwechsel() { neuerAbschluss = null; },
-  datenGeaendert() { if (FT && !speicher.debug()) setzeFT(null); },
   testGemerkt: () => testGemerkt(),
-  testFortsetzen() { // Testmodus nach dem Neuladen weiterführen
-    if (!speicher.debug() || !testGemerkt()) return;
-    setzeFT(testFortsetzen(kontoKennung(), testGeaendert));
-    if (FT) setzeIch(testIch() ?? ich); else testBeenden();
+  testGespeichert: () => !!testFortsetzen(kontoKennung(), testGeaendert),
+  testBereit: () => true,
+  testEin() {
+    if (FT) return;
+    setzeFT(testFortsetzen(kontoKennung(), testGeaendert) ?? testStarten(speicher.daten(), kontoKennung(), testGeaendert));
+    setzeIch(testIch() ?? ich);
+    ladeS();
   },
-  testEnde: finanzTestVerwerfen,
+  // Zurück zu den echten Daten, dabei auch wieder als die echte Person
+  testAus() {
+    if (!FT) return;
+    setzeFT(null);
+    setzeIch(localStorage.getItem(ICH_KEY));
+    ladeS(); festeWahl();
+  },
+  testEnde: () => testBeenden(),
 };

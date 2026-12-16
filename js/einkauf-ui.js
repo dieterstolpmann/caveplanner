@@ -22,19 +22,6 @@ let Z = S.daten(); // in der gemeinsamen Datenbank anfangs null (Daten kommen gl
 const speichere = () => S.speichere(Z); // schreibt nur, was sich geändert hat, und wartet nicht auf die Antwort
 
 export const einkaufTest = () => S !== echt;
-// Testmodus nach dem Neuladen wieder aufnehmen (sobald Daten und Konto bekannt sind) bzw. verlassen, wenn das Konto ihn nicht sehen darf.
-// Gibt true zurück, wenn sich dabei etwas geändert hat.
-function testPruefen() {
-  if (S !== echt) {
-    if (speicher.debug()) return false;
-    S = echt; Z = S.daten(); return true;
-  }
-  if (!testGemerkt() || !echt.bereit() || !speicher.debug()) return false;
-  const a = testFortsetzen(echt.ich);
-  if (!a) { testBeenden(); return false; }
-  S = a; Z = S.daten(); return true;
-}
-
 let H = null; // Helfer aus app.js: { neuZeichnen, bestaetige, meldung }
 const HAKEN_SEKUNDEN = 5; // so lange bleibt ein abgehakter Eintrag mit grünem Haken stehen
 const ui = { nachklang: new Map(), text: '', block: null, frage: null, zu: new Set(), zeigeZuletzt: false, toastTimer: 0, kopfSig: '', erst: false, frisch: null, frischTimer: 0, keinKlick: false };
@@ -58,7 +45,6 @@ const ansichtVon = l => einfach(l) ? 'block' : l.ansicht ?? 'rundgang';
 
 // Reiter oben: eine Liste je Reiter, Farbe als Unterstrich
 export function einkaufTabs() {
-  testPruefen();
   if (!Z) return '';
   const akt = aktuelleListe();
   return E.aktiveListen(Z).map(l =>
@@ -207,17 +193,14 @@ const kopfSignatur = () => {
   return l ? JSON.stringify([l.id, l.farbe, l.schema, ansichtVon(l), Z.laden, Z.laeden.map(x => [x.id, x.name])]) : 'keine';
 };
 
-const teststreifen = () => einkaufTest() ? `<div class="ek-teststreifen" role="status"><span>${esc(t('einkauf.testStreifen'))}</span><button type="button" class="sek klein" data-ek="testEnde">${esc(t('einkauf.testEndeKurz'))}</button></div>` : '';
-
 export function zeichneEinkaufen() {
-  testPruefen();
   if (!Z) return `<p id="ekLaedt" class="leise mitte">${esc(t('einkauf.laedt'))}</p>`;
   ui.kopfSig = kopfSignatur();
   const liste = aktuelleListe();
-  if (!liste) return `${teststreifen()}<section class="karte"><p>${esc(t('einkauf.keineListe'))}</p><button class="prim breit" data-ek="neueListe">${esc(t('einkauf.neueListe'))}</button></section>`;
+  if (!liste) return `<section class="karte"><p>${esc(t('einkauf.keineListe'))}</p><button class="prim breit" data-ek="neueListe">${esc(t('einkauf.neueListe'))}</button></section>`;
   const rund = ansichtVon(liste) === 'rundgang';
   const laden = liste.schema === 'supermarkt' && rund;
-  return `${teststreifen()}${EINGABE_OBEN ? `<section class="karte ek-eingabe" style="--lf:${esc(liste.farbe)}">
+  return `${EINGABE_OBEN ? `<section class="karte ek-eingabe" style="--lf:${esc(liste.farbe)}">
       <form id="ekForm" autocomplete="off"><div class="reihe"><input id="ekText" type="text" value="${esc(ui.text)}" placeholder="${esc(eingabeText(liste))}" enterkeyhint="done" autocapitalize="sentences" autocomplete="off" aria-label="${esc(t('einkauf.platzhalter'))}">
       <button type="submit" class="prim" aria-label="${esc(t('einkauf.hinzufuegen'))}">＋</button></div></form>
       <div id="ekVorschlaege">${vorschlagHtml()}</div>
@@ -564,19 +547,12 @@ function ladenDialog(neu) {
   if (neu) setTimeout(() => $('#ekLadenName')?.focus(), 50);
 }
 
-// Testmodus-Knöpfe (rot markiert), nur im Debug Mode
-const testKnoepfe = () => !speicher.debug() ? '' : einkaufTest()
-  ? `<button type="button" class="sek testknopf" data-ek="testNeu">${esc(t('einkauf.testNeu'))}</button><button type="button" class="sek testknopf" data-ek="testEnde">${esc(t('einkauf.testEnde'))}</button>`
-  : `<button type="button" class="sek testknopf" data-ek="testAn">${esc(t('einkauf.testAn'))}</button>`;
-
-// Menü → Einkaufen: die Einstellungen dieses Teilbereichs (Vorgaben, Abteilungen, Testmodus)
+// Menü → Einkaufen: die Einstellungen dieses Teilbereichs (Vorgaben, Abteilungen)
 export function einkaufEinstellungen() {
-  testPruefen();
   if (!Z) return `<section class="karte"><p id="ekEinstLaedt" class="leise">${esc(t('einkauf.laedt'))}</p></section>`;
-  return `${teststreifen()}<section class="karte"><div class="ek-menue">
+  return `<section class="karte"><div class="ek-menue">
     <button type="button" class="sek" data-ek="vorgabenEditor">${esc(t('einkauf.vorgabenEditor', { n: Object.keys(Z.katalog).length }))}</button>
-    <button type="button" class="sek" data-ek="abtVerwaltenMenue">${esc(t('einkauf.abtVerwalten'))}</button>
-    ${testKnoepfe()}</div><p class="leise">${esc(t('einkauf.einstHinweis'))}</p></section>`;
+    <button type="button" class="sek" data-ek="abtVerwaltenMenue">${esc(t('einkauf.abtVerwalten'))}</button></div><p class="leise">${esc(t('einkauf.einstHinweis'))}</p></section>`;
 }
 
 function mehrDialog() {
@@ -592,7 +568,6 @@ function mehrDialog() {
       <button type="button" class="sek" data-ek="vorgabenExport">${esc(t('einkauf.vorgabenExport', { n: Object.keys(Z.katalog).length }))}</button>
       <button type="button" class="sek" data-ek="dateiWaehlen">${esc(t('einkauf.dateiEinspielen'))}</button>
       <button type="button" class="gefahr" data-ek="zuruecksetzen">${esc(t('einkauf.zuruecksetzen'))}</button>
-      ${testKnoepfe()}
     </div><input type="file" id="ekDatei" accept=".json,application/json" hidden>
     <div class="knoepfe"><button type="button" class="prim" data-ek="schliessen">${esc(t('app.schliessen'))}</button></div>`);
 }
@@ -1028,15 +1003,6 @@ function klick(ev) {
       alles(); break;
     }
     case 'ersteNeu': { const { frisch } = dz; schliesse(); localStorage.setItem(ALT_ERLEDIGT, '1'); frisch(); break; }
-    case 'testAn':
-      schliesse();
-      H.bestaetige(t('einkauf.testAnTitel'), `<p>${esc(t('einkauf.testAnText'))}</p>`, t('einkauf.testAnJa'), false).then(ja => { if (ja) testEin(); });
-      break;
-    case 'testNeu': schliesse(); testEin(); break;
-    case 'testEnde':
-      schliesse();
-      testBeenden(); S = echt; Z = S.daten();
-      testAufraeumen(); H.neuZeichnen(); break;
     case 'schliessen': schliesse(); break;
     default: return false;
   }
@@ -1046,18 +1012,17 @@ function klick(ev) {
 // ---------- Testmodus ----------
 
 const testAufraeumen = () => { ui.text = ''; ui.block = null; ui.frage = null; ui.nachklang.forEach(clearTimeout); ui.nachklang.clear(); E.halten.clear(); };
-// Frische Kopie der echten Listen ziehen und damit weiterarbeiten
+// Alte Meldung („Rückgängig“) gehört zum bisherigen Datenbestand
+const testWechsel = () => { testAufraeumen(); document.querySelector('#ekToast')?.remove(); };
 function testEin() {
-  if (!speicher.debug() || !echt.bereit()) return;
-  S = testStarten(echt.daten(), echt.ich); Z = S.daten();
-  testAufraeumen(); H.neuZeichnen();
+  if (einkaufTest()) return;
+  S = testFortsetzen(echt.ich) ?? testStarten(echt.daten(), echt.ich); Z = S.daten();
+  testWechsel();
 }
-
-// Für den Schalter „Debug Mode“ (app.js): läuft ein Test, und ihn beenden
-export const einkaufTestGemerkt = () => testGemerkt();
-export function einkaufTestEnde() {
-  testBeenden();
-  if (S !== echt) { S = echt; Z = S.daten(); testAufraeumen(); }
+function testAus() {
+  if (!einkaufTest()) return;
+  S = echt; Z = S.daten();
+  testWechsel();
 }
 
 // ---------- Erster Start in der gemeinsamen Datenbank ----------
@@ -1088,7 +1053,6 @@ function ersteBefuellung() {
 
 // Neue Daten (eigene oder von den anderen): nur die Liste neu zeichnen, damit das Eingabefeld und seine Tastatur bleiben
 function nachAenderung() {
-  if (testPruefen()) { H.neuZeichnen(); return; }
   if (einkaufTest()) return; // Änderungen der anderen an den echten Listen gehen den Testmodus nichts an
   Z = S.daten();
   ersteBefuellung();
@@ -1332,7 +1296,6 @@ function tabEnde(ev) {
 export function einkaufInit(helfer) {
   H = helfer;
   echt.beiAenderung(nachAenderung);
-  testPruefen();
   document.addEventListener('click', ev => { if (klick(ev)) ev.stopPropagation(); }, true);
   document.addEventListener('submit', ev => {
     if (ev.target.id === 'ekForm') { ev.preventDefault(); abschicken(); }
@@ -1387,6 +1350,10 @@ export const einkaufen = {
   zeichne: () => zeichneEinkaufen(),
   einstellungen: () => einkaufEinstellungen(),
   marke: () => (einkaufTest() ? 'test' : 'produktiv'),
-  testGemerkt: () => einkaufTestGemerkt(),
-  testEnde: () => einkaufTestEnde(),
+  testGemerkt: () => testGemerkt(),
+  testGespeichert: () => !!testFortsetzen(echt.ich),
+  testBereit: () => echt.bereit(),
+  testEin,
+  testAus,
+  testEnde: () => testBeenden(),
 };

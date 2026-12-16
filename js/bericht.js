@@ -1,5 +1,5 @@
 // Text zum Abschluss für E-Mail und „Teilen“. Keine Oberfläche, nur Text.
-import { t, geld, datumKurz } from './i18n.js';
+import { t, geld, datumKurz, monatUeberschrift } from './i18n.js';
 
 export function standText(v) {
   if (v > 0) return t('app.bekommt', { betrag: geld(v) });
@@ -15,10 +15,12 @@ export function abschlussText(a, eintraege = null, nameVon = id => id) {
     t('app.mail.staende'),
     ...a.gruppen.map(g => `${g.name}: ${standText(g.betrag)}`),
     '',
-    t('app.mail.ausgleich'),
-    ...(a.ueberweisungen.length
+    ...(a.uebertrag
+      ? [t('app.ab.uebertragen', { datum: datumKurz(a.uebertrag.am) }) + ':',
+        ...a.uebertrag.liste.map(u => `${t('app.ei.schuldet', { wer: u.vonName, an: u.anName })}: ${geld(u.betrag)}`)]
+      : [t('app.mail.ausgleich'), ...(a.ueberweisungen.length
       ? a.ueberweisungen.map(u => `${t('app.ue.ueberweist', { von: u.vonName, an: u.anName })}: ${geld(u.betrag)}`)
-      : [t('app.mail.nichts')]),
+      : [t('app.mail.nichts')])]),
   ];
   if (a.gruppen.some(g => g.mitglieder > 1)) {
     zeilen.push('', t('app.mail.einzel'), ...a.einzel.map(p => `${p.name}: ${standText(p.betrag)}`));
@@ -26,7 +28,8 @@ export function abschlussText(a, eintraege = null, nameVon = id => id) {
   if (eintraege) {
     zeilen.push('', t('app.mail.eintraege'));
     for (const e of eintraege) {
-      const was = e.typ === 'ausgleich' ? t('app.ei.ausgleichTitel', { von: nameVon(e.von), an: nameVon(e.an) }) : e.titel;
+      const was = e.uebertrag ? `${t('app.ei.uebertrag', { monat: monatUeberschrift(e.herkunft + '-01') })} (${t('app.ei.schuldet', { wer: nameVon(e.an), an: nameVon(e.von) })})`
+        : e.typ === 'ausgleich' ? t('app.ei.ausgleichTitel', { von: nameVon(e.von), an: nameVon(e.an) }) : e.titel;
       const wer = e.typ === 'ausgleich' ? '' : ` (${nameVon(e.zahler)})`;
       zeilen.push(`${datumKurz(e.datum)}  ${was}${wer}  ${e.typ === 'einnahme' ? '+' : ''}${geld(e.betrag)}`);
     }

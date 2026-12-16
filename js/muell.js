@@ -7,7 +7,8 @@
 export const SORTEN = ['restmuell', 'papier', 'glas', 'gelb', 'bio', 'schrott', 'schadstoff'];
 export const MIT_HAKEN = new Set(['restmuell', 'papier', 'glas', 'gelb', 'bio']); // die anderen sind nur Termine
 export const RUECKBLICK = 5; // so viele Tage bleibt Vergangenes sichtbar
-export const VORSCHAU = 7; // so viele Tage im Voraus stehen die Haken-Knöpfe bereit
+export const RAUS_AB = 3; // frühestens so viele Tage vor der Leerung darf rausgestellt werden (so weit reichen auch die Karten)
+export const INKLUSIVE = 6; // Restmüll-Leerungen je Jahr, die im Preis stecken (im Menü änderbar)
 
 export const schluessel = t => t.d + '_' + t.s;
 
@@ -17,6 +18,14 @@ export function plusTage(iso, n) {
 }
 
 const ordne = liste => [...liste].sort((a, b) => a.d.localeCompare(b.d) || SORTEN.indexOf(a.s) - SORTEN.indexOf(b.s));
+
+export const rausAb = d => plusTage(d, -RAUS_AB);
+export const darfRaus = (d, heute) => heute >= rausAb(d);
+export const darfRein = (d, heute) => heute >= d; // frühestens am Tag der Leerung
+
+// Wie oft stand die Restmülltonne in diesem Jahr draußen? Gezählt nach dem Abholtag, aus den Haken (überleben jeden Import).
+export const restLeerungen = (haken, jahr) =>
+  Object.entries(haken).filter(([k, h]) => k.startsWith(jahr + '-') && k.endsWith('_restmuell') && h.raus).length;
 
 // ---------- CSV des Abfuhrbetriebs: eine Spalte je Sorte, „;“, Datum TT.MM.JJJJ, Spalten unterschiedlich lang ----------
 
@@ -67,12 +76,13 @@ const haengt = (t, h) => MIT_HAKEN.has(t.s) && !!h?.raus && !h.rein;
 
 export function aufteilen(termine, haken, heute) {
   const ab = plusTage(heute, -RUECKBLICK);
-  const bis = plusTage(heute, VORSCHAU);
+  const bis = plusTage(heute, RAUS_AB);
   const aktuell = [];
   const spaeter = [];
   for (const t of ordne(termine)) {
-    if (t.d > bis) spaeter.push(t);
-    else if (t.d >= ab || haengt(t, haken[schluessel(t)])) aktuell.push(t);
+    const h = haken[schluessel(t)];
+    if (t.d > bis && !(h?.raus || h?.nicht)) spaeter.push(t); // ein schon gesetzter Haken bleibt erreichbar
+    else if (t.d >= ab || haengt(t, h)) aktuell.push(t);
   }
   return { aktuell, spaeter };
 }
@@ -91,3 +101,7 @@ export function hinweise(termine, haken, heute) {
   }
   return liste;
 }
+
+// Stand des Zählers: eine im Menü eingestellte Korrektur je Jahr („vorlauf“, z. B. Leerungen vor dem Start der App)
+// plus die abgehakten Leerungen. Die Korrektur darf negativ sein, der Stand nie.
+export const zaehlerStand = (daten, jahr) => Math.max(0, (daten.vorlauf?.[jahr] ?? 0) + restLeerungen(daten.haken, jahr));
