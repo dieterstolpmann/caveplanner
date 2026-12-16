@@ -2,7 +2,8 @@
 //
 // Aufgabe: { id, text, faellig: 'JJJJ-MM-TT'|null, wer: [Personen] (leer = egal), wichtig, vorlauf (Tage),
 //            wdh: null | Wiederholung, angelegt: {von, am}, erledigt: {von, am}|null,
-//            zuletzt: {von, am, war}|null (letztes Abhaken einer Wiederholung), ruht: { Person: {bis: 'JJJJ-MM-TTTHH:MM'|null} } }
+//            zuletzt: {von, am, war, plan?}|null (letztes Abhaken einer Wiederholung), ruht: { alle: {bis: 'JJJJ-MM-TTTHH:MM'|null} } (früher je Person, gilt weiter),
+//            plan?: ursprünglicher Termin einer verschobenen Wiederholung (damit der Rhythmus bleibt) }
 // Wiederholung (feste Termine):  { art: 'tag', n }               alle n Tage
 //                                { art: 'woche', n, wtag }       wtag 0 = Montag … 6 = Sonntag
 //                                { art: 'monatTag', n, tag }     am tag. des Monats (kürzere Monate: Monatsletzter)
@@ -62,10 +63,10 @@ const schritt = (w, d) => {
 };
 
 // Nächster Termin nach dem Abhaken. Liegengebliebenes stapelt sich nicht: der neue Termin liegt immer in der Zukunft
-// und nie vor dem gerade abgehakten (auch wenn früher erledigt).
-export function naechsterTermin(w, faellig, heute) {
+// und nie vor dem gerade abgehakten (auch wenn früher erledigt). „bisher“: der verschobene Termin, wenn er von „faellig“ abweicht.
+export function naechsterTermin(w, faellig, heute, bisher = faellig) {
   if (w.art === 'nach') return w.einheit === 'monate' ? plusMonate(heute, w.n) : plusTage(heute, w.n * (w.einheit === 'wochen' ? 7 : 1));
-  const grenze = faellig && faellig > heute ? faellig : heute;
+  const grenze = [faellig, bisher, heute].filter(Boolean).sort().pop();
   let d = faellig ?? ersterTermin(w, heute);
   while (d <= grenze) d = schritt(w, d);
   return d;
@@ -76,10 +77,13 @@ export function naechsterTermin(w, faellig, heute) {
 export function abhaken(a, von, am) {
   if (!a.wdh) return { erledigt: { von, am }, ruht: {} };
   const heute = am.slice(0, 10);
-  return { faellig: naechsterTermin(a.wdh, a.faellig, heute), zuletzt: { von, am, war: a.faellig ?? heute }, ruht: {} };
+  return {
+    faellig: naechsterTermin(a.wdh, a.plan ?? a.faellig, heute, a.faellig), ruht: {},
+    zuletzt: { von, am, war: a.faellig ?? heute, ...(a.plan && { plan: a.plan }) }, ...(a.plan && { plan: null }),
+  };
 }
 
-export const zuruecknehmen = a => (a.wdh ? { faellig: a.zuletzt.war, zuletzt: null } : { erledigt: null });
+export const zuruecknehmen = a => (a.wdh ? { faellig: a.zuletzt.war, zuletzt: null, ...(a.zuletzt.plan && { plan: a.zuletzt.plan }) } : { erledigt: null });
 
 // ---------- Anzeige ----------
 
@@ -87,7 +91,7 @@ export const betrifft = (a, person) => !a.wer?.length || a.wer.includes(person);
 
 // jetzt: 'JJJJ-MM-TTTHH:MM'
 export function ruht(a, person, jetzt) {
-  const r = a.ruht?.[person];
+  const r = a.ruht?.alle ?? a.ruht?.[person];
   return !!r && (!r.bis || jetzt < r.bis);
 }
 
@@ -127,6 +131,15 @@ export function ruheBis(wahl, jetzt, datum) {
   if (wahl === 'woche') return plusTage(heute, 7) + 'T00:00';
   if (wahl === 'datum') return datum + 'T00:00';
   return null;
+}
+
+// Verschieben: neuer Termin für alle. Liegt er innerhalb des Vorlaufs, ruht der Hinweis bis dahin.
+export function verschieben(a, neu, heute) {
+  return {
+    faellig: neu,
+    ...(a.wdh && { plan: a.plan ?? a.faellig ?? null }),
+    ruht: dran({ ...a, faellig: neu }, heute) ? { alle: { bis: neu + 'T00:00' } } : {},
+  };
 }
 
 // Vorschlag für die Auswahlfelder, wenn eine Wiederholung neu gewählt wird: passend zum Datum

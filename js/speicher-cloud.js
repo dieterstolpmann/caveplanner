@@ -135,7 +135,7 @@ const muell = {
 };
 function starteTodo() {
   if (tdInnen) return;
-  tdInnen = erzeugeTodoCloud({ fb, db, hausRef, bei: () => tdHoerer.forEach(f => f()), meldeFehler });
+  tdInnen = erzeugeTodoCloud({ fb, db, hausRef, ich: meineMail(), bei: () => tdHoerer.forEach(f => f()), meldeFehler });
 }
 const todo = {
   daten: () => tdInnen?.daten() ?? null,

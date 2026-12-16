@@ -92,7 +92,7 @@ export default {
     'einkauf.pruefenKopf': 'Prüfen, ob noch genug da ist:',
     'einkauf.pruefenFeld': 'Vorher prüfen (haben wir noch genug?)',
     'einkauf.pruefenMarke': 'prüfen',
-    'einkauf.brauchenWir': 'Brauchen wir',
+    'einkauf.brauchenWir': 'Kaufen',
     'einkauf.habenGenug': 'Haben genug',
     'einkauf.abteilung': 'Abteilung',
     'einkauf.abtUnbekannt': '(noch keine)',

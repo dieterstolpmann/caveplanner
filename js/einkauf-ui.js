@@ -48,7 +48,7 @@ export function einkaufTabs() {
   if (!Z) return '';
   const akt = aktuelleListe();
   return E.aktiveListen(Z).map(l =>
-    `<button type="button" role="tab" data-ek="liste" data-id="${esc(l.id)}" aria-selected="${l === akt}" style="--lf:${esc(l.farbe)}"><i class="ek-punkt"></i>${esc(l.name)}${l.privat ? ` <small>${esc(t('einkauf.privatKurz'))}</small>` : ''}</button>`).join('')
+    `<button type="button" role="tab" data-ek="liste" data-id="${esc(l.id)}" aria-selected="${l === akt}" style="--lf:${esc(l.farbe)}"><span><i class="ek-punkt"></i>${esc(l.name)}</span>${l.privat ? `<small>${esc(t('einkauf.privatKurz'))}</small>` : ''}</button>`).join('')
     + `<button type="button" role="tab" data-ek="neueListe" aria-label="${esc(t('einkauf.neueListe'))}" aria-selected="false">＋</button>`;
 }
 
@@ -111,13 +111,13 @@ function vorherHtml(liste) {
   if (!kalt.length && !pruefen.length) return '';
   const pruefZeile = e => {
     const pfad = e.block ? E.blockPfad(liste, e.block).join(' › ') : '';
-    return `<li><span class="ek-ptext"><b>${esc(e.name)}</b>${e.menge ? ` <span class="ek-menge">${esc(e.menge)}</span>` : ''}${pfad ? ` <span class="leise">${esc(pfad)}</span>` : ''}</span>
+    return `<li><span class="ek-ptext"><b>${esc(e.name)}</b>${e.menge ? ` <span class="ek-menge">${esc(e.menge)}</span>` : ''}${pfad ? `<small class="leise">${esc(pfad)}</small>` : ''}</span>
       <span class="ek-pknoepfe"><button type="button" class="sek klein" data-ek="pruefenNoetig" data-id="${esc(e.id)}">${esc(t('einkauf.brauchenWir'))}</button>
-      <button type="button" class="sek klein" data-ek="pruefenGenug" data-id="${esc(e.id)}">${esc(t('einkauf.habenGenug'))}</button></span></li>`;
+      <button type="button" class="sek klein" data-ek="pruefenGenug" data-id="${esc(e.id)}" aria-label="${esc(t('einkauf.habenGenug'))}" title="${esc(t('einkauf.habenGenug'))}">✕</button></span></li>`;
   };
-  return `<section class="karte ek-vorher"><h3>${esc(t('einkauf.vorher'))}</h3>
+  return `<div class="ek-vorher">
     ${kalt.length ? `<p class="ek-kuehlbox"><b>❄️ ${esc(t('einkauf.kuehlbox'))}</b><span>${esc(t('einkauf.kuehlboxWas', { namen: kalt.map(e => e.name).join(', ') }))}</span></p>` : ''}
-    ${pruefen.length ? `<p class="ek-pkopf">${esc(t('einkauf.pruefenKopf'))}</p><ul class="ek-pliste">${pruefen.map(pruefZeile).join('')}</ul>` : ''}</section>`;
+    ${pruefen.length ? `<section class="karte ek-pruefen"><h3>${esc(t('einkauf.vorher'))}</h3><p class="ek-pkopf">${esc(t('einkauf.pruefenKopf'))}</p><ul class="ek-pliste">${pruefen.map(pruefZeile).join('')}</ul></section>` : ''}</div>`;
 }
 
 function listeHtml() {

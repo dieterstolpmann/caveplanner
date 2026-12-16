@@ -2,7 +2,7 @@
 import { t, datumTag, datumWochentag, namenListe } from './i18n.js';
 import { speicher } from './speicher.js';
 import {
-  BALD, plusTage, wochentag, ersterTermin, abhaken, zuruecknehmen, betrifft, ruht, dran, hinweise, einteilen, ruheBis, vorschlag, sauberWdh,
+  BALD, plusTage, wochentag, ersterTermin, abhaken, zuruecknehmen, verschieben, betrifft, ruht, dran, hinweise, einteilen, ruheBis, vorschlag, sauberWdh,
 } from './todo.js';
 import { testStarten, testFortsetzen, testGemerkt, testBeenden } from './todo-ablage.js';
 import { testTage, setzeTestTage } from './muell-ablage.js';
@@ -39,7 +39,7 @@ function datumText(d) {
   if (d === plusTage(stichtag(), -1)) return t('todo.gestern');
   return datumWochentag(d);
 }
-const werText = a => (a.wer?.length ? namenListe(a.wer.map(name)) : t('todo.egal'));
+const werText = a => (a.privat ? '🔒 ' + t('todo.privatKurz') : a.wer?.length ? namenListe(a.wer.map(name)) : t('todo.egal'));
 const ruheText = r => (!r.bis ? t('todo.ruhtImmer') : t('todo.ruhtBis', { wann: r.bis.endsWith('T00:00') ? datumText(r.bis.slice(0, 10)) : r.bis.slice(11, 16) }));
 const stempelText = s => datumTag(s.am.slice(0, 10)) + ', ' + s.am.slice(11, 16);
 
@@ -47,11 +47,12 @@ const stempelText = s => datumTag(s.am.slice(0, 10)) + ', ' + s.am.slice(11, 16)
 
 function zeile(a) {
   const ich_ = werBinIch();
-  const r = ruht(a, ich_, jetzt()) ? a.ruht[ich_] : null;
+  const r = ruht(a, ich_, jetzt()) ? a.ruht.alle ?? a.ruht[ich_] : null;
   const info = [a.faellig ? datumText(a.faellig) : '', werText(a), a.wdh ? '↻ ' + wdhText(a.wdh) : '', r ? '💤 ' + ruheText(r) : ''].filter(Boolean).join(' · ');
   return `<li class="td-zeile${a.faellig && a.faellig < stichtag() ? ' td-ueber' : ''}" data-id="${esc(a.id)}">
     <button type="button" class="td-haken" data-aktion="td-haken" data-id="${esc(a.id)}" aria-label="${esc(t('todo.erledigen', { text: a.text }))}"><span class="mu-kreis"></span></button>
-    <button type="button" class="td-text" data-aktion="td-offen" data-id="${esc(a.id)}"><b>${a.wichtig ? `<span class="td-stern" title="${esc(t('todo.wichtig'))}">★</span> ` : ''}${esc(a.text)}</b><small>${esc(info)}</small></button></li>`;
+    <button type="button" class="td-text" data-aktion="td-offen" data-id="${esc(a.id)}"><b>${a.wichtig ? `<span class="td-stern" title="${esc(t('todo.wichtig'))}">★</span> ` : ''}${esc(a.text)}</b><small>${esc(info)}</small></button>
+    <button type="button" class="mu-zurueck" data-aktion="td-loeschen" data-id="${esc(a.id)}" aria-label="${esc(t('todo.loeschen'))}" title="${esc(t('todo.loeschen'))}">✕</button></li>`;
 }
 
 const liste = zeilen => `<ul class="karte td-liste">${zeilen}</ul>`;
@@ -67,7 +68,8 @@ function abschnitt(art, anzahl, inhalt) {
 
 const fertigZeile = ({ a, stand }) => `<li class="td-zeile td-fertig" data-id="${esc(a.id)}"><span class="td-haken mu-an"><span class="mu-kreis"></span></span>
   <button type="button" class="td-text" data-aktion="td-offen" data-id="${esc(a.id)}"><b>${esc(a.text)}</b><small>${esc(t('todo.erledigtVon', { wer: name(stand.von), wann: stempelText(stand) }))}</small></button>
-  <button type="button" class="mu-zurueck" data-aktion="td-zurueck" data-id="${esc(a.id)}" aria-label="${esc(t('todo.zurueck'))}" title="${esc(t('todo.zurueck'))}">${ZURUECK}</button></li>`;
+  <button type="button" class="mu-zurueck" data-aktion="td-zurueck" data-id="${esc(a.id)}" aria-label="${esc(t('todo.zurueck'))}" title="${esc(t('todo.zurueck'))}">${ZURUECK}</button>
+  <button type="button" class="mu-zurueck" data-aktion="td-weg" data-id="${esc(a.id)}" aria-label="${esc(t('todo.loeschen'))}" title="${esc(t('todo.loeschen'))}">✕</button></li>`;
 
 function seite() {
   const d = daten();
@@ -104,13 +106,14 @@ function hinweisZeilen() {
 
 // ---------- „Später“ ----------
 
-// Knöpfe zum Zurückstellen (nur für mich)
+// Verschieben gibt einen neuen Termin, „Ausblenden“ lässt den Termin stehen. Beides gilt bei nicht privaten To-dos für alle.
 function spaeterTeil(a) {
-  const r = ruht(a, werBinIch(), jetzt()) ? a.ruht[werBinIch()] : null;
-  if (r) return `<p class="td-ruht">💤 ${esc(ruheText(r))} <button type="button" class="sek klein" data-aktion="td-wecken" data-id="${esc(a.id)}">${esc(t('todo.wecken'))}</button></p>`;
+  const r = ruht(a, werBinIch(), jetzt()) ? a.ruht.alle ?? a.ruht[werBinIch()] : null;
   const k = wahl => `<button type="button" class="chip" data-aktion="td-ruhe" data-id="${esc(a.id)}" data-wahl="${wahl}">${esc(t('todo.ruhe.' + wahl))}</button>`;
-  return `<label>${esc(t('todo.spaeterFrage'))}</label><div class="chips">${uhrzeit() < '18:00' ? k('abend') : ''}${k('morgen')}${k('tage3')}${k('woche')}${k('immer')}</div>
-    <label for="tdBis">${esc(t('todo.ruheDatum'))}</label><input type="date" id="tdBis" data-id="${esc(a.id)}" min="${plusTage(stichtag(), 1)}">`;
+  return `<label>${esc(t(a.privat ? 'todo.verschieben' : 'todo.verschiebenAlle'))}</label><div class="chips chips-zeile">${k('morgen')}${k('tage3')}${k('woche')}</div>
+    <label for="tdBis">${esc(t('todo.verschiebenDatum'))}</label><input type="date" id="tdBis" data-id="${esc(a.id)}" min="${plusTage(stichtag(), 1)}">
+    ${r ? `<p class="td-ruht">💤 ${esc(ruheText(r))} <button type="button" class="sek klein" data-aktion="td-wecken" data-id="${esc(a.id)}">${esc(t('todo.wecken'))}</button></p>`
+    : `<label>${esc(t(a.privat ? 'todo.ausblenden' : 'todo.ausblendenAlle'))}</label><div class="chips chips-zeile">${uhrzeit() < '18:00' ? k('abend') : ''}${k('immer')}</div>`}`;
 }
 
 // Fenster zum Hinweis: erledigen, zurückstellen oder öffnen
@@ -158,25 +161,29 @@ const wochenende = () => (wochentag(stichtag()) >= 5 ? stichtag() : plusTage(sti
 const schnellDaten = () => [['', t('todo.ohne')], [stichtag(), t('todo.heute')], [plusTage(stichtag(), 1), t('todo.morgen')], [wochenende(), t('todo.wochenende')]];
 const datumChips = wert => schnellDaten().map(([d, text]) => chip('td-datum', d, text, d === wert && (d !== '' || !wert))).join('');
 
-function formular(a) {
-  form = { id: a?.id ?? null, wer: [...(a?.wer ?? [])], wdh: a?.wdh ? { ...vorschlag(a.wdh.art, a.faellig ?? stichtag()), ...a.wdh } : null };
+// a: das To-do zum Ändern; bei `kopie` nur die Vorlage für ein neues
+function formular(a, kopie = false) {
+  const alt = kopie ? null : a;
+  form = { id: alt?.id ?? null, wer: [...(a?.wer ?? [])], wdh: a?.wdh ? { ...vorschlag(a.wdh.art, a.faellig ?? stichtag()), ...a.wdh } : null };
   const datum = a?.faellig ?? '';
-  const fertig = a && !a.wdh && a.erledigt;
+  const fertig = alt && !alt.wdh && alt.erledigt;
   const arten = ['', 'tag', 'woche', 'monatTag', 'monatWtag', 'jahr', 'nach'];
-  dlg.innerHTML = `<h2>${esc(t(a ? 'todo.aendern' : 'todo.neu'))}</h2>
+  dlg.innerHTML = `<h2>${esc(t(kopie ? 'todo.kopieNeu' : alt ? 'todo.aendern' : 'todo.neu'))}</h2>
     <form id="tdForm" autocomplete="off">
     <input type="text" id="tdText" maxlength="200" value="${esc(a?.text ?? '')}" placeholder="${esc(t('todo.was'))}" aria-label="${esc(t('todo.was'))}" enterkeyhint="done">
     <p class="fehler" id="tdFehler"></p>
-    <label>${esc(t('todo.bisWann'))}</label><div class="chips" id="tdDatumChips">${datumChips(datum)}</div>
+    ${!alt || a.privat || alt.angelegt?.von === werBinIch() ? `<label class="schalter"><input type="checkbox" id="tdPrivat"${a?.privat ? ' checked' : ''}> <span>🔒 ${esc(t('todo.privat'))} <small class="leise">${esc(t('todo.privatHinweis'))}</small></span></label>` : ''}
+    <label>${esc(t('todo.bisWann'))}</label><div class="chips chips-zeile" id="tdDatumChips">${datumChips(datum)}</div>
     <input type="date" id="tdDatum" value="${datum}" aria-label="${esc(t('todo.bisWann'))}">
-    <label>${esc(t('todo.wer'))}</label><div class="chips" id="tdWer">${werChips()}</div>
+    <div id="tdWerBlock"${a?.privat ? ' hidden' : ''}><label>${esc(t('todo.wer'))}</label><div class="chips chips-zeile" id="tdWer">${werChips()}</div></div>
     <label for="tdArt">${esc(t('todo.wiederholen'))}</label><select id="tdArt">${optionen(arten, form.wdh?.art ?? '', x => t('todo.art.' + (x || 'nie')))}</select>
     <div id="tdWdh">${wdhFelder()}</div>
     <label class="schalter"><input type="checkbox" id="tdWichtig"${a?.wichtig ? ' checked' : ''}> <span>★ ${esc(t('todo.wichtig'))} <small class="leise">${esc(t('todo.wichtigHinweis'))}</small></span></label>
     <div id="tdVorlaufBlock"><label for="tdVorlauf">${esc(t('todo.vorlauf'))}</label><select id="tdVorlauf">${optionen([0, 1, 2, 3, 7, 14], a?.vorlauf ?? 0, v => t('todo.vorlaufWert', { n: v }))}</select></div>
-    ${a && dran(a, stichtag()) ? spaeterTeil(a) : ''}
-    ${a ? `<div class="td-unten">${fertig ? `<button type="button" class="sek klein" data-aktion="td-zurueck" data-id="${esc(a.id)}">${esc(t('todo.zurueck'))}</button>` : ''}
-      <button type="button" class="gefahr klein" data-aktion="td-loeschen" data-id="${esc(a.id)}">${esc(t('todo.loeschen'))}</button></div>` : ''}
+    ${alt && dran(alt, stichtag()) ? spaeterTeil(alt) : ''}
+    ${alt ? `<div class="td-unten">${fertig ? `<button type="button" class="sek klein" data-aktion="td-zurueck" data-id="${esc(alt.id)}">${esc(t('todo.zurueck'))}</button>` : ''}
+      <button type="button" class="sek klein" data-aktion="td-kopieren">${esc(t('todo.kopieren'))}</button>
+      <button type="button" class="gefahr klein" data-aktion="td-loeschen" data-id="${esc(alt.id)}">${esc(t('todo.loeschen'))}</button></div>` : ''}
     <div class="knoepfe"><button type="button" class="sek" data-aktion="td-zu">${esc(t('app.abbrechen'))}</button>
     <button type="submit" class="prim">${esc(t('todo.speichern'))}</button></div></form>`;
   $('#tdForm').addEventListener('submit', ev => { ev.preventDefault(); speichere(); });
@@ -190,6 +197,15 @@ function formular(a) {
 function zeigeVorlauf() {
   const block = $('#tdVorlaufBlock');
   if (block) block.hidden = !($('#tdWichtig').checked && ($('#tdDatum').value || form.wdh));
+}
+
+// Aus dem offenen Formular ein neues To-do machen, mit allem, was gerade darin steht. Ein vergangener Termin kommt nicht mit.
+function kopiere() {
+  const datum = $('#tdDatum').value;
+  formular({
+    text: $('#tdText').value, faellig: datum >= stichtag() ? datum : null, wer: form.wer, wdh: form.wdh,
+    privat: !!$('#tdPrivat')?.checked, wichtig: $('#tdWichtig').checked, vorlauf: Number($('#tdVorlauf').value),
+  }, true);
 }
 
 function setzeDatum(wert) {
@@ -209,10 +225,13 @@ function speichere() {
   // „Jedes Jahr“ nimmt Tag und Monat aus dem Datum
   if (wdh?.art === 'jahr') { const [, m, d] = (datum ?? stichtag()).split('-').map(Number); Object.assign(wdh, { monat: m, tag: d }); }
   const wichtig = $('#tdWichtig').checked;
+  const privat = !!$('#tdPrivat')?.checked;
   const felder = {
+    privat,
     text,
-    faellig: wdh ? ersterTermin(wdh, datum ?? stichtag()) : datum,
-    wer: S.personen.map(p => p.id).filter(id => form.wer.includes(id)),
+    faellig: alt && datum === alt.faellig && JSON.stringify(sauberWdh(alt.wdh)) === JSON.stringify(wdh) ? datum
+      : wdh ? ersterTermin(wdh, datum ?? stichtag()) : datum,
+    wer: privat ? [] : S.personen.map(p => p.id).filter(id => form.wer.includes(id)),
     wichtig,
     vorlauf: wichtig ? Number($('#tdVorlauf').value) : 0,
     wdh,
@@ -221,6 +240,7 @@ function speichere() {
   else {
     // Neuer Termin oder neue Wichtigkeit: Zurückgestelltes meldet sich wieder
     if (alt.faellig !== felder.faellig || alt.wichtig !== felder.wichtig) felder.ruht = {};
+    if (alt.plan && (alt.faellig !== felder.faellig || JSON.stringify(sauberWdh(alt.wdh)) !== JSON.stringify(wdh))) felder.plan = null;
     // Von „wiederholt“ auf „einmal“ und umgekehrt: der alte Erledigt-Stand passt nicht mehr
     if (!!alt.wdh !== !!wdh) Object.assign(felder, { erledigt: null, zuletzt: null });
     ablage().aendere(alt.id, felder);
@@ -265,9 +285,23 @@ async function loesche(id) {
 
 function stelleZurueck(id, wahl, datum) {
   if (!finde(id)) return;
-  if (!werBinIch()) return meldung(t('app.bereich.todo'), `<p>${esc(t('todo.werBinIch'))}</p>`);
   dlg.close();
-  ablage().stelleZurueck(id, werBinIch(), { bis: ruheBis(wahl, jetzt(), datum) });
+  const bis = ruheBis(wahl, jetzt(), datum);
+  if (wahl === 'abend' || wahl === 'immer') ablage().stelleZurueck(id, 'alle', { bis });
+  else {
+    const neu = bis.slice(0, 10);
+    if (neu > plusTage(stichtag(), BALD)) offene.add('spaeter');
+    ablage().aendere(id, verschieben(finde(id), neu, stichtag()));
+  }
+  zeichne();
+}
+
+// ✕ unter „Erledigt“: bei einer Wiederholung nur diesen Eintrag entfernen, sonst das To-do löschen
+async function entferneErledigt(id) {
+  const a = finde(id);
+  if (!a?.wdh) return loesche(id);
+  if (!await bestaetige(t('todo.loeschenTitel'), `<p>${esc(t('todo.loeschenStand', { text: a.text }))}</p>`, t('todo.loeschen'), true)) return;
+  ablage().aendere(id, { zuletzt: null });
   zeichne();
 }
 
@@ -308,12 +342,14 @@ export const todo = {
     'td-offen': data => { const a = finde(data.id); if (a) formular(a); },
     'td-zurueck': data => nimmZurueck(data.id),
     'td-loeschen': data => loesche(data.id),
+    'td-weg': data => entferneErledigt(data.id),
     'td-zu': () => dlg.close(),
+    'td-kopieren': () => kopiere(),
     'td-filter': data => { localStorage.setItem(FILTER_KEY, data.wert); zeichne(); },
     'td-hinweis': data => hinweisDialog(data.id),
     'td-weitere': () => { alleHinweise = true; neuMalen(); zeichne(); },
     'td-ruhe': data => stelleZurueck(data.id, data.wahl),
-    'td-wecken': data => { dlg.close(); ablage().stelleZurueck(data.id, werBinIch(), null); zeichne(); },
+    'td-wecken': data => { dlg.close(); ablage().aendere(data.id, { ruht: {} }); zeichne(); },
     'td-wer': data => {
       const id = data.wert;
       form.wer = !id ? [] : form.wer.includes(id) ? form.wer.filter(x => x !== id) : [...form.wer, id];
@@ -329,6 +365,7 @@ export const todo = {
     if (!form || !dlg.open) return;
     if (el.id === 'tdDatum') setzeDatum(el.value);
     else if (el.id === 'tdWichtig') zeigeVorlauf();
+    else if (el.id === 'tdPrivat') $('#tdWerBlock').hidden = el.checked;
     else if (el.id === 'tdArt') {
       form.wdh = el.value ? vorschlag(el.value, $('#tdDatum').value || stichtag()) : null;
       $('#tdWdh').innerHTML = wdhFelder();

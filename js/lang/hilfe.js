@@ -20,11 +20,11 @@ export default {
       <h3>Eintragen</h3>
       <p>Tippe auf das Plus, schreib auf, was zu tun ist, und speichere. Alles andere ist freiwillig: <b>Bis wann</b>, <b>Wer</b> (ohne Auswahl: egal wer) und <b>Wiederholen</b>.</p>
       <h3>Abhaken und ändern</h3>
-      <p>Der Kreis hakt ab, ein Haken reicht für alle. Unter <b>Erledigt</b> nimmst du ihn mit ↶ zurück. Ein Tipp auf den Text öffnet das To-do zum Ändern oder Löschen.</p>
+      <p>Der Kreis hakt ab, ein Haken reicht für alle. Unter <b>Erledigt</b> nimmst du ihn mit ↶ zurück, mit ✕ löschst du den Eintrag. Ein Tipp auf den Text öffnet das To-do zum Ändern oder Löschen. Mit <b>Kopieren</b> legst du daraus ein neues an und änderst nur, was anders sein soll. Ein <b>🔒 privates</b> To-do sehen die anderen nicht; nur wer die Datenbank verwaltet, könnte es dort technisch einsehen. Privat machen kann ein To-do nur, wer es angelegt hat.</p>
       <h3>Wiederkehrendes</h3>
       <p>Feste Termine, zum Beispiel „1. Dienstag im Monat“, oder ein Abstand nach dem Erledigen, zum Beispiel „3 Monate später“. Nach dem Abhaken steht der nächste Termin da. Liegengebliebenes stapelt sich nicht.</p>
       <h3>Wichtig und Später</h3>
-      <p>Ein <b>★ wichtiges</b> To-do steht ab dem Fälligkeitstag (auf Wunsch früher) oben auf allen anderen Seiten, ohne Datum sofort. Tippe darauf, um es abzuhaken oder auf später zu stellen. Zurückstellen gilt nur für dich. Die App schickt keine Benachrichtigungen aufs Handy.</p>`,
+      <p>Ein <b>★ wichtiges</b> To-do steht ab dem Fälligkeitstag (auf Wunsch früher) oben auf allen anderen Seiten, ohne Datum sofort. Tippe darauf, um es abzuhaken oder zu verschieben. <b>Verschieben</b> gibt ihm einen neuen Termin, bei nicht privaten To-dos für alle; eine Wiederholung behält ihren Rhythmus. <b>Bis 18 Uhr</b> und <b>Bis auf Weiteres</b> blenden den Hinweis aus, ohne den Termin zu ändern, bei nicht privaten To-dos ebenfalls für alle. Mit ✕ löschst du ein To-do, das du doch nicht brauchst. Die App schickt keine Benachrichtigungen aufs Handy.</p>`,
     'hilfe.text.muell': `
       <h3>Abhaken</h3>
       <p>Tippe auf den Kreis bei <b>Rausgestellt</b>, sobald die Tonne oder der Sack draußen ist. Das geht frühestens drei Tage vor der Leerung. Danach steht an der Stelle <b>Reingeholt</b>, abhakbar ab dem Tag der Leerung. Lohnt sich die Abholung nicht, wähle <b>Nicht nötig</b>. Versehentlich getippt? Mit dem kleinen Pfeil ↶ nimmst du den Haken nach einer Rückfrage zurück, auch den von anderen.</p>
@@ -60,7 +60,7 @@ export default {
       <h3>Vor dem Einkauf</h3>
       <ul>
         <li>Steht <b>Tiefkühlware</b> auf der Liste, erinnert dich die App oben an die Kühlbox.</li>
-        <li><b>„Vorher prüfen“</b> beim Anlegen oder Bearbeiten ankreuzen, wenn du nicht weißt, ob noch genug da ist. Oben wählst du dann „Brauchen wir“ oder „Haben genug“. Die Markierung gilt nur für diesen einen Eintrag.</li>
+        <li><b>„Vorher prüfen“</b> beim Anlegen oder Bearbeiten ankreuzen, wenn du nicht weißt, ob noch genug da ist. Oben tippst du dann auf „Kaufen“ oder, wenn noch genug da ist, auf ✕. Die Markierung gilt nur für diesen einen Eintrag.</li>
       </ul>
       <h3>Notiz für eine Gruppe</h3>
       <p>Über <b>⋯</b> neben dem Gruppennamen. Im Rundgang steht sie bei jedem Produkt der Gruppe und ihrer Untergruppen.</p>
