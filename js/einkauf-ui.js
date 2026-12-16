@@ -1377,3 +1377,16 @@ export function einkaufInit(helfer) {
 
 // Für Tests: Zugriff auf den Zustand
 export const _zustand = () => Z;
+
+// ---------- Baustein (Aufbau siehe bausteine.js) ----------
+export const einkaufen = {
+  id: 'einkaufen',
+  block: 'app.es.blockEinkaufen',
+  zeichnetSelbst: true, // sonst ginge beim Tippen die Tastatur zu, sobald jemand anderes etwas einträgt
+  tabs: () => einkaufTabs(),
+  zeichne: () => zeichneEinkaufen(),
+  einstellungen: () => einkaufEinstellungen(),
+  marke: () => (einkaufTest() ? 'test' : 'produktiv'),
+  testGemerkt: () => einkaufTestGemerkt(),
+  testEnde: () => einkaufTestEnde(),
+};
