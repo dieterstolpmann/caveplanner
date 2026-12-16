@@ -442,3 +442,21 @@ button.mu-wahl:active .mu-kreis { background: var(--haupt); }
 .mu-hinweis { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 4px; text-align: left; font-weight: 600;
   background: var(--karte); color: var(--text); border: 1px solid var(--akzent); border-left-width: 6px; }
 .mu-hinweis .mu-tonne svg { width: 20px; height: 20px; }
+
+/* Vor dem Einkauf: Kühlbox-Hinweis und „vorher prüfen“ */
+.ek-vorher { border: 3px solid var(--akzent); }
+.karte.ek-vorher h3 { margin: 0 0 6px; color: var(--text); }
+.ek-kuehlbox { margin: 0 0 6px; padding: 8px 10px; border-radius: 8px; background: #1f5f8b; color: #fff; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.ek-kuehlbox b { font-size: 1.1rem; }
+.ek-kuehlbox span { font-size: .85rem; }
+.ek-pkopf { margin: 0; font-size: .9rem; font-weight: 600; }
+.ek-pliste { list-style: none; margin: 0; padding: 0; }
+.ek-pliste li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding: 5px 0; border-bottom: 1px solid var(--linie); }
+.ek-pliste li:last-child { border-bottom: 0; }
+.ek-ptext { min-width: 0; overflow-wrap: anywhere; }
+.ek-pknoepfe { display: flex; gap: 6px; margin-left: auto; }
+.ek-pruefmarke { flex: 0 0 auto; font-size: .72rem; font-weight: 600; padding: 0 7px; border-radius: 999px; border: 1px dashed var(--haupt-text); color: var(--haupt-text); }
+/* Notiz einer Gruppe: unter der Überschrift; im Rundgang bei jedem Produkt darunter */
+.ek-gruppennotiz { margin: 0 0 4px; font-size: .85rem; font-style: italic; color: var(--leise); overflow-wrap: anywhere; }
+.ek-text.ek-mitgn { flex-wrap: wrap; align-content: center; row-gap: 0; }
+.ek-gnotiz { flex: 1 0 100%; min-width: 0; font-size: .8rem; font-style: italic; color: var(--leise); overflow-wrap: anywhere; }

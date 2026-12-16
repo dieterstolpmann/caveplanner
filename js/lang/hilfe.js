@@ -47,6 +47,13 @@ export default {
       <h3>Gruppen oder Rundgang</h3>
       <p><b>Gruppen</b> ist eure eigene Ordnung. Zieh an ⋮⋮, um Einträge frei zu verschieben, auch in eine andere Gruppe oder auf den Reiter einer anderen Liste.</p>
       <p><b>Rundgang</b> sortiert nach Abteilungen in Ladenreihenfolge, darin von A bis Z. Deshalb verschiebst du hier nur zwischen Abteilungen: Tippe oder zieh am Ordner-Symbol mit den Pfeilen. Bei anderen Läden als dem Supermarkt heißt die Ansicht „Abteilungen“.</p>
+      <h3>Vor dem Einkauf</h3>
+      <ul>
+        <li>Steht <b>Tiefkühlware</b> auf der Liste, erinnert dich die App oben an die Kühlbox.</li>
+        <li><b>„Vorher prüfen“</b> beim Anlegen oder Bearbeiten ankreuzen, wenn du nicht weißt, ob noch genug da ist. Oben wählst du dann „Brauchen wir“ oder „Haben genug“. Die Markierung gilt nur für diesen einen Eintrag.</li>
+      </ul>
+      <h3>Notiz für eine Gruppe</h3>
+      <p>Über <b>⋯</b> neben dem Gruppennamen. Im Rundgang steht sie bei jedem Produkt der Gruppe und ihrer Untergruppen.</p>
       <h3>Abteilungen und Läden</h3>
       <p>In der Abteilungsauswahl legst du oben eine neue an. Mit dem Stift benennst du um, dort findest du auch den Mülleimer zum Löschen. Bei Supermarkt-Listen wählst du im Rundgang den Laden und änderst mit ⇅ die Reihenfolge der Abteilungen.</p>
       <h3>Mehr</h3>

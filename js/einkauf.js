@@ -353,6 +353,20 @@ export const zuletztAbgehakt = liste => liste.eintraege.filter(e => e.erledigt &
 // Offene Einträge; die Einträge eines archivierten Blocks zählen nicht mit
 export const offene = liste => liste.eintraege.filter(e => (!e.erledigt || halten.has(e.id)) && blockSichtbar(liste, e.block));
 
+// ---------- Vor dem Einkauf ----------
+
+// Offene Tiefkühlartikel einer Liste (für den Hinweis „Kühlbox mitnehmen“): Abteilung „Tiefkühlware“ (auch eine eigene, die so
+// heißt) oder „TK“ bzw. „Tiefkühl…“ im Namen
+const KALT = /\btk\b|tiefkuehl|gefrier/;
+export function tiefkuehlArtikel(z, liste) {
+  const kalt = new Set(['tiefkuehl', ...abteilungenListe(z).filter(a => KALT.test(normalform(a.name))).map(a => a.id)]);
+  return offene(liste).filter(e => !e.erledigt && (kalt.has(abtDesEintrags(z, e)) || KALT.test(normalform(e.name))));
+}
+// Offene Einträge mit „vorher prüfen“ (haben wir noch genug?). Die Markierung steht nur am Eintrag, nie in der Vorgabenliste.
+export const zuPruefen = liste => offene(liste).filter(e => e.pruefen && !e.erledigt);
+// Notizen der Gruppe und aller Gruppen darüber, oberste zuerst
+export const gruppenNotizen = (liste, blockId) => (blockId ? blockKette(liste, blockId).map(b => b.notiz).filter(Boolean) : []);
+
 // ---------- Ansichten ----------
 
 // Nach Block: Baum. Wurzel = Einträge ohne Block (ohne Überschrift), darunter die Blöcke mit ihren Untergruppen.
