@@ -14,7 +14,7 @@ export default {
       <h3>Haushalt</h3>
       <p>Im Menü hat jede Person einen eigenen Kasten. Mit dem Stift änderst du die Angaben. Zum Einladen brauchst du die genaue Google-Adresse. Die App verschickt selbst nichts: Teile den Einladungstext, zum Beispiel per WhatsApp.</p>
       <h3>Daten</h3>
-      <p>„Sicherung speichern“ hebt eine Kopie von Finanzen und Haushalt auf. <b>Vorsicht:</b> „Alle Daten löschen“ gilt bei der gemeinsamen Datenbank für alle. Einkaufslisten und Müllkalender sind bei beidem nicht dabei.</p>`,
+      <p>„Sicherung speichern“ hebt eine Kopie von Finanzen und Haushalt auf. Einspielen und „Alle Daten löschen“ sind in der gemeinsamen Datenbank gesperrt. Einkaufslisten und Müllkalender sind bei beidem nicht dabei.</p>`,
     'hilfe.text.muell': `
       <h3>Abhaken</h3>
       <p>Tippe auf den Kreis bei <b>Rausgestellt</b>, sobald die Tonne oder der Sack draußen ist. Das geht frühestens drei Tage vor der Leerung. Danach steht an der Stelle <b>Reingeholt</b>, abhakbar ab dem Tag der Leerung. Lohnt sich die Abholung nicht, wähle <b>Nicht nötig</b>. Versehentlich getippt? Mit dem kleinen Pfeil ↶ nimmst du den Haken nach einer Rückfrage zurück, auch den von anderen.</p>

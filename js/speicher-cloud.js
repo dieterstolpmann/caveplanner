@@ -237,6 +237,8 @@ export const speicher = {
 
   // Sicherung einspielen oder alles zurücksetzen (ohne Argument). Löscht dabei alle vorhandenen Einträge und Abschlüsse.
   async ersetzeAlles(neu) {
+    // Schutz der gemeinsamen Daten: Nur eine noch leere Datenbank darf befüllt werden (erste Einrichtung)
+    if (eintraege.length || abschluesse.length) return;
     await batches([
       ...eintraege.map(e => b => b.delete(eintragRef(e.id))),
       ...abschluesse.map(a => b => b.delete(abschlussRef(a.id))),

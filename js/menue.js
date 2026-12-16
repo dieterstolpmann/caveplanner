@@ -36,11 +36,14 @@ export function zeichneEinstellungen() {
   if (SPRACHEN.length > 1) {
     html += `<section class="karte"><h2>${esc(t('app.es.sprache'))}</h2><select id="sprachWahl">${SPRACHEN.map(s => `<option value="${s.code}" ${s.code === sprache() ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></section>`;
   }
+  // Die gemeinsamen Daten darf niemand im Ganzen ersetzen oder löschen; im Testmodus träfe es die echten
+  const gesperrt = modus === 'cloud' || !!FT;
   html += `<section class="karte"><h2>${esc(t('app.es.daten'))}</h2><p class="leise">${esc(t('app.es.datenHinweis'))}</p>
     <button class="sek breit" data-aktion="sicherung-export">${esc(t('app.es.sicherungExport'))}</button>
-    <button class="sek breit" data-aktion="sicherung-import" ${FT ? 'disabled' : ''}>${esc(t('app.es.sicherungImport'))}</button>
-    <button class="gefahr breit" data-aktion="alles-loeschen" ${FT ? 'disabled' : ''}>${esc(t('app.es.allesLoeschen'))}</button>
-    <input type="file" id="dateiSicherung" accept=".json,application/json" hidden>${FT ? `<p class="leise testfkt">${esc(t('app.ftest.gesperrt'))}</p>` : ''}</section>`;
+    <button class="sek breit" data-aktion="sicherung-import" ${gesperrt ? 'disabled' : ''}>${esc(t('app.es.sicherungImport'))}</button>
+    <button class="gefahr breit" data-aktion="alles-loeschen" ${gesperrt ? 'disabled' : ''}>${esc(t('app.es.allesLoeschen'))}</button>
+    <input type="file" id="dateiSicherung" accept=".json,application/json" hidden>${modus === 'cloud' ? `<p class="leise">${esc(t('app.es.gesperrtCloud'))}</p>`
+      : FT ? `<p class="leise testfkt">${esc(t('app.ftest.gesperrt'))}</p>` : ''}</section>`;
 
   for (const b of BAUSTEINE) if (b.einstellungen) html += blockTitel(b.block) + b.einstellungen();
 
@@ -63,11 +66,11 @@ async function debugSchalten(an) {
 
 export const menueAktionen = {
   ...haushaltAktionen,
-  'sicherung-import': () => $('#dateiSicherung').click(),
+  'sicherung-import': () => { if (modus !== 'cloud') $('#dateiSicherung').click(); },
   'sicherung-export': () => sicherungExportieren(),
   'alles-loeschen': async () => {
-    if (FT) return;
-    if (await bestaetige(t('app.es.allesLoeschenTitel'), `<p>${esc(t(modus === 'cloud' ? 'app.es.allesLoeschenTextCloud' : 'app.es.allesLoeschenText'))}</p>`, t('app.es.allesLoeschenOk'), true)) { await speicher.ersetzeAlles(null); einrichtung(); }
+    if (FT || modus === 'cloud') return;
+    if (await bestaetige(t('app.es.allesLoeschenTitel'), `<p>${esc(t('app.es.allesLoeschenText'))}</p>`, t('app.es.allesLoeschenOk'), true)) { await speicher.ersetzeAlles(null); einrichtung(); }
   },
 };
 
@@ -80,6 +83,6 @@ export async function menueAenderung(el) {
   else if (el.id === 'debugModus') await debugSchalten(el.checked);
   else if (el.id === 'testmodus') await speicher.setzeEinstellungen({ testmodus: el.checked });
   else if (el.id === 'sprachWahl') setzeSprache(el.value);
-  else if (el.id === 'dateiSicherung' && el.files[0]) { await sicherungEinlesen(el.files[0]); el.value = ''; }
+  else if (el.id === 'dateiSicherung' && el.files[0] && modus !== 'cloud') { await sicherungEinlesen(el.files[0]); el.value = ''; }
   else await haushaltAenderung(el);
 }

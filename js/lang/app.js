@@ -158,6 +158,7 @@ export default {
     'app.es.allesLoeschenTitel': 'Wirklich alles löschen?',
     'app.es.allesLoeschenText': 'Alle Einträge und Abschlüsse auf diesem Gerät werden gelöscht. Das lässt sich nicht rückgängig machen (außer über eine Sicherung).',
     'app.es.allesLoeschenOk': 'Alles löschen',
+    'app.es.gesperrtCloud': 'Einspielen und Löschen sind in der gemeinsamen Datenbank gesperrt, damit niemand die echten Daten überschreibt. „Sicherung speichern“ geht wie gewohnt.',
     'app.es.papierkorb': v => `Papierkorb (${v.anzahl})`,
     'app.es.papierkorbLeer': 'Leer.',
     'app.es.wiederherstellen': 'Zurückholen',
@@ -168,7 +169,6 @@ export default {
     'app.es.version': 'Version {version}',
     'app.es.prototyp': 'Entwicklungsversion: Daten liegen nur auf diesem Gerät',
     'app.es.prototypCloud': 'Entwicklungsversion: gemeinsame Testdatenbank',
-    'app.es.allesLoeschenTextCloud': 'Alle Einträge und Abschlüsse in der gemeinsamen Datenbank werden für alle gelöscht. Das lässt sich nicht rückgängig machen (außer über eine Sicherung).',
 
     'app.konto.titel': 'Konto und Speicherort',
     'app.konto.angemeldet': 'Angemeldet mit {email}. Die Daten liegen in der gemeinsamen Datenbank.',
