@@ -520,6 +520,10 @@ label.schalter small { display: block; }
 .vr-zeile button.sek { flex: 0 0 auto; }
 #vrChargen ul { list-style: none; margin: 0; padding: 0; }
 .vr-pm { min-width: 40px; font-size: 1.2rem; font-weight: 700; padding-left: 0; padding-right: 0; }
+.vr-rundgang { margin: 4px 0 8px; }
+.vr-kopfzeile { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vr-kopfzeile h2 { margin: 0; }
+.vr-zeile .vr-pm:disabled { opacity: .35; }
 .vr-mengenfeld { display: flex; gap: 4px; align-items: center; }
 .vr-mengenfeld input { flex: 1 1 auto; min-width: 0; text-align: center; }
 .vr-felder { display: flex; gap: 8px; }

@@ -2,7 +2,7 @@
 import { t } from './i18n.js';
 import { speicher } from './speicher.js';
 import {
-  zahl, runde, leseDatum, datumKurz, chargen, ist, fehlt, zustand, baldListe, gruppiert, leseListe, neueArtikel, ortUmbenennen,
+  zahl, runde, leseDatum, datumKurz, chargen, ist, fehlt, zustand, baldListe, gruppiert, leseListe, neueArtikel, ortUmbenennen, eineEntnehmen,
 } from './vorrat.js';
 import { testStarten, testFortsetzen, testGemerkt, testBeenden } from './vorrat-ablage.js';
 import { $, esc, heute, neueId, dlg, zeichne, bestaetige, meldung } from './gemeinsam.js';
@@ -15,6 +15,10 @@ const ANSICHTEN = ['alle', 'fehlt', 'bald'];
 let test = null; // Testmodus: die Kopie auf diesem Gerät, sonst null
 let neuMalen = () => {};
 let offenId = null; // Artikel, dessen Fenster gerade offen ist
+let dazuModus = 'voll'; // was „Dazulegen“ danach tut: 'voll' = Fenster bleibt offen, 'schnell' = schließen, 'rundgang' = nächster Artikel
+let ohneOk = false; // „ohne Datum“ wurde schon einmal bestätigt (nur beim schnellen Dazulegen und im Rundgang)
+let rundgang = null; // { ids, pos, form }: die Artikel, die gerade der Reihe nach durchgegangen werden
+let toastZeit = 0;
 
 const ablage = () => test ?? speicher.vorrat;
 const daten = () => ablage().daten(); // null, solange die Datenbank noch lädt
@@ -44,7 +48,9 @@ function artikelZeile(a) {
   const orteHier = [...new Set(chargen(a).map(c => c.ort).filter(Boolean))].join(', ');
   const info = [t('vorrat.istVonSoll', { ist: zahlText(ist(a)), soll: menge(a.soll, a.einheit) }), orteHier, erstes ? mhdText(erstes.mhd) : '', a.ohneKochen ? t('vorrat.ohneKochenKurz') : '', a.notiz].filter(Boolean).join(' · ');
   return `<li class="vr-zeile${z ? ' vr-' + z : ''}"><button type="button" class="td-text" data-aktion="vr-offen" data-id="${esc(a.id)}"><b>${esc(a.name)}</b><small>${esc(info)}</small></button>
-    <span class="vr-stand ${f ? 'vr-fehlt' : 'vr-da'}">${f ? esc(t('vorrat.fehltKurz', { n: zahlText(f) })) : '✓'}</span></li>`;
+    <span class="vr-stand ${f ? 'vr-fehlt' : 'vr-da'}">${f ? esc(t('vorrat.fehltKurz', { n: zahlText(f) })) : '✓'}</span>
+    <button type="button" class="sek klein vr-pm" data-aktion="vr-minus" data-id="${esc(a.id)}" aria-label="${esc(t('vorrat.entnehmen', { name: a.name }))}"${ist(a) ? '' : ' disabled'}>−</button>
+    <button type="button" class="sek klein vr-pm" data-aktion="vr-plus" data-id="${esc(a.id)}" aria-label="${esc(t('vorrat.auffuellen', { name: a.name }))}">+</button></li>`;
 }
 
 const gruppen = artikel => gruppiert(artikel).map(([g, liste]) =>
@@ -56,6 +62,15 @@ function baldZeile({ a, c, z }) {
     <button type="button" class="sek klein" data-aktion="vr-weniger" data-id="${esc(a.id)}" data-charge="${esc(c.id)}">${esc(t('vorrat.verbraucht'))}</button></li>`;
 }
 
+// Die Artikel der gerade gezeigten Ansicht in Listenreihenfolge (ohne Doppelte): das geht der Rundgang durch
+function sichtbareArtikel() {
+  const d = daten() ?? [];
+  const art = ansicht();
+  if (art === 'bald') return [...new Map(baldListe(d, heute()).map(x => [x.a.id, x.a])).values()];
+  const liste = art === 'fehlt' ? d.filter(a => fehlt(a) > 0) : d;
+  return gruppiert(liste).flatMap(([, l]) => l);
+}
+
 function seite() {
   const d = daten();
   if (!d) return `<p class="leise mitte">${esc(t('vorrat.laedt'))}</p>`;
@@ -65,6 +80,8 @@ function seite() {
   const bald = baldListe(d, heute());
   const knopf = (x, text) => `<button type="button" data-aktion="vr-ansicht" data-wert="${x}" aria-pressed="${x === art}">${esc(text)}</button>`;
   let html = `<div class="segment td-filter">${knopf('alle', t('vorrat.ansicht.alle'))}${knopf('fehlt', t('vorrat.ansicht.fehlt', { n: luecken.length }))}${knopf('bald', t('vorrat.ansicht.bald', { n: bald.length }))}</div>`;
+  const anzahl = sichtbareArtikel().length;
+  if (anzahl) html += `<button type="button" class="sek breit vr-rundgang" data-aktion="vr-rundgang">${esc(t('vorrat.rundgang', { n: anzahl }))}</button>`;
   if (art === 'alle') html += gruppen(d);
   else if (art === 'fehlt') html += luecken.length ? gruppen(luecken) : `<p class="leise mitte">${esc(t('vorrat.nichtsFehlt'))}</p>`;
   else html += bald.length ? `<ul class="karte td-liste">${bald.map(baldZeile).join('')}</ul>` : `<p class="leise mitte">${esc(t('vorrat.nichtsBald'))}</p>`;
@@ -88,37 +105,115 @@ function chargenListe(a) {
 // Vorgabe fürs Feld: der zuletzt benutzte Ort, solange noch etwas dort liegt, sonst der Standardort
 const ortVorgabe = () => orte().find(o => gleichOrt(o, localStorage.getItem(ORT_KEY) ?? '')) ?? STANDARD_ORT;
 
-function artikelDialog(id) {
-  const a = finde(id);
-  if (!a) return;
-  offenId = id;
-  dlg.innerHTML = `<h2 tabindex="-1" autofocus>${esc(a.name)}</h2><p class="leise" id="vrKopf">${esc(kopfText(a))}</p>
-    <h3>${esc(t('vorrat.dazuTitel'))}</h3><form id="vrDazu" autocomplete="off">
-    <div class="vr-felder"><div><label for="vrMenge">${esc(t('vorrat.menge'))}</label><div class="vr-mengenfeld"><button type="button" class="sek klein vr-pm" data-aktion="vr-menge-minus" aria-label="${esc(t('vorrat.einsWeniger'))}">−</button><input type="text" id="vrMenge" inputmode="decimal" value="${esc(zahlText(fehlt(a) || 1))}"><button type="button" class="sek klein vr-pm" data-aktion="vr-menge-plus" aria-label="${esc(t('vorrat.einsMehr'))}">+</button></div></div>
+// Die Eingabefelder zum Dazulegen (Menge, Haltbar bis, Lagerort): gleich im vollen Fenster, im schnellen und im Rundgang
+const dazuFelder = menge => `<div class="vr-felder"><div><label for="vrMenge">${esc(t('vorrat.menge'))}</label><div class="vr-mengenfeld"><button type="button" class="sek klein vr-pm" data-aktion="vr-menge-minus" aria-label="${esc(t('vorrat.einsWeniger'))}">−</button><input type="text" id="vrMenge" inputmode="decimal" value="${esc(zahlText(menge))}"><button type="button" class="sek klein vr-pm" data-aktion="vr-menge-plus" aria-label="${esc(t('vorrat.einsMehr'))}">+</button></div></div>
     <div><label for="vrMhd">${esc(t('vorrat.haltbarBis'))}</label><input type="text" id="vrMhd" inputmode="numeric" placeholder="${esc(t('vorrat.haltbarBeispiel'))}"></div></div>
     <p class="leise" id="vrMhdText">${esc(t('vorrat.haltbarHinweis'))}</p>
     <label for="vrOrt">${esc(t('vorrat.ort'))}</label><input type="text" id="vrOrt" maxlength="40" value="${esc(ortVorgabe())}">
-    <div class="vr-orte" id="vrOrte">${ortKnoepfe()}</div><p class="leise">${esc(t('vorrat.ortHinweis'))}</p>
-    <p class="fehler" id="vrFehler"></p>
+    <div class="vr-orte" id="vrOrte">${ortKnoepfe()}</div>
+    <p class="fehler" id="vrFehler"></p>`;
+
+function dazuForm() {
+  $('#vrDazu').addEventListener('submit', ev => { ev.preventDefault(); legeDazu(); });
+}
+
+function zeigeDialog() {
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
+}
+
+function artikelDialog(id) {
+  const a = finde(id);
+  if (!a) return;
+  offenId = id; dazuModus = 'voll'; ohneOk = false; rundgang = null;
+  dlg.innerHTML = `<h2 tabindex="-1" autofocus>${esc(a.name)}</h2><p class="leise" id="vrKopf">${esc(kopfText(a))}</p>
+    <h3>${esc(t('vorrat.dazuTitel'))}</h3><form id="vrDazu" autocomplete="off">
+    ${dazuFelder(fehlt(a) || 1)}<p class="leise">${esc(t('vorrat.ortHinweis'))}</p>
     <button type="submit" class="prim breit">${esc(t('vorrat.dazu'))}</button>
     <p class="leise" id="vrMehrere">${esc(t('vorrat.mehrereDaten'))}</p></form>
     <h3>${esc(t('vorrat.imVorrat'))}</h3><div id="vrChargen">${chargenListe(a)}</div>
     <p class="leise">${esc(t('vorrat.sofortGespeichert'))}</p>
     <div class="knoepfe"><button type="button" class="sek" data-aktion="vr-aendern" data-id="${esc(a.id)}">${esc(t('vorrat.stammAendern'))}</button>
     <button type="button" class="prim" data-aktion="vr-zu">${esc(t('vorrat.schliessen'))}</button></div>`;
-  $('#vrDazu').addEventListener('submit', ev => { ev.preventDefault(); legeDazu(); });
-  if (!dlg.open) dlg.showModal();
-  dlg.scrollTop = 0;
+  dazuForm();
+  zeigeDialog();
+}
+
+// „+“ in der Liste: schlankes Fenster, der Cursor steht gleich im Datumsfeld
+function schnellDialog(id) {
+  const a = finde(id);
+  if (!a) return;
+  offenId = id; dazuModus = 'schnell'; ohneOk = false; rundgang = null;
+  dlg.innerHTML = `<h2 tabindex="-1" autofocus>${esc(t('vorrat.schnellTitel', { name: a.name }))}</h2><p class="leise" id="vrKopf">${esc(kopfText(a))}</p>
+    <form id="vrDazu" autocomplete="off">${dazuFelder(1)}
+    <div class="knoepfe"><button type="button" class="sek" data-aktion="vr-zu">${esc(t('app.abbrechen'))}</button>
+    <button type="submit" class="prim">${esc(t('vorrat.dazuKurz'))}</button></div></form>`;
+  dazuForm();
+  zeigeDialog();
+  $('#vrMhd').focus();
+}
+
+// ---------- Rundgang: Artikel für Artikel durchgehen (Erstaufnahme und Inventur) ----------
+
+function rundgangStart() {
+  const ids = sichtbareArtikel().map(a => a.id);
+  if (!ids.length) return;
+  rundgang = { ids, pos: 0, form: false };
+  rundgangSeite();
+}
+
+function rundgangWeiter() {
+  rundgang.pos++;
+  rundgang.form = false;
+  rundgangSeite();
+}
+
+function rundgangEnde() {
+  const luecken = (daten() ?? []).filter(a => fehlt(a) > 0).length;
+  offenId = null;
+  dlg.innerHTML = `<h2 tabindex="-1" autofocus>${esc(t('vorrat.rundgangFertig'))}</h2>
+    <p>${esc(t('vorrat.rundgangDurch', { n: rundgang.ids.length }))}</p>
+    <p>${esc(luecken ? t('vorrat.rundgangFehlt', { n: luecken }) : t('vorrat.nichtsFehlt'))}</p>
+    <div class="knoepfe"><button type="button" class="prim" data-aktion="vr-zu">${esc(t('vorrat.schliessen'))}</button></div>`;
+  rundgang = null;
+  zeigeDialog();
+}
+
+// Noch nichts da (Erstaufnahme): gleich die Felder, Menge = Soll. Schon etwas da (Inventur): der Bestand mit −/+, „Stimmt“ geht weiter.
+function rundgangSeite() {
+  const r = rundgang;
+  while (r.pos < r.ids.length && !finde(r.ids[r.pos])) r.pos++; // von anderswo gelöscht
+  if (r.pos >= r.ids.length) { rundgangEnde(); return; }
+  const a = finde(r.ids[r.pos]);
+  offenId = a.id; dazuModus = 'rundgang'; ohneOk = false;
+  const hat = chargen(a).length > 0;
+  const form = !hat || r.form;
+  const vor = `${t('vorrat.rundgangStelle', { n: r.pos + 1, von: r.ids.length })} · `;
+  const kopf = `<div class="vr-kopfzeile"><h2 tabindex="-1" autofocus>${esc(a.name)}</h2><button type="button" class="mu-zurueck" data-aktion="vr-zu" aria-label="${esc(t('vorrat.beenden'))}" title="${esc(t('vorrat.beenden'))}">✕</button></div>
+    <p class="leise" id="vrKopf" data-vor="${esc(vor)}">${esc(vor + kopfText(a))}</p>`;
+  if (form) {
+    dlg.innerHTML = `${kopf}${hat ? `<div id="vrChargen">${chargenListe(a)}</div>` : ''}<form id="vrDazu" autocomplete="off">${dazuFelder(fehlt(a) || 1)}
+      <div class="knoepfe">
+      ${hat ? `<button type="button" class="sek" data-aktion="vr-rg-zurueck">${esc(t('app.abbrechen'))}</button>` : `<button type="button" class="sek" data-aktion="vr-rg-weiter">${esc(t('vorrat.ueberspringen'))}</button>`}
+      <button type="submit" class="prim">${esc(t(hat ? 'vorrat.dazuKurz' : 'vorrat.eintragenWeiter'))}</button></div></form>`;
+    dazuForm();
+  } else {
+    dlg.innerHTML = `${kopf}<div id="vrChargen">${chargenListe(a)}</div>
+      <div class="knoepfe"><button type="button" class="sek" data-aktion="vr-rg-dazu">${esc(t('vorrat.dazuKurz'))}</button>
+      <button type="button" class="prim" data-aktion="vr-rg-weiter">${esc(t('vorrat.stimmtWeiter'))}</button></div>`;
+  }
+  zeigeDialog();
+  if (form) $('#vrMhd').focus();
 }
 
 // Nur Kopf und Bestand nachführen, damit beim Tippen nichts verloren geht (auch bei Änderungen von anderen Geräten)
 function aktualisiereDialog() {
-  if (!dlg.open || !offenId || !$('#vrChargen')) return;
+  if (!dlg.open || !offenId || !$('#vrKopf')) return;
   const a = finde(offenId);
   if (!a) return;
-  $('#vrKopf').textContent = kopfText(a);
-  $('#vrChargen').innerHTML = chargenListe(a);
-  $('#vrOrte').innerHTML = ortKnoepfe();
+  $('#vrKopf').textContent = ($('#vrKopf').dataset.vor ?? '') + kopfText(a);
+  if ($('#vrChargen')) $('#vrChargen').innerHTML = chargenListe(a);
+  if ($('#vrOrte')) $('#vrOrte').innerHTML = ortKnoepfe();
 }
 
 function legeDazu() {
@@ -129,12 +224,20 @@ function legeDazu() {
   const fehler = !n ? 'vorrat.mengeFehlt' : mhd === undefined ? 'vorrat.datumFalsch' : '';
   $('#vrFehler').textContent = fehler ? t(fehler) : '';
   if (fehler) return;
+  // Schnell und im Rundgang nicht still ohne Datum eintragen: erst einmal nachfragen
+  if (dazuModus !== 'voll' && mhd === null && !ohneOk) { ohneOk = true; $('#vrFehler').textContent = t('vorrat.ohneDatumFrage'); return; }
   const ort = passenderOrt($('#vrOrt').value.trim());
   localStorage.setItem(ORT_KEY, ort);
+  const warLeer = !chargen(a).length;
   // Gleiches Datum am gleichen Ort: zusammenzählen statt eine zweite Zeile anzulegen
   const gleich = chargen(a).find(c => c.mhd === mhd && c.ort === ort);
   const rest = runde(Math.max(0, fehlt(a) - n));
   ablage().setzeCharge(a.id, gleich?.id ?? neueId(), { menge: runde(n + (gleich?.menge ?? 0)), mhd, ort });
+  if (dazuModus === 'schnell') { dlg.close(); return; }
+  if (dazuModus === 'rundgang') {
+    if (warLeer) rundgangWeiter(); else { rundgang.form = false; rundgangSeite(); } // etwas dazugelegt: Bestand noch einmal zeigen
+    return;
+  }
   $('#vrMhd').value = '';
   $('#vrMenge').value = zahlText(rest || 1);
   $('#vrOrt').value = ort;
@@ -158,6 +261,27 @@ function mengeAendern(schritt) {
   const f = $('#vrMenge');
   const neu = runde((zahl(f.value) ?? 0) + schritt);
   if (neu > 0) f.value = zahlText(neu);
+}
+
+// „Rückgängig“-Hinweis unten
+function hinweis(text, rueckgaengig) {
+  let el = $('#vrToast');
+  if (!el) { el = document.createElement('div'); el.id = 'vrToast'; el.className = 'ek-toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.innerHTML = `<span>${esc(text)}</span><button type="button" data-aktion="vr-toast">${esc(t('vorrat.rueckgaengig'))}</button>`;
+  el._rueckgaengig = rueckgaengig;
+  el.hidden = false;
+  clearTimeout(toastZeit);
+  toastZeit = setTimeout(() => { el.hidden = true; }, 6000);
+}
+
+// „−“ in der Liste: eins aus der Zeile nehmen, die zuerst abläuft
+function entnimm(id) {
+  const a = finde(id);
+  const e = a && eineEntnehmen(a);
+  if (!e) return;
+  const rest = runde(ist(a) - 1);
+  ablage().setzeCharge(id, e.id, e.charge);
+  hinweis(t('vorrat.entnommen', { name: a.name, rest: zahlText(Math.max(0, rest)) }), () => ablage().setzeCharge(id, e.id, e.vorher));
 }
 
 function weniger(id, cid) {
@@ -294,6 +418,13 @@ export const vorrat = {
   aktionen: {
     'vr-ansicht': data => { localStorage.setItem(ANSICHT_KEY, data.wert); zeichne(); },
     'vr-offen': data => artikelDialog(data.id),
+    'vr-minus': data => entnimm(data.id),
+    'vr-plus': data => schnellDialog(data.id),
+    'vr-toast': () => { const el = $('#vrToast'); el.hidden = true; el._rueckgaengig?.(); },
+    'vr-rundgang': rundgangStart,
+    'vr-rg-weiter': rundgangWeiter,
+    'vr-rg-dazu': () => { rundgang.form = true; rundgangSeite(); },
+    'vr-rg-zurueck': () => { rundgang.form = false; rundgangSeite(); },
     'vr-weniger': data => weniger(data.id, data.charge),
     'vr-mehr': data => mehr(data.id, data.charge),
     'vr-ort': data => { $('#vrOrt').value = data.wert; },
@@ -303,10 +434,10 @@ export const vorrat = {
     'vr-charge-weg': data => ablage().setzeCharge(data.id, data.charge, null),
     'vr-aendern': data => { const a = finde(data.id); if (a) formular(a); },
     'vr-loeschen': data => loesche(data.id),
-    'vr-zu': () => dlg.close(),
+    'vr-zu': () => { rundgang = null; dlg.close(); },
     'vr-import': () => $('#vrDatei').click(),
   },
-  eingabe(el) { if (el.id === 'vrMhd') zeigeDatum(el.value); },
+  eingabe(el) { if (el.id === 'vrMhd') { ohneOk = false; $('#vrFehler').textContent = ''; zeigeDatum(el.value); } },
   async aenderung(el) {
     // Beim Verlassen des Datumsfelds: „12-27“ oder „2027“ wird zu „12-2027“ umgeschrieben
     if (el.id === 'vrMhd') { const mhd = leseDatum(el.value); if (mhd) { el.value = datumKurz(mhd); zeigeDatum(el.value); } return; }

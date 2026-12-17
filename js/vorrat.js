@@ -58,6 +58,16 @@ export const chargen = a => Object.entries(a.chargen ?? {}).map(([id, c]) => ({ 
 export const ist = a => runde(chargen(a).reduce((s, c) => s + c.menge, 0));
 export const fehlt = a => runde(Math.max(0, (a.soll ?? 0) - ist(a)));
 
+// Eins entnehmen: immer aus der Zeile, die zuerst abläuft (ohne Datum zuletzt), so rotiert der Vorrat von selbst.
+// Ergebnis: { id: Zeilen-Id, vorher: die Zeile wie sie war, charge: neue Zeile | null (= Zeile entfällt) } oder null, wenn nichts da ist.
+export function eineEntnehmen(a) {
+  const erste = chargen(a)[0];
+  if (!erste) return null;
+  const vorher = a.chargen[erste.id];
+  const rest = runde(vorher.menge - 1);
+  return { id: erste.id, vorher, charge: rest > 0 ? { ...vorher, menge: rest } : null };
+}
+
 // Lagerort umbenennen (z. B. Tippfehler korrigieren): die nötigen Änderungen an den Zeilen eines Artikels als
 // { [Zeilen-Id]: neue Zeile | null (= Zeile entfällt) }. Gleiche Ware mit gleichem Datum am neuen Ort wird zusammengezählt.
 export function ortUmbenennen(a, alt, neu) {
