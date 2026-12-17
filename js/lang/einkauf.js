@@ -93,6 +93,7 @@ export default {
     'einkauf.pruefenKopf': 'Prüfen, ob noch genug da ist:',
     'einkauf.pruefenFeld': 'Vorher prüfen (haben wir noch genug?)',
     'einkauf.pruefenMarke': 'prüfen',
+    'einkauf.pruefenHilfe': 'Was bedeutet das Häkchen?',
     'einkauf.brauchenWir': 'Kaufen',
     'einkauf.habenGenug': 'Haben genug',
     'einkauf.abteilung': 'Abteilung',

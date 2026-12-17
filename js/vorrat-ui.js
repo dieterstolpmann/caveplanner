@@ -75,7 +75,8 @@ function chargenListe(a) {
   if (!l.length) return `<p class="leise">${esc(t('vorrat.nochNichts'))}</p>`;
   return `<ul class="td-liste">${l.map(c => `<li class="vr-zeile${zustand(c.mhd, heute()) ? ' vr-' + zustand(c.mhd, heute()) : ''}">
     <span class="td-text"><b>${esc(menge(c.menge, a.einheit))}</b><small>${esc([mhdText(c.mhd), c.ort].filter(Boolean).join(' · '))}</small></span>
-    <button type="button" class="sek klein" data-aktion="vr-weniger" data-id="${esc(a.id)}" data-charge="${esc(c.id)}">${esc(t('vorrat.verbraucht'))}</button>
+    <button type="button" class="sek klein vr-pm" data-aktion="vr-weniger" data-id="${esc(a.id)}" data-charge="${esc(c.id)}" aria-label="${esc(t('vorrat.einsWeniger'))}" title="${esc(t('vorrat.einsWeniger'))}">−</button>
+    <button type="button" class="sek klein vr-pm" data-aktion="vr-mehr" data-id="${esc(a.id)}" data-charge="${esc(c.id)}" aria-label="${esc(t('vorrat.einsMehr'))}" title="${esc(t('vorrat.einsMehr'))}">+</button>
     <button type="button" class="mu-zurueck" data-aktion="vr-charge-weg" data-id="${esc(a.id)}" data-charge="${esc(c.id)}" aria-label="${esc(t('vorrat.entfernen'))}" title="${esc(t('vorrat.entfernen'))}">✕</button></li>`).join('')}</ul>`;
 }
 
@@ -103,7 +104,7 @@ function artikelDialog(id) {
   offenId = id;
   dlg.innerHTML = `<h2 tabindex="-1" autofocus>${esc(a.name)}</h2><p class="leise" id="vrKopf">${esc(kopfText(a))}</p>
     <form id="vrDazu" autocomplete="off">
-    <div class="vr-felder"><div><label for="vrMenge">${esc(t('vorrat.menge'))}</label><input type="text" id="vrMenge" inputmode="decimal" value="${esc(zahlText(fehlt(a) || 1))}"></div>
+    <div class="vr-felder"><div><label for="vrMenge">${esc(t('vorrat.menge'))}</label><div class="vr-mengenfeld"><button type="button" class="sek klein vr-pm" data-aktion="vr-menge-minus" aria-label="${esc(t('vorrat.einsWeniger'))}">−</button><input type="text" id="vrMenge" inputmode="decimal" value="${esc(zahlText(fehlt(a) || 1))}"><button type="button" class="sek klein vr-pm" data-aktion="vr-menge-plus" aria-label="${esc(t('vorrat.einsMehr'))}">+</button></div></div>
     <div><label for="vrMhd">${esc(t('vorrat.haltbarBis'))}</label><input type="text" id="vrMhd" inputmode="numeric" placeholder="${esc(t('vorrat.haltbarBeispiel'))}"></div></div>
     <p class="leise" id="vrMhdText">${esc(t('vorrat.haltbarHinweis'))}</p>
     <label for="vrOrt">${esc(t('vorrat.ort'))}</label><input type="text" id="vrOrt" list="vrOrte" maxlength="40" value="${esc(ortVorgabe())}">${datalist('vrOrte', orte())}
@@ -155,6 +156,18 @@ function legeDazu() {
 function zeigeDatum(text) {
   const mhd = leseDatum(text);
   $('#vrMhdText').textContent = mhd === undefined ? t('vorrat.datumFalsch') : mhd ? mhdText(mhd) : t('vorrat.haltbarHinweis');
+}
+
+function mehr(id, cid) {
+  const c = finde(id)?.chargen?.[cid];
+  if (c) ablage().setzeCharge(id, cid, { ...c, menge: runde(c.menge + 1) });
+}
+
+// − und + am Mengenfeld: um 1 hoch oder herunter, nie auf oder unter null
+function mengeAendern(schritt) {
+  const f = $('#vrMenge');
+  const neu = runde((zahl(f.value) ?? 0) + schritt);
+  if (neu > 0) f.value = zahlText(neu);
 }
 
 function weniger(id, cid) {
@@ -251,6 +264,9 @@ export const vorrat = {
     'vr-ansicht': data => { localStorage.setItem(ANSICHT_KEY, data.wert); zeichne(); },
     'vr-offen': data => artikelDialog(data.id),
     'vr-weniger': data => weniger(data.id, data.charge),
+    'vr-mehr': data => mehr(data.id, data.charge),
+    'vr-menge-minus': () => mengeAendern(-1),
+    'vr-menge-plus': () => mengeAendern(1),
     'vr-charge-weg': data => ablage().setzeCharge(data.id, data.charge, null),
     'vr-aendern': data => { const a = finde(data.id); if (a) formular(a); },
     'vr-loeschen': data => loesche(data.id),

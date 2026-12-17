@@ -702,7 +702,7 @@ const neuDialogAbt = () => { const e = $('#ekNAbt'); if (e && dz?.art === 'neu')
 function neuDialog(block, abt) {
   dz = { art: 'neu', block: block || null, abt: abt || '', text: '', frage: null, neu: [], rueck: [], hinweis: '', abtAn: false, abtWerte: [], ugOffen: false };
   dialog(`<div id="ekNKopf">${neuKopfHtml()}</div>
-    <form id="ekNForm" autocomplete="off"><label class="ek-pruefq" title="${esc(t('einkauf.pruefenFeld'))}"><input type="checkbox" id="ekNPruefen" aria-label="${esc(t('einkauf.pruefenFeld'))}"><span aria-hidden="true">?</span></label><input id="ekNText" type="text" placeholder="${esc(t('einkauf.platzhalter'))}" enterkeyhint="next" autocapitalize="sentences" autocomplete="off" aria-label="${esc(t('einkauf.platzhalter'))}">
+    <form id="ekNForm" autocomplete="off"><div class="ek-pruefq"><input type="checkbox" id="ekNPruefen" aria-label="${esc(t('einkauf.pruefenFeld'))}"><button type="button" class="ek-fragezeichen" data-ek="nPruefHilfe" aria-label="${esc(t('einkauf.pruefenHilfe'))}" aria-expanded="false">?</button></div><p class="leise ek-pruefhinweis" id="ekNPruefHinweis" hidden>${esc(t('einkauf.pruefenFeld'))}</p><input id="ekNText" type="text" placeholder="${esc(t('einkauf.platzhalter'))}" enterkeyhint="next" autocapitalize="sentences" autocomplete="off" aria-label="${esc(t('einkauf.platzhalter'))}">
     <div class="reihe ek-nzusatz"><input id="ekNMenge" placeholder="${esc(t('einkauf.menge'))}" aria-label="${esc(t('einkauf.menge'))}" autocomplete="off" enterkeyhint="next"><input id="ekNNotiz" placeholder="${esc(t('einkauf.notiz'))}" aria-label="${esc(t('einkauf.notiz'))}" autocomplete="off" enterkeyhint="done"></div><button type="submit" hidden></button></form>
     <div id="ekNVorschlaege"></div>
     <div id="ekNAbt"></div>
@@ -848,6 +848,7 @@ function klick(ev) {
     case 'nNeuAnlegen': { const f = dz.frage; neuDialogAdd(f.text); break; }
     case 'nAndereAbt': dz.frage = null; dz.abtAn = true; dz.abtWerte = []; neuDialogVorschlaege(); neuDialogAbt(); neuZuKnopf(); break;
     case 'nRueck': neuRueckgaengig(); break;
+    case 'nPruefHilfe': { const h = $('#ekNPruefHinweis'); h.hidden = !h.hidden; $('[data-ek="nPruefHilfe"]').setAttribute('aria-expanded', String(!h.hidden)); break; }
     case 'nAbtAus': dz.abtAn = false; dz.abtWerte = []; neuDialogVorschlaege(); neuDialogAbt(); neuZuKnopf(); $('#ekNText')?.focus(); break;
     case 'nUGauf': dz.ugOffen = true; neuKopf(); $('#ekNUGName')?.focus(); break;
     case 'nUGnein': dz.ugOffen = false; neuKopf(); $('#ekNText')?.focus(); break;

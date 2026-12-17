@@ -343,8 +343,10 @@ dialog h2 { margin-bottom: 4px; }
 
 .ek-klein { font-size: .85rem; margin-top: 4px; }
 /* „Vorher prüfen“ im Dialog „Neuer Eintrag“: kleines Häkchen mit Fragezeichen, oben rechts über dem Eingabefeld */
-.ek-pruefq { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin: 0 0 2px; font-size: .85rem; color: var(--leise, inherit); cursor: pointer; }
-.ek-pruefq input { width: 18px; min-height: 18px; height: 18px; margin: 0; }
+.ek-pruefq { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin: 8px 0 8px; }
+.ek-pruefq input { width: 20px; min-height: 20px; height: 20px; margin: 0; }
+.ek-fragezeichen { flex: 0 0 auto; width: 28px; min-height: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid var(--linie); background: transparent; color: var(--leise); font-size: .9rem; font-weight: 700; }
+.ek-pruefhinweis { margin: -4px 0 8px; text-align: right; font-size: .85rem; }
 .feldzeile .chips { flex: 1 1 auto; margin: 0; }
 .feldzeile[hidden] { display: none; }
 /* Neue Abteilung: Namensfeld bekommt den Platz, Art-Auswahl bleibt schmal */
@@ -517,5 +519,8 @@ label.schalter small { display: block; }
 .vr-abgelaufen .td-text small { color: var(--minus); font-weight: 600; }
 .vr-zeile button.sek { flex: 0 0 auto; }
 #vrChargen ul { list-style: none; margin: 0; padding: 0; }
+.vr-pm { min-width: 40px; font-size: 1.2rem; font-weight: 700; padding-left: 0; padding-right: 0; }
+.vr-mengenfeld { display: flex; gap: 4px; align-items: center; }
+.vr-mengenfeld input { flex: 1 1 auto; min-width: 0; text-align: center; }
 .vr-felder { display: flex; gap: 8px; }
 .vr-felder > div { flex: 1; min-width: 0; }

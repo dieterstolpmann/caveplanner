@@ -17,6 +17,8 @@ export default {
     'vorrat.nichtsFehlt': 'Alles da.',
     'vorrat.nichtsBald': 'In den nächsten zwei Monaten läuft nichts ab.',
     'vorrat.verbraucht': '1 verbraucht',
+    'vorrat.einsWeniger': 'Eins weniger',
+    'vorrat.einsMehr': 'Eins mehr',
     'vorrat.entfernen': 'Zeile entfernen',
     'vorrat.nochNichts': 'Noch nichts eingetragen.',
     'vorrat.menge': 'Menge',

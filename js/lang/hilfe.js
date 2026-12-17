@@ -24,7 +24,7 @@ export default {
       <h3>Haltbarkeit eintippen</h3>
       <p>Ziffern genügen: <b>1227</b> heißt Dezember 2027, <b>15032027</b> ist der 15. März 2027. Ohne Datum lässt du das Feld leer.</p>
       <h3>Fehlt und Bald</h3>
-      <p><b>Fehlt</b> zeigt, was unter der Soll-Menge liegt. <b>Bald</b> zeigt, was in den nächsten zwei Monaten abläuft oder schon über dem Datum ist. Das Mindesthaltbarkeitsdatum heißt nicht „verdorben“: erst prüfen, dann wegwerfen. <b>1 verbraucht</b> nimmt ein Stück heraus.</p>`,
+      <p><b>Fehlt</b> zeigt, was unter der Soll-Menge liegt. <b>Bald</b> zeigt, was in den nächsten zwei Monaten abläuft oder schon über dem Datum ist. Das Mindesthaltbarkeitsdatum heißt nicht „verdorben“: erst prüfen, dann wegwerfen. <b>1 verbraucht</b> nimmt in der Bald-Liste ein Stück heraus. Im Fenster des Artikels stehen an jeder Zeile <b>−</b> und <b>+</b>, um die Menge um 1 zu senken oder zu erhöhen (bei 0 verschwindet die Zeile); auch beim Eintragen zählen sie das Mengenfeld hoch und herunter.</p>`,
     'hilfe.text.eigen': `
       <h3>Mit eigenem Konto einrichten</h3>
       <p>Für einen anderen Haushalt braucht es eine eigene Kopie der App (GitHub-Konto) und eine eigene Datenbank (Google-Konto, Firebase). Die Anleitung führt Schritt für Schritt hindurch.</p>
@@ -77,7 +77,7 @@ export default {
       <h3>Vor dem Einkauf</h3>
       <ul>
         <li>Steht <b>Tiefkühlware</b> auf der Liste, erinnert dich die App oben an die Kühlbox.</li>
-        <li><b>„Vorher prüfen“</b> beim Anlegen (kleines Häkchen mit „?“ oben rechts über dem Eingabefeld) oder beim Bearbeiten ankreuzen, wenn du nicht weißt, ob noch genug da ist. Oben tippst du dann auf „Kaufen“ oder, wenn noch genug da ist, auf ✕. Die Markierung gilt nur für diesen einen Eintrag.</li>
+        <li><b>„Vorher prüfen“</b> beim Anlegen (kleines Häkchen oben rechts über dem Eingabefeld, ein Tipp auf das „?“ daneben erklärt es) oder beim Bearbeiten ankreuzen, wenn du nicht weißt, ob noch genug da ist. Oben tippst du dann auf „Kaufen“ oder, wenn noch genug da ist, auf ✕. Die Markierung gilt nur für diesen einen Eintrag.</li>
       </ul>
       <h3>Notiz für eine Gruppe</h3>
       <p>Über <b>⋯</b> neben dem Gruppennamen. Im Rundgang steht sie bei jedem Produkt der Gruppe und ihrer Untergruppen.</p>
