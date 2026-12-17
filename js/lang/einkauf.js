@@ -2,6 +2,7 @@
 export default {
   de: {
     'einkauf.platzhalter': 'Was fehlt? z. B. 2 Käse',
+    'einkauf.suche': 'Auf der Liste suchen …',
     'einkauf.hinzufuegen': 'Hinzufügen',
     'einkauf.keineListe': 'Es gibt keine Liste. Lege eine neue an.',
     'einkauf.neueListe': 'Neue Liste',

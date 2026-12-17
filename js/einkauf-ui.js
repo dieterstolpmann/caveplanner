@@ -24,7 +24,7 @@ const speichere = () => S.speichere(Z); // schreibt nur, was sich geändert hat,
 export const einkaufTest = () => S !== echt;
 let H = null; // Helfer aus app.js: { neuZeichnen, bestaetige, meldung }
 const HAKEN_SEKUNDEN = 5; // so lange bleibt ein abgehakter Eintrag mit grünem Haken stehen
-const ui = { nachklang: new Map(), text: '', block: null, frage: null, zu: new Set(), zeigeZuletzt: false, toastTimer: 0, kopfSig: '', erst: false, frisch: null, frischTimer: 0, keinKlick: false };
+const ui = { nachklang: new Map(), text: '', suche: '', block: null, frage: null, zu: new Set(), zeigeZuletzt: false, toastTimer: 0, kopfSig: '', erst: false, frisch: null, frischTimer: 0, keinKlick: false };
 
 // Eingabefeld oben (mit Vorschlägen und Gruppen-Chips): seit Version 0.19 standardmäßig weg (Dieters Wunsch, „wir probieren mal ohne“).
 // Neue Einträge kommen über „＋ Neuer Eintrag …“ in jeder Gruppe/Abteilung. ?eingabe=an holt das Feld zurück (die Browser-Tests nutzen das).
@@ -52,7 +52,10 @@ export function einkaufTabs() {
     + `<button type="button" role="tab" data-ek="neueListe" aria-label="${esc(t('einkauf.neueListe'))}" aria-selected="false">＋</button>`;
 }
 
-const filterSchluessel = () => (ui.text.trim() ? E.normalform(E.parseMenge(ui.text).name) : '');
+// Suchtext: mit dem Eingabefeld oben (?eingabe=an) filtert dessen Text, sonst das kleine Suchfeld über der Liste.
+// Durchsucht werden nur die Einträge, die wirklich auf der Liste stehen, nicht die Vorgaben.
+const suchtext = () => (EINGABE_OBEN ? ui.text : ui.suche).trim();
+const filterSchluessel = () => (suchtext() ? E.normalform(EINGABE_OBEN ? E.parseMenge(ui.text).name : ui.suche) : '');
 const passt = e => { const k = filterSchluessel(); return !k || E.normalform(e.name).includes(k); };
 
 function zeile(e, liste, mitPfad) {
@@ -126,7 +129,7 @@ function listeHtml() {
   let h;
   if (ansichtVon(liste) === 'rundgang') h = rundgangHtml(liste);
   else { const w = E.nachBlock(liste); h = blockHtml(w, liste, 0); }
-  if (!h) h = `<section class="karte"><p class="leise">${esc(filterSchluessel() ? t('einkauf.nichtsGefunden', { text: ui.text.trim() }) : t('einkauf.leer'))}</p>${filterSchluessel() ? '' : `<ul class="ek-zeilen">${neuZeile('', null, null)}</ul>`}</section>`;
+  if (!h) h = `<section class="karte"><p class="leise">${esc(filterSchluessel() ? t('einkauf.nichtsGefunden', { text: suchtext() }) : t('einkauf.leer'))}</p>${filterSchluessel() ? '' : `<ul class="ek-zeilen">${neuZeile('', null, null)}</ul>`}</section>`;
   if (!EINGABE_OBEN && ansichtVon(liste) === 'block') h += `<p class="ek-gruppeneu"><button type="button" class="sek klein" data-ek="neueGruppe">＋ ${esc(t('einkauf.neueGruppe'))}</button></p>`;
   const zuletzt = E.zuletztAbgehakt(liste);
   if (zuletzt.length && !filterSchluessel()) {
@@ -224,6 +227,7 @@ export function zeichneEinkaufen() {
       <div id="ekVorschlaege">${vorschlagHtml()}</div>
       <div id="ekGruppen">${gruppenWahl(liste)}</div>
     </section>` : ''}
+    ${EINGABE_OBEN ? '' : `<input id="ekSuche" class="ek-suche" type="search" value="${esc(ui.suche)}" placeholder="${esc(t('einkauf.suche'))}" aria-label="${esc(t('einkauf.suche'))}" autocomplete="off" enterkeyhint="search">`}
     <div class="ek-leiste">
       ${einfach(liste) ? '' : `<div class="segment" role="group"><button type="button" data-ek="ansicht" data-wert="block" aria-pressed="${!rund}">${esc(t('einkauf.ansichtGruppen'))}</button>
       <button type="button" data-ek="ansicht" data-wert="rundgang" aria-pressed="${rund}">${esc(t(E.artVon(liste) === 'supermarkt' ? 'einkauf.ansichtRundgang' : 'einkauf.ansichtAbt'))}</button></div>`}
@@ -813,7 +817,7 @@ function klick(ev) {
   if (ui.keinKlick && d.ek === 'liste') return true;
   const liste = aktuelleListe();
   switch (d.ek) {
-    case 'liste': Z.aktiv = d.id; ui.text = ''; ui.block = null; ui.frage = null; alles(); window.scrollTo(0, 0); break;
+    case 'liste': Z.aktiv = d.id; ui.text = ''; ui.suche = ''; ui.block = null; ui.frage = null; alles(); window.scrollTo(0, 0); break;
     case 'neueListe': listeDialog(null); break;
     case 'listeBearb': listeDialog(liste); break;
     case 'farbeWahl': dz.farbe = d.wert; for (const b of dlgEl().querySelectorAll('[data-ek="farbeWahl"]')) b.setAttribute('aria-pressed', String(b.dataset.wert === d.wert)); break;
@@ -823,7 +827,7 @@ function klick(ev) {
       if (!name) { $('#ekLName').focus(); break; }
       const privat = $('#ekLPrivat').checked;
       if (dz.id) { const l = E.findeListe(Z, dz.id); Object.assign(l, { name, farbe: dz.farbe, schema: dz.schema, privat, besitzer: privat ? (l.privat && l.besitzer ? l.besitzer : Z.ich ?? '') : '' }); }
-      else { const l = E.neueListe(Z, { name, farbe: dz.farbe, schema: dz.schema, privat }); Z.aktiv = l.id; ui.block = null; ui.text = ''; }
+      else { const l = E.neueListe(Z, { name, farbe: dz.farbe, schema: dz.schema, privat }); Z.aktiv = l.id; ui.block = null; ui.text = ''; ui.suche = ''; }
       schliesse(); alles(); break;
     }
     case 'listeArchivieren': {
@@ -1042,7 +1046,7 @@ function klick(ev) {
 
 // ---------- Testmodus ----------
 
-const testAufraeumen = () => { ui.text = ''; ui.block = null; ui.frage = null; ui.nachklang.forEach(clearTimeout); ui.nachklang.clear(); E.halten.clear(); };
+const testAufraeumen = () => { ui.text = ''; ui.suche = ''; ui.block = null; ui.frage = null; ui.nachklang.forEach(clearTimeout); ui.nachklang.clear(); E.halten.clear(); };
 // Alte Meldung („Rückgängig“) gehört zum bisherigen Datenbestand
 const testWechsel = () => { testAufraeumen(); document.querySelector('#ekToast')?.remove(); };
 function testEin() {
@@ -1090,7 +1094,7 @@ function nachAenderung() {
   if ($('#ekLaedt') || $('#ekEinstLaedt')) { if (Z) H.neuZeichnen(); return; }
   const liste = $('#ekListe');
   if (!liste || !Z) return;
-  if (kopfSignatur() !== ui.kopfSig && document.activeElement?.id !== 'ekText') { H.neuZeichnen(); return; }
+  if (kopfSignatur() !== ui.kopfSig && !['ekText', 'ekSuche'].includes(document.activeElement?.id)) { H.neuZeichnen(); return; }
   const tabs = $('#tabs'); if (tabs && !tabs.hidden) tabs.innerHTML = einkaufTabs();
   neuListe(); neuVorschlag(); neuGruppen();
 }
@@ -1334,6 +1338,7 @@ export function einkaufInit(helfer) {
     else if (ev.target.id === 'ekNUGForm') { ev.preventDefault(); neuUntergruppeAnlegen(); }
   });
   document.addEventListener('input', ev => {
+    if (ev.target.id === 'ekSuche') { ui.suche = ev.target.value; neuListe(); return; }
     if (ev.target.id !== 'ekText') return;
     ui.text = ev.target.value; ui.frage = null;
     neuVorschlag(); neuListe();
