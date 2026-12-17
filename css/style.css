@@ -342,6 +342,9 @@ dialog { overscroll-behavior: contain; }
 dialog h2 { margin-bottom: 4px; }
 
 .ek-klein { font-size: .85rem; margin-top: 4px; }
+/* „Vorher prüfen“ im Dialog „Neuer Eintrag“: kleines Häkchen mit Fragezeichen, oben rechts über dem Eingabefeld */
+.ek-pruefq { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin: 0 0 2px; font-size: .85rem; color: var(--leise, inherit); cursor: pointer; }
+.ek-pruefq input { width: 18px; min-height: 18px; height: 18px; margin: 0; }
 .feldzeile .chips { flex: 1 1 auto; margin: 0; }
 .feldzeile[hidden] { display: none; }
 /* Neue Abteilung: Namensfeld bekommt den Platz, Art-Auswahl bleibt schmal */

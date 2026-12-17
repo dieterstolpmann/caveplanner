@@ -702,8 +702,8 @@ const neuDialogAbt = () => { const e = $('#ekNAbt'); if (e && dz?.art === 'neu')
 function neuDialog(block, abt) {
   dz = { art: 'neu', block: block || null, abt: abt || '', text: '', frage: null, neu: [], rueck: [], hinweis: '', abtAn: false, abtWerte: [], ugOffen: false };
   dialog(`<div id="ekNKopf">${neuKopfHtml()}</div>
-    <form id="ekNForm" autocomplete="off"><input id="ekNText" type="text" placeholder="${esc(t('einkauf.platzhalter'))}" enterkeyhint="next" autocapitalize="sentences" autocomplete="off" aria-label="${esc(t('einkauf.platzhalter'))}">
-    <div class="reihe ek-nzusatz"><input id="ekNMenge" placeholder="${esc(t('einkauf.menge'))}" aria-label="${esc(t('einkauf.menge'))}" autocomplete="off" enterkeyhint="next"><input id="ekNNotiz" placeholder="${esc(t('einkauf.notiz'))}" aria-label="${esc(t('einkauf.notiz'))}" autocomplete="off" enterkeyhint="done"></div><label class="schalter ek-klein"><input type="checkbox" id="ekNPruefen"> ${esc(t('einkauf.pruefenFeld'))}</label><button type="submit" hidden></button></form>
+    <form id="ekNForm" autocomplete="off"><label class="ek-pruefq" title="${esc(t('einkauf.pruefenFeld'))}"><input type="checkbox" id="ekNPruefen" aria-label="${esc(t('einkauf.pruefenFeld'))}"><span aria-hidden="true">?</span></label><input id="ekNText" type="text" placeholder="${esc(t('einkauf.platzhalter'))}" enterkeyhint="next" autocapitalize="sentences" autocomplete="off" aria-label="${esc(t('einkauf.platzhalter'))}">
+    <div class="reihe ek-nzusatz"><input id="ekNMenge" placeholder="${esc(t('einkauf.menge'))}" aria-label="${esc(t('einkauf.menge'))}" autocomplete="off" enterkeyhint="next"><input id="ekNNotiz" placeholder="${esc(t('einkauf.notiz'))}" aria-label="${esc(t('einkauf.notiz'))}" autocomplete="off" enterkeyhint="done"></div><button type="submit" hidden></button></form>
     <div id="ekNVorschlaege"></div>
     <div id="ekNAbt"></div>
     <p id="ekNNeu" class="leise" aria-live="polite"></p>

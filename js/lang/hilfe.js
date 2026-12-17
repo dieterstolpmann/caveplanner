@@ -77,7 +77,7 @@ export default {
       <h3>Vor dem Einkauf</h3>
       <ul>
         <li>Steht <b>Tiefkühlware</b> auf der Liste, erinnert dich die App oben an die Kühlbox.</li>
-        <li><b>„Vorher prüfen“</b> beim Anlegen oder Bearbeiten ankreuzen, wenn du nicht weißt, ob noch genug da ist. Oben tippst du dann auf „Kaufen“ oder, wenn noch genug da ist, auf ✕. Die Markierung gilt nur für diesen einen Eintrag.</li>
+        <li><b>„Vorher prüfen“</b> beim Anlegen (kleines Häkchen mit „?“ oben rechts über dem Eingabefeld) oder beim Bearbeiten ankreuzen, wenn du nicht weißt, ob noch genug da ist. Oben tippst du dann auf „Kaufen“ oder, wenn noch genug da ist, auf ✕. Die Markierung gilt nur für diesen einen Eintrag.</li>
       </ul>
       <h3>Notiz für eine Gruppe</h3>
       <p>Über <b>⋯</b> neben dem Gruppennamen. Im Rundgang steht sie bei jedem Produkt der Gruppe und ihrer Untergruppen.</p>
