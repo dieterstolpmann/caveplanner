@@ -2,7 +2,7 @@
 import { t } from './i18n.js';
 import { speicher } from './speicher.js';
 import {
-  zahl, runde, leseDatum, datumKurz, chargen, ist, fehlt, zustand, baldListe, gruppiert, leseListe, neueArtikel,
+  zahl, runde, leseDatum, datumKurz, chargen, ist, fehlt, zustand, baldListe, gruppiert, leseListe, neueArtikel, ortUmbenennen,
 } from './vorrat.js';
 import { testStarten, testFortsetzen, testGemerkt, testBeenden } from './vorrat-ablage.js';
 import { $, esc, heute, neueId, dlg, zeichne, bestaetige, meldung } from './gemeinsam.js';
@@ -93,12 +93,12 @@ function artikelDialog(id) {
   if (!a) return;
   offenId = id;
   dlg.innerHTML = `<h2 tabindex="-1" autofocus>${esc(a.name)}</h2><p class="leise" id="vrKopf">${esc(kopfText(a))}</p>
-    <form id="vrDazu" autocomplete="off">
+    <h3>${esc(t('vorrat.dazuTitel'))}</h3><form id="vrDazu" autocomplete="off">
     <div class="vr-felder"><div><label for="vrMenge">${esc(t('vorrat.menge'))}</label><div class="vr-mengenfeld"><button type="button" class="sek klein vr-pm" data-aktion="vr-menge-minus" aria-label="${esc(t('vorrat.einsWeniger'))}">−</button><input type="text" id="vrMenge" inputmode="decimal" value="${esc(zahlText(fehlt(a) || 1))}"><button type="button" class="sek klein vr-pm" data-aktion="vr-menge-plus" aria-label="${esc(t('vorrat.einsMehr'))}">+</button></div></div>
     <div><label for="vrMhd">${esc(t('vorrat.haltbarBis'))}</label><input type="text" id="vrMhd" inputmode="numeric" placeholder="${esc(t('vorrat.haltbarBeispiel'))}"></div></div>
     <p class="leise" id="vrMhdText">${esc(t('vorrat.haltbarHinweis'))}</p>
     <label for="vrOrt">${esc(t('vorrat.ort'))}</label><input type="text" id="vrOrt" maxlength="40" value="${esc(ortVorgabe())}">
-    <div class="vr-orte" id="vrOrte">${ortKnoepfe()}</div>
+    <div class="vr-orte" id="vrOrte">${ortKnoepfe()}</div><p class="leise">${esc(t('vorrat.ortHinweis'))}</p>
     <p class="fehler" id="vrFehler"></p>
     <button type="submit" class="prim breit">${esc(t('vorrat.dazu'))}</button>
     <p class="leise" id="vrMehrere">${esc(t('vorrat.mehrereDaten'))}</p></form>
@@ -209,9 +209,50 @@ async function loesche(id) {
   zeichne();
 }
 
-// ---------- Menü: Soll-Liste importieren ----------
+// ---------- Menü: Lagerorte umbenennen, Soll-Liste importieren ----------
 
-const einstellungen = () => `<section class="karte"><h2>${esc(t('vorrat.import'))}</h2><p class="leise">${esc(t('vorrat.importHinweis'))}</p>
+// Wie viele Zeilen liegen an jedem Ort?
+const ortZaehler = () => {
+  const z = new Map();
+  for (const a of daten() ?? []) for (const c of chargen(a)) if (c.ort) z.set(c.ort, (z.get(c.ort) ?? 0) + 1);
+  return [...z].sort((x, y) => x[0].localeCompare(y[0], 'de'));
+};
+
+const orteKarte = () => {
+  const l = ortZaehler();
+  if (!l.length) return '';
+  return `<section class="karte"><h2>${esc(t('vorrat.orteTitel'))}</h2><p class="leise">${esc(t('vorrat.orteHinweis'))}</p>
+  <ul class="td-liste">${l.map(([o, n]) => `<li class="vr-zeile"><span class="td-text"><b>${esc(o)}</b><small>${esc(t('vorrat.orteZeilen', { n }))}</small></span>
+    <button type="button" class="sek klein" data-aktion="vr-ort-aendern" data-wert="${esc(o)}">${esc(t('vorrat.umbenennen'))}</button></li>`).join('')}</ul></section>`;
+};
+
+function ortDialog(alt) {
+  offenId = null;
+  dlg.innerHTML = `<h2 tabindex="-1" autofocus>${esc(t('vorrat.ortUmbenennenTitel', { ort: alt }))}</h2><form id="vrOrtForm" autocomplete="off">
+    <p class="leise">${esc(t('vorrat.ortUmbenennenHinweis'))}</p>
+    <label for="vrOrtNeu">${esc(t('vorrat.ortNeu'))}</label><input type="text" id="vrOrtNeu" maxlength="40" value="${esc(alt)}">
+    <p class="fehler" id="vrFehler"></p>
+    <div class="knoepfe"><button type="button" class="sek" data-aktion="vr-zu">${esc(t('app.abbrechen'))}</button>
+    <button type="submit" class="prim">${esc(t('vorrat.umbenennen'))}</button></div></form>`;
+  $('#vrOrtForm').addEventListener('submit', ev => { ev.preventDefault(); benenneOrtUm(alt); });
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
+}
+
+function benenneOrtUm(alt) {
+  let neu = $('#vrOrtNeu').value.trim();
+  if (!neu) { $('#vrFehler').textContent = t('vorrat.ortLeer'); return; }
+  if (neu === alt) { dlg.close(); return; }
+  if (!gleichOrt(neu, alt)) neu = passenderOrt(neu); // „keller“ → „Keller“, wenn es den Ort schon gibt
+  for (const a of daten() ?? []) {
+    for (const [cid, charge] of Object.entries(ortUmbenennen(a, alt, neu))) ablage().setzeCharge(a.id, cid, charge);
+  }
+  if (gleichOrt(localStorage.getItem(ORT_KEY) ?? '', alt)) localStorage.setItem(ORT_KEY, neu);
+  dlg.close();
+  zeichne();
+}
+
+const einstellungen = () => `${orteKarte()}<section class="karte"><h2>${esc(t('vorrat.import'))}</h2><p class="leise">${esc(t('vorrat.importHinweis'))}</p>
   <button type="button" class="sek breit" data-aktion="vr-import"${daten() ? '' : ' disabled'}>${esc(t('vorrat.importKnopf'))}</button>
   <input type="file" id="vrDatei" accept=".csv,.txt,text/csv,text/plain" hidden></section>`;
 
@@ -256,6 +297,7 @@ export const vorrat = {
     'vr-weniger': data => weniger(data.id, data.charge),
     'vr-mehr': data => mehr(data.id, data.charge),
     'vr-ort': data => { $('#vrOrt').value = data.wert; },
+    'vr-ort-aendern': data => ortDialog(data.wert),
     'vr-menge-minus': () => mengeAendern(-1),
     'vr-menge-plus': () => mengeAendern(1),
     'vr-charge-weg': data => ablage().setzeCharge(data.id, data.charge, null),
@@ -266,6 +308,8 @@ export const vorrat = {
   },
   eingabe(el) { if (el.id === 'vrMhd') zeigeDatum(el.value); },
   async aenderung(el) {
+    // Beim Verlassen des Datumsfelds: „12-27“ oder „2027“ wird zu „12-2027“ umgeschrieben
+    if (el.id === 'vrMhd') { const mhd = leseDatum(el.value); if (mhd) { el.value = datumKurz(mhd); zeigeDatum(el.value); } return; }
     if (el.id === 'vrDatei' && el.files[0]) { await importiere(el.files[0]); el.value = ''; }
   },
 };

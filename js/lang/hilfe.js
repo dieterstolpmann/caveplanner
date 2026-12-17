@@ -22,7 +22,7 @@ export default {
       <h3>Soll und Bestand</h3>
       <p>Jeder Artikel hat eine Soll-Menge. Ein Tipp auf den Artikel öffnet sein Fenster: Menge, <b>Haltbar bis</b> und <b>Lagerort</b> eintragen und in den Vorrat legen. Jeder Einkauf mit eigenem Datum steht in einer eigenen Zeile: Hat dieselbe Ware verschiedene Daten, trägst du sie einfach nacheinander ein, das Fenster bleibt dafür offen. Beim Lagerort schlägt die App die Orte vor, die gerade im Vorrat vorkommen; einen neuen tippst du einfach ein. Ein Ort, den nichts mehr nutzt, verschwindet aus der Liste. Mit dem Plus legst du neue Artikel an.</p>
       <h3>Haltbarkeit eintippen</h3>
-      <p>Ziffern genügen: <b>1227</b> heißt Dezember 2027, <b>15032027</b> ist der 15. März 2027. Ohne Datum lässt du das Feld leer.</p>
+      <p><b>12-27</b> heißt Dezember 2027 (das Feld macht daraus „12-2027“), <b>2027</b> allein heißt Ende 2027, <b>15.03.2027</b> ist ein genauer Tag. Ohne Datum lässt du das Feld leer.</p>
       <h3>Fehlt und Bald</h3>
       <p><b>Fehlt</b> zeigt, was unter der Soll-Menge liegt. <b>Bald</b> zeigt, was in den nächsten zwei Monaten abläuft oder schon über dem Datum ist. Das Mindesthaltbarkeitsdatum heißt nicht „verdorben“: erst prüfen, dann wegwerfen. <b>1 verbraucht</b> nimmt in der Bald-Liste ein Stück heraus. Im Fenster des Artikels stehen an jeder Zeile <b>−</b> und <b>+</b>, um die Menge um 1 zu senken oder zu erhöhen (bei 0 verschwindet die Zeile); auch beim Eintragen zählen sie das Mengenfeld hoch und herunter.</p>`,
     'hilfe.text.eigen': `

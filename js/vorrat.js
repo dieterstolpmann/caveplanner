@@ -18,11 +18,13 @@ export function zahl(text) {
 const zwei = n => String(n).padStart(2, '0');
 const letzterTag = (j, m) => new Date(Date.UTC(j, m, 0)).getUTCDate();
 
-// Haltbarkeits-Eingabe, gern nur Ziffern: „1227“ und „12/2027“ = Ende Dezember 2027, „15032027“ oder „15.3.27“ = genauer Tag.
+// Haltbarkeits-Eingabe: „12-27“, „12-2027“ und „1227“ = Ende Dezember 2027, „2027“ (nur das Jahr) = Ende 2027,
+// „15032027“ oder „15.3.27“ = genauer Tag.
 // Ergebnis: 'JJJJ-MM-TT'; null = nichts eingegeben (ohne Datum); undefined = nicht verstanden
 export function leseDatum(text) {
   const s = String(text ?? '').trim();
   if (!s) return null;
+  if (/^20\d\d$/.test(s)) return `${s}-12-31`; // nur das Jahr (kein gültiger Monat+Jahr, da Monat 20): läuft zum Jahresende ab
   let teile = s.split(/[.,/\- ]+/).filter(Boolean);
   if (teile.some(x => !/^\d+$/.test(x))) return undefined;
   if (teile.length === 1) {
@@ -44,10 +46,10 @@ export function leseDatum(text) {
   return `${j}-${zwei(m)}-${zwei(t)}`;
 }
 
-// Nur Monat und Jahr zeigen, wenn es der Monatsletzte ist (so wird „Ende Monat“ gespeichert)
+// Nur Monat und Jahr („12-2027“) zeigen, wenn es der Monatsletzte ist (so wird „Ende Monat“ gespeichert)
 export function datumKurz(mhd) {
   const [j, m, t] = mhd.split('-').map(Number);
-  return t === letzterTag(j, m) ? `${zwei(m)}/${j}` : `${zwei(t)}.${zwei(m)}.${j}`;
+  return t === letzterTag(j, m) ? `${zwei(m)}-${j}` : `${zwei(t)}.${zwei(m)}.${j}`;
 }
 
 // Chargen als Liste, die zuerst ablaufende vorn, ohne Datum hinten
@@ -55,6 +57,22 @@ export const chargen = a => Object.entries(a.chargen ?? {}).map(([id, c]) => ({ 
   .sort((x, y) => (x.mhd ?? '9999').localeCompare(y.mhd ?? '9999'));
 export const ist = a => runde(chargen(a).reduce((s, c) => s + c.menge, 0));
 export const fehlt = a => runde(Math.max(0, (a.soll ?? 0) - ist(a)));
+
+// Lagerort umbenennen (z. B. Tippfehler korrigieren): die nötigen Änderungen an den Zeilen eines Artikels als
+// { [Zeilen-Id]: neue Zeile | null (= Zeile entfällt) }. Gleiche Ware mit gleichem Datum am neuen Ort wird zusammengezählt.
+export function ortUmbenennen(a, alt, neu) {
+  const aenderung = {};
+  const bleibt = new Map(); // Datum → die Zeile, die am neuen Ort übrig bleibt
+  const eine = c => ({ id: c.id, c: { menge: c.menge, mhd: c.mhd ?? null, ort: neu }, geaendert: false });
+  for (const c of chargen(a)) if (c.ort === neu) bleibt.set(c.mhd ?? '', eine(c));
+  for (const c of chargen(a)) {
+    if (c.ort !== alt) continue;
+    const z = bleibt.get(c.mhd ?? '');
+    if (z) { z.c.menge = runde(z.c.menge + c.menge); z.geaendert = true; aenderung[c.id] = null; } else bleibt.set(c.mhd ?? '', { ...eine(c), geaendert: true });
+  }
+  for (const z of bleibt.values()) if (z.geaendert) aenderung[z.id] = z.c;
+  return aenderung;
+}
 
 const plusTage = (datum, n) => new Date(Date.parse(datum + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 
