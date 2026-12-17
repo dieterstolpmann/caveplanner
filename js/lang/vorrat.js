@@ -24,6 +24,7 @@ export default {
     'vorrat.haltbarBeispiel': 'z. B. 1227',
     'vorrat.haltbarHinweis': '1227 = Dezember 2027. Ohne Datum: leer lassen.',
     'vorrat.ort': 'Lagerort',
+    'vorrat.mehrereDaten': 'Gleiche Ware mit anderem Datum? Trag sie einfach noch einmal ein: Jedes Datum bekommt eine eigene Zeile.',
     'vorrat.dazu': 'In den Vorrat legen',
     'vorrat.imVorrat': 'Im Vorrat',
     'vorrat.fertig': 'Fertig',

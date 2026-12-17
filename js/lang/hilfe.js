@@ -20,7 +20,7 @@ export default {
       <p>„Sicherung speichern“ hebt eine Kopie von Finanzen und Haushalt auf. Einspielen und „Alle Daten löschen“ sind in der gemeinsamen Datenbank gesperrt. Einkaufslisten, Müllkalender, To-do-Liste und Vorrat sind bei beidem nicht dabei.</p>`,
     'hilfe.text.vorrat': `
       <h3>Soll und Bestand</h3>
-      <p>Jeder Artikel hat eine Soll-Menge. Ein Tipp auf den Artikel öffnet sein Fenster: Menge, <b>Haltbar bis</b> und <b>Lagerort</b> eintragen und in den Vorrat legen. Jeder Einkauf mit eigenem Datum steht in einer eigenen Zeile. Mit dem Plus legst du neue Artikel an.</p>
+      <p>Jeder Artikel hat eine Soll-Menge. Ein Tipp auf den Artikel öffnet sein Fenster: Menge, <b>Haltbar bis</b> und <b>Lagerort</b> eintragen und in den Vorrat legen. Jeder Einkauf mit eigenem Datum steht in einer eigenen Zeile: Hat dieselbe Ware verschiedene Daten, trägst du sie einfach nacheinander ein, das Fenster bleibt dafür offen. Beim Lagerort schlägt die App die Orte vor, die gerade im Vorrat vorkommen; einen neuen tippst du einfach ein. Ein Ort, den nichts mehr nutzt, verschwindet aus der Liste. Mit dem Plus legst du neue Artikel an.</p>
       <h3>Haltbarkeit eintippen</h3>
       <p>Ziffern genügen: <b>1227</b> heißt Dezember 2027, <b>15032027</b> ist der 15. März 2027. Ohne Datum lässt du das Feld leer.</p>
       <h3>Fehlt und Bald</h3>
