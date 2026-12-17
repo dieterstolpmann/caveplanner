@@ -1328,6 +1328,32 @@ function tabEnde(ev) {
   if (E.verschiebeListe(Z, id, ziel.vor)) alles();
 }
 
+// Für den Vorrat: einen Artikel mit Menge auf die Einkaufsliste setzen (Liste „Einkauf“, sonst die erste Supermarkt-Liste).
+// Ergebnis: null (Daten laden noch oder keine passende Liste) | { liste, art: 'schon' } | { liste, art: 'neu', zurueck() }
+export function aufEinkaufsliste(name, menge = '') {
+  if (!Z) return null;
+  const listen = E.aktiveListen(Z).filter(l => E.artVon(l) === 'supermarkt' && !einfach(l));
+  const liste = listen.find(l => E.normalform(l.name) === 'einkauf') ?? listen[0];
+  if (!liste) return null;
+  const k = E.katalogSchluessel(Z.katalog, E.parseMenge(name).name);
+  const snap = Z.katalog[k] ? JSON.stringify(Z.katalog[k]) : null; // für „Rückgängig“
+  const r = E.fuegeHinzu(Z, liste, name);
+  if (r.art === 'schon') return { liste: liste.name, art: 'schon' };
+  if (r.art !== 'neu') return null;
+  if (menge) r.eintrag.menge = menge;
+  speichere(); neuListe();
+  return {
+    liste: liste.name,
+    art: 'neu',
+    zurueck() {
+      const i = liste.eintraege.findIndex(e => e.id === r.eintrag.id);
+      if (i >= 0) liste.eintraege.splice(i, 1);
+      if (snap == null) delete Z.katalog[k]; else Z.katalog[k] = JSON.parse(snap);
+      speichere(); neuListe();
+    },
+  };
+}
+
 // Von app.js beim Start aufrufen: hängt die Ereignisse an
 export function einkaufInit(helfer) {
   H = helfer;
