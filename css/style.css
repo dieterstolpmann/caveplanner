@@ -524,3 +524,4 @@ label.schalter small { display: block; }
 .vr-mengenfeld input { flex: 1 1 auto; min-width: 0; text-align: center; }
 .vr-felder { display: flex; gap: 8px; }
 .vr-felder > div { flex: 1; min-width: 0; }
+.vr-orte { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }

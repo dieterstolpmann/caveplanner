@@ -9,6 +9,7 @@ import { $, esc, heute, neueId, dlg, zeichne, bestaetige, meldung } from './geme
 
 const ANSICHT_KEY = 'cave.vorrat.ansicht';
 const ORT_KEY = 'cave.vorrat.ort'; // zuletzt benutzter Lagerort, als Vorgabe
+const STANDARD_ORT = 'Vorratsraum'; // Vorgabe, solange kein anderer Ort benutzt wird
 const ANSICHTEN = ['alle', 'fehlt', 'bald'];
 
 let test = null; // Testmodus: die Kopie auf diesem Gerät, sonst null
@@ -29,7 +30,10 @@ const datalist = (id, werte) => `<datalist id="${id}">${optionen(werte)}</datali
 // Lagerorte: nur die, die gerade im Bestand vorkommen (ein nicht mehr benutzter verschwindet von selbst)
 const orte = () => verschiedene('ort');
 const gleichOrt = (x, y) => x.localeCompare(y, 'de', { sensitivity: 'base' }) === 0;
-const passenderOrt = text => orte().find(o => gleichOrt(o, text)) ?? text; // „keller“ wird zu „Keller“
+const passenderOrt = text => ortAuswahl().find(o => gleichOrt(o, text)) ?? text; // „keller“ wird zu „Keller“
+// Auswahl unter dem Feld: der Standardort und alles, was gerade im Bestand liegt
+const ortAuswahl = () => [...new Set([STANDARD_ORT, ...orte()])].sort((a, b) => a.localeCompare(b, 'de'));
+const ortKnoepfe = () => ortAuswahl().map(o => `<button type="button" class="sek klein" data-aktion="vr-ort" data-wert="${esc(o)}">${esc(o)}</button>`).join('');
 
 // ---------- Seite ----------
 
@@ -37,7 +41,8 @@ function artikelZeile(a) {
   const f = fehlt(a);
   const erstes = chargen(a).find(c => c.mhd);
   const z = erstes ? zustand(erstes.mhd, heute()) : '';
-  const info = [t('vorrat.istVonSoll', { ist: zahlText(ist(a)), soll: menge(a.soll, a.einheit) }), erstes ? mhdText(erstes.mhd) : '', a.ohneKochen ? t('vorrat.ohneKochenKurz') : '', a.notiz].filter(Boolean).join(' · ');
+  const orteHier = [...new Set(chargen(a).map(c => c.ort).filter(Boolean))].join(', ');
+  const info = [t('vorrat.istVonSoll', { ist: zahlText(ist(a)), soll: menge(a.soll, a.einheit) }), orteHier, erstes ? mhdText(erstes.mhd) : '', a.ohneKochen ? t('vorrat.ohneKochenKurz') : '', a.notiz].filter(Boolean).join(' · ');
   return `<li class="vr-zeile${z ? ' vr-' + z : ''}"><button type="button" class="td-text" data-aktion="vr-offen" data-id="${esc(a.id)}"><b>${esc(a.name)}</b><small>${esc(info)}</small></button>
     <span class="vr-stand ${f ? 'vr-fehlt' : 'vr-da'}">${f ? esc(t('vorrat.fehltKurz', { n: zahlText(f) })) : '✓'}</span></li>`;
 }
@@ -80,23 +85,8 @@ function chargenListe(a) {
     <button type="button" class="mu-zurueck" data-aktion="vr-charge-weg" data-id="${esc(a.id)}" data-charge="${esc(c.id)}" aria-label="${esc(t('vorrat.entfernen'))}" title="${esc(t('vorrat.entfernen'))}">✕</button></li>`).join('')}</ul>`;
 }
 
-// Vorgabe fürs Feld: der zuletzt benutzte Ort, aber nur solange noch etwas dort liegt
-const ortVorgabe = () => orte().find(o => gleichOrt(o, localStorage.getItem(ORT_KEY) ?? '')) ?? '';
-
-// Der Browser zeigt bei gefülltem Feld nur Orte, die zum Text passen. Damit beim Antippen alle Orte erscheinen,
-// leert sich das Feld beim Antippen (der alte Ort steht als Hinweis darin) und kommt zurück, wenn nichts getippt wurde.
-let ortAlt = '';
-let ortGetippt = false;
-function ortFeldVorbereiten() {
-  const f = $('#vrOrt');
-  f.addEventListener('focus', () => { ortAlt = f.value; ortGetippt = false; f.placeholder = ortAlt; f.value = ''; });
-  f.addEventListener('input', () => { ortGetippt = true; });
-  f.addEventListener('blur', () => { if (!ortGetippt) f.value = ortAlt; f.placeholder = ''; });
-}
-const ortWert = () => {
-  const f = $('#vrOrt');
-  return (ortGetippt || f.value || document.activeElement !== f ? f.value : ortAlt).trim();
-};
+// Vorgabe fürs Feld: der zuletzt benutzte Ort, solange noch etwas dort liegt, sonst der Standardort
+const ortVorgabe = () => orte().find(o => gleichOrt(o, localStorage.getItem(ORT_KEY) ?? '')) ?? STANDARD_ORT;
 
 function artikelDialog(id) {
   const a = finde(id);
@@ -107,15 +97,16 @@ function artikelDialog(id) {
     <div class="vr-felder"><div><label for="vrMenge">${esc(t('vorrat.menge'))}</label><div class="vr-mengenfeld"><button type="button" class="sek klein vr-pm" data-aktion="vr-menge-minus" aria-label="${esc(t('vorrat.einsWeniger'))}">−</button><input type="text" id="vrMenge" inputmode="decimal" value="${esc(zahlText(fehlt(a) || 1))}"><button type="button" class="sek klein vr-pm" data-aktion="vr-menge-plus" aria-label="${esc(t('vorrat.einsMehr'))}">+</button></div></div>
     <div><label for="vrMhd">${esc(t('vorrat.haltbarBis'))}</label><input type="text" id="vrMhd" inputmode="numeric" placeholder="${esc(t('vorrat.haltbarBeispiel'))}"></div></div>
     <p class="leise" id="vrMhdText">${esc(t('vorrat.haltbarHinweis'))}</p>
-    <label for="vrOrt">${esc(t('vorrat.ort'))}</label><input type="text" id="vrOrt" list="vrOrte" maxlength="40" value="${esc(ortVorgabe())}">${datalist('vrOrte', orte())}
+    <label for="vrOrt">${esc(t('vorrat.ort'))}</label><input type="text" id="vrOrt" maxlength="40" value="${esc(ortVorgabe())}">
+    <div class="vr-orte" id="vrOrte">${ortKnoepfe()}</div>
     <p class="fehler" id="vrFehler"></p>
     <button type="submit" class="prim breit">${esc(t('vorrat.dazu'))}</button>
     <p class="leise" id="vrMehrere">${esc(t('vorrat.mehrereDaten'))}</p></form>
     <h3>${esc(t('vorrat.imVorrat'))}</h3><div id="vrChargen">${chargenListe(a)}</div>
-    <div class="knoepfe"><button type="button" class="sek" data-aktion="vr-aendern" data-id="${esc(a.id)}">${esc(t('vorrat.artikelAendern'))}</button>
-    <button type="button" class="sek" data-aktion="vr-zu">${esc(t('vorrat.fertig'))}</button></div>`;
+    <p class="leise">${esc(t('vorrat.sofortGespeichert'))}</p>
+    <div class="knoepfe"><button type="button" class="sek" data-aktion="vr-aendern" data-id="${esc(a.id)}">${esc(t('vorrat.stammAendern'))}</button>
+    <button type="button" class="prim" data-aktion="vr-zu">${esc(t('vorrat.schliessen'))}</button></div>`;
   $('#vrDazu').addEventListener('submit', ev => { ev.preventDefault(); legeDazu(); });
-  ortFeldVorbereiten();
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
 }
@@ -127,7 +118,7 @@ function aktualisiereDialog() {
   if (!a) return;
   $('#vrKopf').textContent = kopfText(a);
   $('#vrChargen').innerHTML = chargenListe(a);
-  $('#vrOrte').innerHTML = optionen(orte());
+  $('#vrOrte').innerHTML = ortKnoepfe();
 }
 
 function legeDazu() {
@@ -138,7 +129,7 @@ function legeDazu() {
   const fehler = !n ? 'vorrat.mengeFehlt' : mhd === undefined ? 'vorrat.datumFalsch' : '';
   $('#vrFehler').textContent = fehler ? t(fehler) : '';
   if (fehler) return;
-  const ort = passenderOrt(ortWert());
+  const ort = passenderOrt($('#vrOrt').value.trim());
   localStorage.setItem(ORT_KEY, ort);
   // Gleiches Datum am gleichen Ort: zusammenzählen statt eine zweite Zeile anzulegen
   const gleich = chargen(a).find(c => c.mhd === mhd && c.ort === ort);
@@ -147,7 +138,6 @@ function legeDazu() {
   $('#vrMhd').value = '';
   $('#vrMenge').value = zahlText(rest || 1);
   $('#vrOrt').value = ort;
-  ortAlt = ort; ortGetippt = false;
   zeigeDatum('');
   $('#vrMhd').focus(); // gleich die nächste Lieferung mit anderem Datum eintragen
 }
@@ -265,6 +255,7 @@ export const vorrat = {
     'vr-offen': data => artikelDialog(data.id),
     'vr-weniger': data => weniger(data.id, data.charge),
     'vr-mehr': data => mehr(data.id, data.charge),
+    'vr-ort': data => { $('#vrOrt').value = data.wert; },
     'vr-menge-minus': () => mengeAendern(-1),
     'vr-menge-plus': () => mengeAendern(1),
     'vr-charge-weg': data => ablage().setzeCharge(data.id, data.charge, null),
