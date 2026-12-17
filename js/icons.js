@@ -9,10 +9,11 @@ export const ICONS = {
   finanzen: svg('<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/>'),
   muell: svg('<path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>'),
   todo: svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>'),
+  vorrat: svg('<path d="M21 8v13H3V8"/><rect x="1" y="3" width="22" height="5"/><path d="M10 12h4"/>'),
   menue: svg('<path d="M3 6h18M3 12h18M3 18h18"/>'),
 };
 
-export const BEREICHE = ['einkaufen', 'finanzen', 'muell', 'todo', 'menue'];
+export const BEREICHE = ['einkaufen', 'finanzen', 'muell', 'todo', 'vorrat', 'menue'];
 
 // Stift und Mülleimer (Abteilungsliste), Ordner mit Pfeilen (Griff im Rundgang: „in andere Abteilung“)
 const zeichnung = inhalt => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inhalt}</svg>`;

@@ -16,11 +16,13 @@ import { startZustand } from './einkauf-start.js';
 import { debugGewaehlt, besitzerGeraet } from './debug.js';
 import { muellAblage } from './muell-ablage.js';
 import { todoAblage } from './todo-ablage.js';
+import { vorratAblage } from './vorrat-ablage.js';
 
 const KEY = 'haushalt.daten';
 const EK_KEY = 'cave.einkauf.v1';
 const MU_KEY = 'cave.muell.v1';
 const TD_KEY = 'cave.todo.v1';
+const VR_KEY = 'cave.vorrat.v1';
 
 const neueDaten = () => ({
   version: 2,
@@ -94,6 +96,13 @@ const muellLokal = muellAblage(MU_KEY, muellGeaendert);
 const muell = { ...muellLokal, beiAenderung(f) { muellHoerer.add(f); return () => muellHoerer.delete(f); } };
 window.addEventListener('storage', e => { if (e.key === MU_KEY) { muellLokal.neuLaden(); muellGeaendert(); } });
 
+// Notvorrat (Gegenstück: vorrat-cloud.js)
+const vorratHoerer = new Set();
+const vorratGeaendert = () => vorratHoerer.forEach(f => f());
+const vorratLokal = vorratAblage(VR_KEY, vorratGeaendert);
+const vorrat = { ...vorratLokal, beiAenderung(f) { vorratHoerer.add(f); return () => vorratHoerer.delete(f); } };
+window.addEventListener('storage', e => { if (e.key === VR_KEY) { vorratLokal.neuLaden(); vorratGeaendert(); } });
+
 // To-do-Liste (Gegenstück: todo-cloud.js)
 const todoHoerer = new Set();
 const todoGeaendert = () => todoHoerer.forEach(f => f());
@@ -106,6 +115,7 @@ export const speicher = {
   einkauf,
   muell,
   todo,
+  vorrat,
   async init() { return 'bereit'; }, // lokal gibt es keine Anmeldung
   benutzer: () => null,
   meinePerson: () => null,

@@ -102,6 +102,11 @@ service cloud.firestore {
         allow read, write: if istMitglied() && request.auth.token.email.lower() == mail;
       }
 
+      // Notvorrat: alle Mitglieder dürfen alles (Soll-Liste und Bestand pflegt der ganze Haushalt)
+      match /vorrat/{id} {
+        allow read, write: if istMitglied();
+      }
+
       match /abschluesse/{id} {
         allow read: if istMitglied();
         allow create, update: if istMitglied();

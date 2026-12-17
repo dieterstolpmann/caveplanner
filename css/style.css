@@ -501,3 +501,17 @@ label.schalter small { display: block; }
 .td-ruht { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .td-unten { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; }
 .td-unten .gefahr { margin-left: auto; }
+
+/* Notvorrat */
+.vr-zeile { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--linie); }
+.vr-zeile:first-child { border-top: 0; }
+#dlg h2[autofocus]:focus { outline: none; }
+.vr-stand { flex: 0 0 auto; font-weight: 700; white-space: nowrap; }
+.vr-fehlt { color: var(--minus); }
+.vr-da { color: var(--plus); }
+.vr-bald .td-text small { color: var(--fokus); font-weight: 600; }
+.vr-abgelaufen .td-text small { color: var(--minus); font-weight: 600; }
+.vr-zeile button.sek { flex: 0 0 auto; }
+#vrChargen ul { list-style: none; margin: 0; padding: 0; }
+.vr-felder { display: flex; gap: 8px; }
+.vr-felder > div { flex: 1; min-width: 0; }

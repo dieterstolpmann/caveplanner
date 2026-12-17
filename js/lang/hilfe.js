@@ -7,15 +7,32 @@ export default {
     'hilfe.kopf.einkaufen': 'Einkaufen',
     'hilfe.kopf.muell': 'Müllkalender',
     'hilfe.kopf.todo': 'To-do',
+    'hilfe.kopf.vorrat': 'Vorrat',
+    'hilfe.kopf.eigen': 'Eigener Haushalt & Updates',
     'hilfe.text.allgemein': `
       <h3>Zurechtfinden</h3>
-      <p>Unten wechselst du zwischen <b>Einkaufen</b>, <b>Finanzen</b>, <b>Müllkalender</b>, <b>To-do</b> und <b>Menü</b>.</p>
+      <p>Unten wechselst du zwischen <b>Einkaufen</b>, <b>Finanzen</b>, <b>Müllkalender</b>, <b>To-do</b>, <b>Vorrat</b> und <b>Menü</b>.</p>
       <h3>Aktuell bleiben</h3>
       <p>Änderungen der anderen kommen von selbst an. Nach unten wischen lädt absichtlich nicht neu. Für eine neue Version schließt du die App ganz und öffnest sie wieder.</p>
       <h3>Haushalt</h3>
       <p>Im Menü hat jede Person einen eigenen Kasten. Mit dem Stift änderst du die Angaben. Zum Einladen brauchst du die genaue Google-Adresse. Die App verschickt selbst nichts: Teile den Einladungstext, zum Beispiel per WhatsApp.</p>
       <h3>Daten</h3>
-      <p>„Sicherung speichern“ hebt eine Kopie von Finanzen und Haushalt auf. Einspielen und „Alle Daten löschen“ sind in der gemeinsamen Datenbank gesperrt. Einkaufslisten, Müllkalender und To-do-Liste sind bei beidem nicht dabei.</p>`,
+      <p>„Sicherung speichern“ hebt eine Kopie von Finanzen und Haushalt auf. Einspielen und „Alle Daten löschen“ sind in der gemeinsamen Datenbank gesperrt. Einkaufslisten, Müllkalender, To-do-Liste und Vorrat sind bei beidem nicht dabei.</p>`,
+    'hilfe.text.vorrat': `
+      <h3>Soll und Bestand</h3>
+      <p>Jeder Artikel hat eine Soll-Menge. Ein Tipp auf den Artikel öffnet sein Fenster: Menge, <b>Haltbar bis</b> und <b>Lagerort</b> eintragen und in den Vorrat legen. Jeder Einkauf mit eigenem Datum steht in einer eigenen Zeile. Mit dem Plus legst du neue Artikel an.</p>
+      <h3>Haltbarkeit eintippen</h3>
+      <p>Ziffern genügen: <b>1227</b> heißt Dezember 2027, <b>15032027</b> ist der 15. März 2027. Ohne Datum lässt du das Feld leer.</p>
+      <h3>Fehlt und Bald</h3>
+      <p><b>Fehlt</b> zeigt, was unter der Soll-Menge liegt. <b>Bald</b> zeigt, was in den nächsten zwei Monaten abläuft oder schon über dem Datum ist. Das Mindesthaltbarkeitsdatum heißt nicht „verdorben“: erst prüfen, dann wegwerfen. <b>1 verbraucht</b> nimmt ein Stück heraus.</p>`,
+    'hilfe.text.eigen': `
+      <h3>Mit eigenem Konto einrichten</h3>
+      <p>Für einen anderen Haushalt braucht es eine eigene Kopie der App (GitHub-Konto) und eine eigene Datenbank (Google-Konto, Firebase). Die Anleitung führt Schritt für Schritt hindurch.</p>
+      <button type="button" class="linkknopf" data-anleitung>Anleitung öffnen</button>
+      <h3>Neue Versionen holen</h3>
+      <p>In deiner Kopie auf GitHub <b>Sync fork</b> antippen. Deine Verbindungsdaten in <b>js/firebase-config.js</b> müssen dabei erhalten bleiben.</p>
+      <h3>Datenbank aktualisieren</h3>
+      <p>Haben sich die Regeln geändert (zuletzt für den <b>Vorrat</b>), wiederhole Schritt 9 der Anleitung: Adresse eintragen, Regeln kopieren, in Firebase unter <b>Firestore → Rules</b> alles ersetzen und <b>Publish</b> antippen. Sonst meldet die App beim neuen Bereich einen Fehler.</p>`,
     'hilfe.text.todo': `
       <h3>Eintragen</h3>
       <p>Tippe auf das Plus, schreib auf, was zu tun ist, und speichere. Alles andere ist freiwillig: <b>Bis wann</b>, <b>Wer</b> (ohne Auswahl: egal wer) und <b>Wiederholen</b>.</p>

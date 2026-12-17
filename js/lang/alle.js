@@ -6,5 +6,6 @@ import muell from './muell.js';
 import todo from './todo.js';
 import info from './info.js';
 import anleitung from './anleitung.js';
+import vorrat from './vorrat.js';
 
-export default { app, einkauf, hilfe, muell, todo, info, anleitung };
+export default { app, einkauf, hilfe, muell, todo, info, anleitung, vorrat };

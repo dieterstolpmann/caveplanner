@@ -9,7 +9,7 @@ export default {
 
     'info.ueber.titel': 'Über CAVEplanner',
     'info.ueber.text': `
-      <p><b>„Unsere Höhle im Griff“</b>: Haushaltskasse, Einkauf, Müllkalender und To-do-Liste für alle, die zusammen wohnen.</p>
+      <p><b>„Unsere Höhle im Griff“</b>: Haushaltskasse, Einkauf, Müllkalender, To-do-Liste und Notvorrat für alle, die zusammen wohnen.</p>
       <p>Idee und Gestaltung: <b>Dieter Stolpmann</b><br>Gebaut zusammen mit <b>Claude Code</b></p>
       <p>Quelltext und Lizenz (MIT):<br>${link(REPO, 'github.com/dieterstolpmann/caveplanner')}</p>
       <p class="leise">Entwicklungsversion: Die App wird noch gebaut. Alle Rechnungen ohne Gewähr.</p>`,
