@@ -1,7 +1,8 @@
 // Kern des Notvorrats: Soll-Liste, Bestand in Chargen (je Einkauf eine), Haltbarkeit, Listen-Import. Ohne Oberfläche und ohne Speicher.
 //
 // Artikel: { id, nr (Reihenfolge), gruppe, name, soll, einheit, notiz, ohneKochen,
-//            chargen: { [id]: { menge, mhd: 'JJJJ-MM-TT'|null, ort } } }
+//            packung: übliche Packungsgröße in g oder ml | null, packEh: 'g' | 'ml' | null,
+//            chargen: { [id]: { menge, mhd: 'JJJJ-MM-TT'|null, ort, groesse?: Packungsgröße in g/ml, wenn nicht die übliche } } }
 
 export const BALD_TAGE = 60; // so viele Tage vor Ablauf steht etwas unter „Bald verbrauchen“
 
@@ -55,7 +56,30 @@ export function datumKurz(mhd) {
 // Chargen als Liste, die zuerst ablaufende vorn, ohne Datum hinten
 export const chargen = a => Object.entries(a.chargen ?? {}).map(([id, c]) => ({ id, ...c }))
   .sort((x, y) => (x.mhd ?? '9999').localeCompare(y.mhd ?? '9999'));
-export const ist = a => runde(chargen(a).reduce((s, c) => s + c.menge, 0));
+// Wie viele „übliche Packungen“ eine Zeile zählt: 1 Pack à 1 kg bei üblichen 500 g zählt doppelt
+export const faktor = (a, c) => (c.groesse && a.packung ? c.groesse / a.packung : 1);
+export const ist = a => runde(chargen(a).reduce((s, c) => s + c.menge * faktor(a, c), 0));
+
+// Packungsgröße lesen: „500 g“, „1 kg“, „1,5 l“, „330 ml“. Ergebnis { wert (in g oder ml), eh: 'g' | 'ml' },
+// null = nichts eingegeben, undefined = nicht verstanden
+export function leseGroesse(text) {
+  const s = String(text ?? '').trim().toLowerCase().replace(',', '.');
+  if (!s) return null;
+  const m = s.match(/^(\d+(?:\.\d+)?)\s*(g|gr|kg|ml|cl|l|liter)$/);
+  if (!m) return undefined;
+  const n = Number(m[1]);
+  const [faktor_, eh] = { g: [1, 'g'], gr: [1, 'g'], kg: [1000, 'g'], ml: [1, 'ml'], cl: [10, 'ml'], l: [1000, 'ml'], liter: [1000, 'ml'] }[m[2]];
+  const wert = Math.round(n * faktor_ * 100) / 100;
+  return wert > 0 ? { wert, eh } : undefined;
+}
+
+// Gegenstück zum Lesen: 500 → „500 g“, 1000 → „1 kg“, 1500 ml → „1,5 l“
+export function groesseText(wert, eh) {
+  const gross = wert >= 1000;
+  const zahlText = n => String(runde(n)).replace('.', ',');
+  if (eh === 'ml') return gross ? `${zahlText(wert / 1000)} l` : `${zahlText(wert)} ml`;
+  return gross ? `${zahlText(wert / 1000)} kg` : `${zahlText(wert)} g`;
+}
 export const fehlt = a => runde(Math.max(0, (a.soll ?? 0) - ist(a)));
 
 // Eins entnehmen: immer aus der Zeile, die zuerst abläuft (ohne Datum zuletzt), so rotiert der Vorrat von selbst.
@@ -72,13 +96,14 @@ export function eineEntnehmen(a) {
 // { [Zeilen-Id]: neue Zeile | null (= Zeile entfällt) }. Gleiche Ware mit gleichem Datum am neuen Ort wird zusammengezählt.
 export function ortUmbenennen(a, alt, neu) {
   const aenderung = {};
-  const bleibt = new Map(); // Datum → die Zeile, die am neuen Ort übrig bleibt
-  const eine = c => ({ id: c.id, c: { menge: c.menge, mhd: c.mhd ?? null, ort: neu }, geaendert: false });
-  for (const c of chargen(a)) if (c.ort === neu) bleibt.set(c.mhd ?? '', eine(c));
+  const bleibt = new Map(); // Datum und Größe → die Zeile, die am neuen Ort übrig bleibt
+  const schluessel = c => `${c.mhd ?? ''}|${c.groesse ?? ''}`;
+  const eine = c => ({ id: c.id, c: { menge: c.menge, mhd: c.mhd ?? null, ort: neu, ...(c.groesse ? { groesse: c.groesse } : {}) }, geaendert: false });
+  for (const c of chargen(a)) if (c.ort === neu) bleibt.set(schluessel(c), eine(c));
   for (const c of chargen(a)) {
     if (c.ort !== alt) continue;
-    const z = bleibt.get(c.mhd ?? '');
-    if (z) { z.c.menge = runde(z.c.menge + c.menge); z.geaendert = true; aenderung[c.id] = null; } else bleibt.set(c.mhd ?? '', { ...eine(c), geaendert: true });
+    const z = bleibt.get(schluessel(c));
+    if (z) { z.c.menge = runde(z.c.menge + c.menge); z.geaendert = true; aenderung[c.id] = null; } else bleibt.set(schluessel(c), { ...eine(c), geaendert: true });
   }
   for (const z of bleibt.values()) if (z.geaendert) aenderung[z.id] = z.c;
   return aenderung;

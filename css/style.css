@@ -521,6 +521,7 @@ label.schalter small { display: block; }
 #vrChargen ul { list-style: none; margin: 0; padding: 0; }
 .vr-pm { min-width: 40px; font-size: 1.2rem; font-weight: 700; padding-left: 0; padding-right: 0; }
 .vr-rundgang { margin: 4px 0 8px; }
+.vr-hinweis { min-height: 1.4em; margin: 2px 0; }
 .vr-kopfzeile { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .vr-kopfzeile h2 { margin: 0; }
 .vr-zeile .vr-pm:disabled { opacity: .35; }
