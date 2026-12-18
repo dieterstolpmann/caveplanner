@@ -23,7 +23,7 @@ let toastZeit = 0;
 
 // Knöpfe in den Vorrat-Fenstern nehmen dem Eingabefeld beim Drücken nicht den Fokus. Sonst schreibt das Datumsfeld seinen Text um,
 // das Fenster wird höher (Tastatur weg) und der Knopf springt unter dem Finger weg: der erste Tipp ginge ins Leere.
-dlg.addEventListener('mousedown', ev => { if (ev.target.closest?.('button') && dlg.querySelector('#vrDazu, #vrForm, #vrOrtForm')) ev.preventDefault(); });
+dlg.addEventListener('mousedown', ev => { if (ev.target.closest?.('button') && dlg.querySelector('#vrDazu, #vrForm, #vrOrtForm, #vrEinkaufForm')) ev.preventDefault(); });
 
 const ablage = () => test ?? speicher.vorrat;
 const daten = () => ablage().daten(); // null, solange die Datenbank noch lädt
@@ -48,12 +48,13 @@ const ortKnoepfe = () => ortAuswahl().map(o => `<button type="button" class="sek
 
 function artikelZeile(a) {
   const f = fehlt(a);
+  const u = runde(ist(a) - (a.soll ?? 0)); // mehr als nötig da
   const erstes = chargen(a).find(c => c.mhd);
   const z = erstes ? zustand(erstes.mhd, heute()) : '';
   const orteHier = [...new Set(chargen(a).map(c => c.ort).filter(Boolean))].join(', ');
   const info = [t('vorrat.istVonSoll', { ist: zahlText(ist(a)), soll: menge(a.soll, a.einheit) }), orteHier, erstes ? mhdText(erstes.mhd) : '', a.ohneKochen ? t('vorrat.ohneKochenKurz') : '', a.notiz].filter(Boolean).join(' · ');
-  return `<li class="vr-zeile${z ? ' vr-' + z : ''}"><button type="button" class="td-text" data-aktion="vr-offen" data-id="${esc(a.id)}"><b>${esc(a.name)}</b><small>${esc(info)}</small></button>
-    <span class="vr-stand ${f ? 'vr-fehlt' : 'vr-da'}">${f ? esc(t('vorrat.fehltKurz', { n: zahlText(f) })) : '✓'}</span>
+  return `<li class="vr-zeile${z ? ' vr-' + z : ''}${f ? ' vr-luecke' : u > 0 ? ' vr-ueber' : ''}"><button type="button" class="td-text" data-aktion="vr-offen" data-id="${esc(a.id)}"><b>${esc(a.name)}</b><small>${esc(info)}</small></button>
+    <span class="vr-stand ${f ? 'vr-fehlt' : u > 0 ? 'vr-plus' : 'vr-da'}">${f ? esc(t('vorrat.fehltKurz', { n: zahlText(f) })) : u > 0 ? esc(t('vorrat.uebrigKurz', { n: zahlText(u) })) : '✓'}</span>
     <button type="button" class="sek klein vr-pm" data-aktion="vr-minus" data-id="${esc(a.id)}" aria-label="${esc(t('vorrat.entnehmen', { name: a.name }))}"${ist(a) ? '' : ' disabled'}>−</button>
     <button type="button" class="sek klein vr-pm" data-aktion="vr-plus" data-id="${esc(a.id)}" aria-label="${esc(t('vorrat.auffuellen', { name: a.name }))}">+</button></li>`;
 }
@@ -154,6 +155,7 @@ function artikelDialog(id) {
     <div id="vrChargen">${chargenListe(a)}</div>
     <button type="button" class="prim breit" data-aktion="vr-dazu" data-id="${esc(a.id)}">${esc(t('vorrat.dazuNeu'))}</button>
     ${einkaufKnopf(a)}<p class="leise" id="vrInfo"></p>
+    ${a.packung ? '' : `<button type="button" class="sek breit" data-aktion="vr-packung" data-id="${esc(a.id)}">${esc(t('vorrat.packungFestlegen'))}</button>`}
     <div class="knoepfe"><button type="button" class="sek" data-aktion="vr-aendern" data-id="${esc(a.id)}">${esc(t('vorrat.stammAendern'))}</button>
     <button type="button" class="sek" data-aktion="vr-zu">${esc(t('vorrat.schliessen'))}</button></div>`;
   zeigeDialog();
@@ -188,19 +190,43 @@ function zurueckZu() {
 
 let einkaufZurueck = null; // nimmt das zuletzt Daraufgesetzte wieder von der Liste
 
-// Was fehlt, als Text für die Einkaufsliste: „6 Pack“ (nichts fehlt: ohne Menge)
-const fehltText = a => (fehlt(a) ? menge(fehlt(a), a.einheit) : '');
-const einkaufKnopf = a => `<button type="button" class="sek breit" data-aktion="vr-einkauf" data-id="${esc(a.id)}">${esc(fehlt(a) ? t('vorrat.einkaufKnopfMenge', { menge: fehltText(a) }) : t('vorrat.einkaufKnopf'))}</button>`;
+const einkaufKnopf = a => `<button type="button" class="sek breit" data-aktion="vr-einkauf" data-id="${esc(a.id)}">${esc(t('vorrat.einkaufKnopf'))}</button>`;
+
+// Fragt im selben Fenster, wie viel auf die Liste soll (vorbelegt mit dem Fehlenden)
+function einkaufDialog(id) {
+  const a = finde(id);
+  if (!a) return;
+  offenId = id;
+  dlg.innerHTML = `<h2 tabindex="-1" autofocus>${esc(t('vorrat.einkaufTitel', { name: a.name }))}</h2><p class="leise" id="vrKopf">${esc(kopfText(a))}</p>
+    <form id="vrEinkaufForm" autocomplete="off"><label for="vrMenge">${esc(t('vorrat.einkaufWieViel'))}</label>
+    <div class="vr-mengenfeld"><button type="button" class="sek klein vr-pm" data-aktion="vr-menge-minus" aria-label="${esc(t('vorrat.einsWeniger'))}">−</button><input type="text" id="vrMenge" inputmode="decimal" value="${esc(zahlText(fehlt(a) || 1))}"><button type="button" class="sek klein vr-pm" data-aktion="vr-menge-plus" aria-label="${esc(t('vorrat.einsMehr'))}">+</button><span class="vr-einheit">${esc(a.einheit ?? '')}</span></div>
+    <p class="fehler" id="vrFehler"></p>
+    <div class="knoepfe"><button type="button" class="sek" data-aktion="vr-einkauf-zu">${esc(t('app.abbrechen'))}</button>
+    <button type="submit" class="prim">${esc(t('vorrat.einkaufAuf'))}</button></div></form>`;
+  $('#vrEinkaufForm').addEventListener('submit', ev => { ev.preventDefault(); aufListe(id); });
+  zeigeDialog();
+  $('#vrMenge').focus(); $('#vrMenge').select();
+}
+
+// Zurück dahin, woher man kam: zum Rundgang oder zum Artikelfenster
+function nachEinkauf(id) {
+  if (rundgang) rundgangSeite(); else artikelDialog(id);
+}
 
 function aufListe(id) {
   const a = finde(id);
-  const info = $('#vrInfo');
-  if (!a || !info) return;
-  const r = aufEinkaufsliste(a.name, fehltText(a));
+  if (!a) return;
+  const n = zahl($('#vrMenge').value);
+  if (!n) { $('#vrFehler').textContent = t('vorrat.mengeFehlt'); return; }
+  const text = menge(n, a.einheit);
+  const r = aufEinkaufsliste(a.name, text);
   einkaufZurueck = r?.zurueck ?? null;
+  nachEinkauf(id);
+  const info = $('#vrInfo');
+  if (!info) return;
   info.innerHTML = !r ? esc(t('vorrat.einkaufNichts'))
     : r.art === 'schon' ? esc(t('vorrat.einkaufSchon', { liste: r.liste }))
-      : `${esc(t('vorrat.einkaufDrauf', { liste: r.liste, text: [fehltText(a), a.name].filter(Boolean).join(' ') }))} <button type="button" class="sek klein" data-aktion="vr-einkauf-zurueck">${esc(t('vorrat.rueckgaengig'))}</button>`;
+      : `${esc(t('vorrat.einkaufDrauf', { liste: r.liste, text: `${text} ${a.name}` }))} <button type="button" class="sek klein" data-aktion="vr-einkauf-zurueck">${esc(t('vorrat.rueckgaengig'))}</button>`;
 }
 
 function aufListeZurueck() {
@@ -343,7 +369,7 @@ function weniger(id, cid) {
 
 // ---------- Artikel anlegen und ändern ----------
 
-function formular(a) {
+function formular(a, fokus = null) {
   offenId = null; stammId = a?.id ?? null;
   dlg.innerHTML = `<h2${a ? ' tabindex="-1" autofocus' : ''}>${esc(t(a ? 'vorrat.artikelAendern' : 'vorrat.neu'))}</h2><form id="vrForm" autocomplete="off">
     <label for="vrName">${esc(t('vorrat.name'))}</label><input type="text" id="vrName" maxlength="60" value="${esc(a?.name ?? '')}">
@@ -360,6 +386,7 @@ function formular(a) {
   $('#vrForm').addEventListener('submit', ev => { ev.preventDefault(); speichere(a?.id); });
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
+  if (fokus) { const f = $('#' + fokus); f.focus(); f.scrollIntoView({ block: 'center' }); }
 }
 
 function speichere(id) {
@@ -472,7 +499,8 @@ export const vorrat = {
     'vr-ansicht': data => { localStorage.setItem(ANSICHT_KEY, data.wert); zeichne(); },
     'vr-offen': data => artikelDialog(data.id),
     'vr-minus': data => entnimm(data.id),
-    'vr-einkauf': data => aufListe(data.id),
+    'vr-einkauf': data => einkaufDialog(data.id),
+    'vr-einkauf-zu': () => nachEinkauf(offenId),
     'vr-einkauf-zurueck': aufListeZurueck,
     'vr-plus': data => { rundgang = null; eintragDialog(data.id, { nach: 'zu' }); },
     'vr-dazu': data => eintragDialog(data.id, { nach: rundgang ? 'rundgang-bleib' : 'artikel', menge: fehlt(finde(data.id) ?? {}) || 1 }),
@@ -490,6 +518,7 @@ export const vorrat = {
     'vr-menge-minus': () => mengeAendern(-1),
     'vr-menge-plus': () => mengeAendern(1),
     'vr-charge-weg': data => ablage().setzeCharge(data.id, data.charge, null),
+    'vr-packung': data => { const a = finde(data.id); if (a) formular(a, 'vrPackung'); },
     'vr-aendern': data => { const a = finde(data.id); if (a) formular(a); },
     'vr-loeschen': data => loesche(data.id),
     'vr-zu': () => { rundgang = null; dlg.close(); },
