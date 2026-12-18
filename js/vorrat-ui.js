@@ -5,6 +5,7 @@ import {
   zahl, runde, leseDatum, datumKurz, chargen, ist, fehlt, faktor, leseGroesse, groesseText, zustand, baldListe, gruppiert, leseListe, neueArtikel, ortUmbenennen, eineEntnehmen,
 } from './vorrat.js';
 import { aufEinkaufsliste } from './einkauf-ui.js';
+import { normalform } from './einkauf.js';
 import { testStarten, testFortsetzen, testGemerkt, testBeenden } from './vorrat-ablage.js';
 import { $, esc, heute, neueId, dlg, zeichne, bestaetige, meldung } from './gemeinsam.js';
 
@@ -20,6 +21,7 @@ let dazu = { cid: null, nach: 'zu' }; // Formular: cid = Zeile, die geändert wi
 let stammId = null; // Artikel, dessen Name/Soll gerade geändert wird (danach zurück zu seinem Fenster)
 let rundgang = null; // { ids, pos, form }: die Artikel, die gerade der Reihe nach durchgegangen werden
 let toastZeit = 0;
+let suche = ''; // Suchtext oben auf der Seite (bleibt beim Neuzeichnen stehen)
 
 // Knöpfe in den Vorrat-Fenstern nehmen dem Eingabefeld beim Drücken nicht den Fokus. Sonst schreibt das Datumsfeld seinen Text um,
 // das Fenster wird höher (Tastatur weg) und der Knopf springt unter dem Finger weg: der erste Tipp ginge ins Leere.
@@ -72,10 +74,14 @@ function baldZeile({ a, c, z }) {
 function sichtbareArtikel() {
   const d = daten() ?? [];
   const art = ansicht();
-  if (art === 'bald') return [...new Map(baldListe(d, heute()).map(x => [x.a.id, x.a])).values()];
-  const liste = art === 'fehlt' ? d.filter(a => fehlt(a) > 0) : d;
+  if (art === 'bald') return [...new Map(baldListe(d, heute()).filter(x => trifft(x.a)).map(x => [x.a.id, x.a])).values()];
+  const liste = (art === 'fehlt' ? d.filter(a => fehlt(a) > 0) : d).filter(trifft);
   return gruppiert(liste).flatMap(([, l]) => l);
 }
+
+// Suche oben auf der Seite: passt der Artikelname zum Suchtext (ohne Rücksicht auf Groß-/Kleinschreibung, Umlaute und Satzzeichen)?
+const suchSchluessel = () => normalform(suche);
+const trifft = a => { const k = suchSchluessel(); return !k || normalform(a.name).includes(k); };
 
 function seite() {
   const d = daten();
@@ -85,12 +91,26 @@ function seite() {
   const luecken = d.filter(a => fehlt(a) > 0);
   const bald = baldListe(d, heute());
   const knopf = (x, text) => `<button type="button" data-aktion="vr-ansicht" data-wert="${x}" aria-pressed="${x === art}">${esc(text)}</button>`;
-  let html = `<div class="segment td-filter">${knopf('alle', t('vorrat.ansicht.alle'))}${knopf('fehlt', t('vorrat.ansicht.fehlt', { n: luecken.length }))}${knopf('bald', t('vorrat.ansicht.bald', { n: bald.length }))}</div>`;
+  return `<input id="vrSuche" class="ek-suche" type="search" value="${esc(suche)}" placeholder="${esc(t('vorrat.suche'))}" aria-label="${esc(t('vorrat.suche'))}" autocomplete="off" enterkeyhint="search">
+    <div class="segment td-filter">${knopf('alle', t('vorrat.ansicht.alle'))}${knopf('fehlt', t('vorrat.ansicht.fehlt', { n: luecken.length }))}${knopf('bald', t('vorrat.ansicht.bald', { n: bald.length }))}</div>
+    <div id="vrListe">${listeHtml(d)}</div>`;
+}
+
+// Der Teil unter den Reitern: Rundgang-Knopf und Liste, gefiltert nach dem Suchtext (beim Tippen wird nur dieser Teil neu gezeichnet)
+function listeHtml(d) {
+  const art = ansicht();
+  const luecken = d.filter(a => fehlt(a) > 0);
   const anzahl = sichtbareArtikel().length;
+  let html = '';
   if (anzahl) html += `<button type="button" class="sek breit vr-rundgang" data-aktion="vr-rundgang">${esc(t('vorrat.rundgang', { n: anzahl }))}</button>`;
-  if (art === 'alle') html += gruppen(d);
-  else if (art === 'fehlt') html += luecken.length ? gruppen(luecken) : `<p class="leise mitte">${esc(t('vorrat.nichtsFehlt'))}</p>`;
-  else html += bald.length ? `<ul class="karte td-liste">${bald.map(baldZeile).join('')}</ul>` : `<p class="leise mitte">${esc(t('vorrat.nichtsBald'))}</p>`;
+  const ansichtLeer = art === 'alle' ? !d.length : art === 'fehlt' ? !luecken.length : !baldListe(d, heute()).length;
+  if (suchSchluessel() && !anzahl && !ansichtLeer) return html + `<p class="leise mitte">${esc(t('vorrat.nichtsGefunden', { text: suche.trim() }))}</p>`;
+  if (art === 'alle') html += gruppen(d.filter(trifft));
+  else if (art === 'fehlt') html += luecken.length ? gruppen(luecken.filter(trifft)) : `<p class="leise mitte">${esc(t('vorrat.nichtsFehlt'))}</p>`;
+  else {
+    const treffer = baldListe(d, heute()).filter(x => trifft(x.a));
+    html += treffer.length ? `<ul class="karte td-liste">${treffer.map(baldZeile).join('')}</ul>` : `<p class="leise mitte">${esc(t('vorrat.nichtsBald'))}</p>`;
+  }
   return html;
 }
 
@@ -524,7 +544,9 @@ export const vorrat = {
     'vr-zu': () => { rundgang = null; dlg.close(); },
     'vr-import': () => $('#vrDatei').click(),
   },
-  eingabe(el) { if (el.id === 'vrMhd') { $('#vrFehler').textContent = ''; zeigeDatum(el.value); knopfText(el.value); } },
+  eingabe(el) {
+    if (el.id === 'vrSuche') { suche = el.value; const e = $('#vrListe'), d = daten(); if (e && d) e.innerHTML = listeHtml(d); return; }
+    if (el.id === 'vrMhd') { $('#vrFehler').textContent = ''; zeigeDatum(el.value); knopfText(el.value); } },
   async aenderung(el) {
     // Beim Verlassen des Datumsfelds: „12-27“ oder „2027“ wird zu „12-2027“ umgeschrieben
     if (el.id === 'vrMhd') { const mhd = leseDatum(el.value); if (mhd) { el.value = datumKurz(mhd); zeigeDatum(el.value); } return; }

@@ -4,6 +4,8 @@ export default {
     'vorrat.block': 'Vorrat',
     'vorrat.laedt': 'Der Vorrat wird geladen …',
     'vorrat.leer': 'Noch keine Soll-Liste. Lege mit dem Plus einen Artikel an, oder importiere eine Liste im Menü unter „Vorrat“.',
+    'vorrat.suche': 'Auf der Liste suchen …',
+    'vorrat.nichtsGefunden': 'Nichts gefunden für „{text}“.',
     'vorrat.ansicht.alle': 'Alles',
     'vorrat.ansicht.fehlt': 'Fehlt ({n})',
     'vorrat.ansicht.bald': 'Bald ({n})',
