@@ -209,6 +209,27 @@ export function neuerBlock(liste, name, eltern = null) {
   liste.bloecke.push(b);
   return b;
 }
+// Gruppe unter ihren Geschwistern (gleiche Obergruppe) verschieben: 'oben' (ganz nach oben), 'hoch' (eine Stelle) oder 'runter'.
+// Archivierte Gruppen zählen nicht mit. Einträge ohne Gruppe stehen immer vor allen Gruppen. Gibt zurück, ob sich etwas geändert hat.
+export function verschiebeBlock(liste, id, wohin) {
+  const b = liste.bloecke.find(x => x.id === id);
+  if (!b) return false;
+  const geschwister = liste.bloecke.filter(x => !x.archiviert && (x.eltern ?? null) === (b.eltern ?? null));
+  const i = geschwister.indexOf(b);
+  const j = wohin === 'oben' ? 0 : wohin === 'hoch' ? i - 1 : i + 1;
+  if (j < 0 || j >= geschwister.length || j === i) return false;
+  liste.bloecke.splice(liste.bloecke.indexOf(b), 1);
+  const z = liste.bloecke.indexOf(geschwister[j]);
+  liste.bloecke.splice(wohin === 'runter' ? z + 1 : z, 0, b);
+  return true;
+}
+// Wo steht die Gruppe unter ihren Geschwistern? { oben: ganz oben, unten: ganz unten }
+export function blockLage(liste, id) {
+  const b = liste.bloecke.find(x => x.id === id);
+  const geschwister = b ? liste.bloecke.filter(x => !x.archiviert && (x.eltern ?? null) === (b.eltern ?? null)) : [];
+  const i = geschwister.indexOf(b);
+  return { oben: i <= 0, unten: i < 0 || i >= geschwister.length - 1 };
+}
 // Kette vom obersten Block bis zu diesem Block (leer für „kein Block“)
 export function blockKette(liste, id) {
   const kette = [];

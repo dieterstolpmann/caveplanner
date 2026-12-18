@@ -14,7 +14,7 @@ import {
   ICH_KEY, $, esc, dlg, S, FT, setzeFT, finanz, ladeS, ich, setzeIch, festeWahl, zeichne, geheZu, zeichneBeiDaten,
   heute, neueId, name, personenIds, bestaetige, meldung,
 } from './gemeinsam.js';
-import { personenMitMail } from './haushalt.js';
+import { personenMitMail, festePerson } from './haushalt.js';
 
 export const FINANZ_TABS = ['uebersicht', 'abrechnung', 'archiv'];
 let suchtext = '';
@@ -235,7 +235,11 @@ function oeffneFormular(id) {
   let text = alt ? betragText(alt.betrag) : '';
 
   const chips = (gruppe, auswahl, mitKonto) => {
-    const alle = mitKonto && S.kontoAktiv ? [...S.personen, { id: KONTO, name: t('app.konto') }] : S.personen;
+    // Bezahlt wird nur als man selbst (oder vom Gemeinschaftskonto); nur im Testmodus ohne feste Person ist die Wahl frei.
+    // Ein schon gespeicherter anderer Zahler bleibt beim Bearbeiten sichtbar.
+    const fest = gruppe === 'zahler' ? festePerson() : null;
+    const personen = fest ? S.personen.filter(p => p.id === fest || p.id === auswahl) : S.personen;
+    const alle = mitKonto && S.kontoAktiv ? [...personen, { id: KONTO, name: t('app.konto') }] : personen;
     return `<div class="chips" data-gruppe="${gruppe}">${alle.map(p =>
       `<button type="button" class="chip" data-wert="${esc(p.id)}" aria-pressed="${Array.isArray(auswahl) ? auswahl.includes(p.id) : auswahl === p.id}">${esc(p.name)}</button>`).join('')}</div>`;
   };

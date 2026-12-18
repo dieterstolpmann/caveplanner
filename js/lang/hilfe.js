@@ -76,7 +76,7 @@ export default {
         <li>Eintrag antippen, um ihn zu bearbeiten.</li>
       </ul>
       <h3>Gruppen oder Rundgang</h3>
-      <p><b>Gruppen</b> ist eure eigene Ordnung. Zieh an ⋮⋮, um Einträge frei zu verschieben, auch in eine andere Gruppe oder auf den Reiter einer anderen Liste.</p>
+      <p><b>Gruppen</b> ist eure eigene Ordnung. Zieh an ⋮⋮, um Einträge frei zu verschieben, auch in eine andere Gruppe oder auf den Reiter einer anderen Liste. Die Reihenfolge der Gruppen änderst du über ⋯ an der Gruppe (Ganz nach oben, Höher, Tiefer); Einträge ohne Gruppe stehen immer ganz oben.</p>
       <p><b>Rundgang</b> sortiert nach Abteilungen in Ladenreihenfolge, darin von A bis Z. Deshalb verschiebst du hier nur zwischen Abteilungen: Tippe oder zieh am Ordner-Symbol mit den Pfeilen. Bei anderen Läden als dem Supermarkt heißt die Ansicht „Abteilungen“.</p>
       <h3>Vor dem Einkauf</h3>
       <ul>

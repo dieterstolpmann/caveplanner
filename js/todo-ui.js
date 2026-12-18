@@ -10,6 +10,7 @@ import { $, esc, S, ich, heute, name, neueId, dlg, zeichne, geheZu, bestaetige, 
 import { ZURUECK } from './icons.js';
 
 const FILTER_KEY = 'cave.todo.filter';
+const OFFEN_KEY = 'cave.todo.offen'; // welche Abschnitte („Später“, „Erledigt“) aufgeklappt sind, bleibt auf dem Gerät erhalten (auch nach einem Neustart)
 const MAX_HINWEISE = 3;
 
 let test = null; // Testmodus: die Kopie auf diesem Gerät, sonst null
@@ -57,7 +58,8 @@ function zeile(a) {
 
 const liste = zeilen => `<ul class="karte td-liste">${zeilen}</ul>`;
 const zugeklappt = new Set(['spaeter', 'erledigt']);
-const offene = new Set(); // aufgeklappte Abschnitte sollen ein Neuzeichnen überstehen
+const gemerkt = () => { try { const w = JSON.parse(localStorage.getItem(OFFEN_KEY) ?? '[]'); return Array.isArray(w) ? w : []; } catch { return []; } };
+const offene = new Set(gemerkt()); // aufgeklappte Abschnitte überstehen Neuzeichnen und Neustart
 
 function abschnitt(art, anzahl, inhalt) {
   if (!anzahl) return '';
@@ -86,7 +88,7 @@ function seite() {
 
 function nachZeichnen() {
   for (const el of document.querySelectorAll('.td-mehr')) {
-    el.addEventListener('toggle', () => { if (el.open) offene.add(el.dataset.gruppe); else offene.delete(el.dataset.gruppe); });
+    el.addEventListener('toggle', () => { if (el.open) offene.add(el.dataset.gruppe); else offene.delete(el.dataset.gruppe); localStorage.setItem(OFFEN_KEY, JSON.stringify([...offene])); });
   }
 }
 

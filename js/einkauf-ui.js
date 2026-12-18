@@ -318,6 +318,16 @@ function listeDialog(liste) {
   setTimeout(() => { if (!liste) $('#ekLName')?.focus(); }, 50);
 }
 
+// Knöpfe „Ganz nach oben / Höher / Tiefer“ im Fenster einer bestehenden Gruppe (an den Enden gesperrt)
+const verschiebeHtml = (liste, id) => {
+  const l = E.blockLage(liste, id);
+  return `<label>${esc(t('einkauf.reihenfolge'))}</label>
+    <div class="knoepfe ek-verschieben"><button type="button" class="sek klein" data-ek="gruppeOben" ${l.oben ? 'disabled' : ''}>⤒ ${esc(t('einkauf.ganzOben'))}</button>
+    <button type="button" class="sek klein" data-ek="gruppeHoch" ${l.oben ? 'disabled' : ''}>▲ ${esc(t('einkauf.hoeher'))}</button>
+    <button type="button" class="sek klein" data-ek="gruppeRunter" ${l.unten ? 'disabled' : ''}>▼ ${esc(t('einkauf.tiefer'))}</button></div>
+    <p class="leise">${esc(t('einkauf.reihenfolgeHinweis'))}</p>`;
+};
+
 function gruppeDialog(blockId, eltern) {
   const liste = aktuelleListe();
   const b = blockId ? liste.bloecke.find(x => x.id === blockId) : null;
@@ -325,6 +335,7 @@ function gruppeDialog(blockId, eltern) {
   dialog(`<h2>${esc(b ? t('einkauf.gruppeBearbeiten') : t('einkauf.neueGruppe'))}</h2>
     <div class="feldzeile"><label for="ekGName">${esc(t('einkauf.name'))}</label><input id="ekGName" value="${esc(b?.name ?? '')}" placeholder="${esc(t('einkauf.gruppeBeispiel'))}" autocomplete="off"></div>
     <div class="feldzeile"><label for="ekGNotiz">${esc(t('einkauf.notiz'))}</label><input id="ekGNotiz" value="${esc(b?.notiz ?? '')}" placeholder="${esc(t('einkauf.gruppenNotizBeispiel'))}" autocomplete="off"></div>
+    ${b ? `<div id="ekGVerschieben">${verschiebeHtml(liste, b.id)}</div>` : ''}
     ${b ? '' : `<div class="feldzeile"><label for="ekGEltern">${esc(t('einkauf.untergruppeVon'))}</label><select id="ekGEltern">${optionen(gruppenOptionen(liste), eltern ?? '')}</select></div>`}
     <div class="knoepfe">${b ? `<button type="button" class="sek" data-ek="untergruppe" data-id="${esc(b.id)}">＋ ${esc(t('einkauf.untergruppe'))}</button>
       <button type="button" class="gefahr" data-ek="gruppeArchivieren">${esc(t('einkauf.archivieren'))}</button>` : ''}
@@ -841,6 +852,11 @@ function klick(ev) {
     case 'neueGruppe': gruppeDialog(null, EINGABE_OBEN ? ui.block : null); break;
     case 'untergruppe': gruppeDialog(null, d.id); break;
     case 'blockMenue': gruppeDialog(d.id); break;
+    case 'gruppeOben': case 'gruppeHoch': case 'gruppeRunter': { // Reihenfolge der Gruppen: sofort speichern, das Fenster bleibt offen
+      if (E.verschiebeBlock(liste, dz.id, { gruppeOben: 'oben', gruppeHoch: 'hoch', gruppeRunter: 'runter' }[d.ek])) { speichere(); neuListe(); }
+      const v = $('#ekGVerschieben'); if (v) v.innerHTML = verschiebeHtml(liste, dz.id);
+      break;
+    }
     case 'neuDialog': neuDialog(d.block, d.abt); break;
     case 'nHinzufuegen': neuDialogAbschicken(); break;
     case 'nVorschlag': neuDialogAdd([E.parseMenge(dz.text).menge, d.name].filter(Boolean).join(' ') || d.name, d.abt); break;
