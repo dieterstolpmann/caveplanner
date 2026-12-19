@@ -34,7 +34,7 @@ export default {
       <h3>Fehlt und Bald</h3>
       <p><b>Fehlt</b> zeigt, was unter der Soll-Menge liegt. <b>Bald</b> zeigt, was in den nächsten zwei Monaten abläuft oder schon über dem Datum ist. Das Mindesthaltbarkeitsdatum heißt nicht „verdorben“: erst prüfen, dann wegwerfen. <b>1 verbraucht</b> nimmt in der Bald-Liste ein Stück heraus.</p>
       <h3>Im Menü</h3>
-      <p>Dort importierst du eine Soll-Liste als CSV-Datei und benennst Lagerorte für alle Einträge auf einmal um.</p>`,
+      <p>Sobald ein Lagerort benutzt wird, kannst du ihn dort für alle Einträge auf einmal umbenennen.</p>`,
     'hilfe.text.eigen': `
       <h3>Mit eigenem Konto einrichten</h3>
       <p>Für einen anderen Haushalt braucht es eine eigene Kopie der App (GitHub-Konto) und eine eigene Datenbank (Google-Konto, Firebase). Die Anleitung führt Schritt für Schritt hindurch.</p>
@@ -71,14 +71,14 @@ export default {
       <h3>Monat abschließen</h3>
       <p>Das geht erst nach Monatsende. Die Einträge sind dann für alle gesperrt. Den offenen Betrag überweist ihr, oder du wählst <b>übertragen</b>: Dann zählt er ab dem 1. des nächsten Monats weiter. Im <b>Archiv</b> kannst du den Abschluss per E-Mail senden oder rückgängig machen.</p>
       <h3>Im Menü</h3>
-      <p>Dort kannst du das <b>Gemeinschaftskonto</b> als Zahler anbieten (es wird nicht verrechnet), <b>Kategorien</b> pflegen und CSV-Dateien aus Flatastic importieren.</p>`,
+      <p>Dort wählst du die <b>Währung</b> des Haushalts (nur das Zeichen ändert sich, nichts wird umgerechnet). Außerdem kannst du das <b>Gemeinschaftskonto</b> als Zahler anbieten (es wird nicht verrechnet), <b>Kategorien</b> pflegen und CSV-Dateien aus Flatastic importieren.</p>`,
     'hilfe.text.einkaufen': `
       <h3>Listen</h3>
       <p>Jede Liste hat oben einen Reiter, mit ＋ legst du eine neue an. „Einfach – ohne Vorgaben“ passt zum Beispiel für eine Mitbringliste. Eine private Liste wird bei den anderen nur ausgeblendet, sie ist nicht geschützt.</p>
       <h3>Eintragen und abhaken</h3>
       <ul>
         <li><b>„＋ Neuer Eintrag …“</b> steht am Ende jeder Gruppe oder Abteilung.</li>
-        <li>Die Menge kannst du gleich mitschreiben, zum Beispiel „2 Käse“ oder „Hack 500 g“.</li>
+        <li>Die Menge kannst du gleich mitschreiben, zum Beispiel „2 Käse“, „Hack 500 g“ oder „1 Kiste Bier“.</li>
         <li>Kreis antippen hakt ab. Gleich nochmal tippen nimmt es zurück, später findest du es unter „Zuletzt abgehakt“.</li>
         <li>Eintrag antippen, um ihn zu bearbeiten.</li>
       </ul>
@@ -122,7 +122,7 @@ export default {
       <p>“Save a backup” keeps a copy of finances and household. Restoring and “Delete all data” are locked in the shared database. Shopping lists, waste calendar, to-do list and pantry are part of neither.</p>`,
     'hilfe.text.finanzen': `
       <h3>New entry</h3>
-      <p>In the <b>Overview</b> tap the plus and choose <b>Expense</b> or <b>Income</b>. State who paid and who shares it. As payer you can choose yourself (or the joint account, if switched on). Amounts are in euros; comma and point both work.</p>
+      <p>In the <b>Overview</b> tap the plus and choose <b>Expense</b> or <b>Income</b>. State who paid and who shares it. As payer you can choose yourself (or the joint account, if switched on). Comma and point both work.</p>
       <h3>Changing and deleting</h3>
       <p>You can only change your own entries, as long as the month is open. Deleted entries go to the <b>recycle bin</b> (in the menu) and can be restored.</p>
       <h3>Settling up</h3>
@@ -130,14 +130,14 @@ export default {
       <h3>Closing a month</h3>
       <p>This only works after the month has ended. The entries are then locked for everyone. Either you transfer the open amount, or you choose <b>carry over</b>: it then counts from the 1st of the next month. In the <b>Archive</b> you can send the closing by email or undo it.</p>
       <h3>In the menu</h3>
-      <p>There you can offer the <b>joint account</b> as payer (it is not settled), maintain <b>categories</b> and import CSV files from Flatastic.</p>`,
+      <p>There you choose the household’s <b>currency</b> (only the symbol changes, nothing is converted). You can also offer the <b>joint account</b> as payer (it is not settled), maintain <b>categories</b> and import CSV files from Flatastic.</p>`,
     'hilfe.text.einkaufen': `
       <h3>Lists</h3>
       <p>Each list has a tab at the top; ＋ creates a new one. “Simple – no presets” suits a bring-along list, for example. A private list is only hidden from the others, not protected.</p>
       <h3>Adding and ticking off</h3>
       <ul>
         <li><b>“＋ New entry …”</b> is at the end of every group or department.</li>
-        <li>You can type the quantity along with the name, such as “2 cheese” or “mince 500 g”. Recognising quantities works best with German wording.</li>
+        <li>You can type the quantity along with the name, such as “2 cheese” or “mince 500 g”. You can also write “2 bags of rice” or “a dozen eggs”. Quantities are recognised in the language of the app.</li>
         <li>Tap the circle to tick off. Tap again right away to take it back; later you find it under “Recently ticked off”.</li>
         <li>Tap an entry to edit it.</li>
       </ul>
@@ -190,7 +190,7 @@ export default {
       <h3>Missing and soon</h3>
       <p><b>Missing</b> shows what is below the target. <b>Soon</b> shows what expires within the next two months or is already past its date. A best-before date does not mean “gone off”: check first, then throw away. <b>1 used up</b> removes one piece in the “Soon” list.</p>
       <h3>In the menu</h3>
-      <p>There you can import a target list as a CSV file and rename storage places for all entries at once.</p>`,
+      <p>Once a storage place is in use, you can rename it there for all entries at once.</p>`,
     'hilfe.text.eigen': `
       <h3>Setting up with your own account</h3>
       <p>Another household needs its own copy of the app (GitHub account) and its own database (Google account, Firebase). The guide takes you through it step by step.</p>

@@ -1,6 +1,6 @@
 // Baustein „Finanzen“: Übersicht, Abrechnung, Archiv, Eintrags-Formular, Monatsabschluss, CSV-Import, Testmodus.
 import {
-  t, geld, geldMitVorzeichen, betragText, datumKurz, datumTag, monatUeberschrift, namenListe,
+  t, geld, geldMitVorzeichen, betragText, datumKurz, datumTag, monatUeberschrift, namenListe, WAEHRUNGEN, waehrungName,
 } from './i18n.js';
 import {
   KONTO, parseBetrag, teile, salden, gruppenStaende, gruppenAusgleich, offene, summen, zeitraum,
@@ -451,6 +451,8 @@ async function csvEinlesen(datei) {
 function einstellungen() {
   const papierkorb = S.eintraege.filter(e => e.geloescht && !e.abschluss && e.angelegtVon === ich);
   let html = '';
+  html += `<section class="karte"><h2>${esc(t('app.es.waehrung'))}</h2><p class="leise">${esc(t('app.es.waehrungHinweis'))}</p>${FT ? `<p class="leise testfkt">${esc(t('app.es.waehrungTest'))}</p>` : ''}
+    <select id="waehrungWahl" aria-label="${esc(t('app.es.waehrung'))}"${FT ? ' disabled' : ''}>${WAEHRUNGEN.map(w => `<option value="${w}"${w === (S.waehrung ?? 'EUR') ? ' selected' : ''}>${esc(waehrungName(w))} (${w})</option>`).join('')}</select></section>`;
   html += `<section class="karte"><label class="schalter"><input type="checkbox" id="kontoAktiv" ${S.kontoAktiv ? 'checked' : ''}> ${esc(t('app.es.konto'))}</label></section>`;
   html += `<section class="karte"><h2>${esc(t('app.es.kategorien'))}</h2>
     <p class="leise">${esc(t('app.es.kategorienHinweis'))}</p>
@@ -512,7 +514,8 @@ export const finanzen = {
   },
   eingabe(el) { if (el.id === 'suche') { suchtext = el.value; filtereListe(); } },
   async aenderung(el) {
-    if (el.id === 'kontoAktiv') await finanz().setzeEinstellungen({ kontoAktiv: el.checked });
+    if (el.id === 'waehrungWahl') { await speicher.setzeEinstellungen({ waehrung: el.value }); ladeS(); zeichne(); } // gilt für alle, darum im Testmodus gesperrt
+    else if (el.id === 'kontoAktiv') await finanz().setzeEinstellungen({ kontoAktiv: el.checked });
     else if (el.id === 'kategorien') await finanz().setzeEinstellungen({ kategorien: el.value.split('\n').map(s => s.trim()).filter(Boolean) });
     else if (el.id === 'dateiCsv' && el.files[0]) { await csvEinlesen(el.files[0]); el.value = ''; }
   },

@@ -1,13 +1,13 @@
-// Baustein „Vorrat“ (Notvorrat): Soll-Liste mit Bestand, „Fehlt“, „Bald verbrauchen“, Artikel pflegen, Liste importieren, Testmodus.
+// Baustein „Vorrat“ (Notvorrat): Soll-Liste mit Bestand, „Fehlt“, „Bald verbrauchen“, Artikel pflegen, Testmodus.
 import { t, locale, alleFassungen } from './i18n.js';
 import { speicher } from './speicher.js';
 import {
-  zahl, runde, leseDatum, datumKurz, chargen, ist, fehlt, faktor, leseGroesse, groesseText, zustand, baldListe, gruppiert, leseListe, neueArtikel, ortUmbenennen, eineEntnehmen,
+  zahl, runde, leseDatum, datumKurz, chargen, ist, fehlt, faktor, leseGroesse, groesseText, zustand, baldListe, gruppiert, ortUmbenennen, eineEntnehmen,
 } from './vorrat.js';
 import { aufEinkaufsliste } from './einkauf-ui.js';
 import { normalform } from './einkauf.js';
 import { testStarten, testFortsetzen, testGemerkt, testBeenden } from './vorrat-ablage.js';
-import { $, esc, heute, neueId, dlg, zeichne, bestaetige, meldung } from './gemeinsam.js';
+import { $, esc, heute, neueId, dlg, zeichne, bestaetige } from './gemeinsam.js';
 
 const ANSICHT_KEY = 'cave.vorrat.ansicht';
 const ORT_KEY = 'cave.vorrat.ort'; // zuletzt benutzter Lagerort, als Vorgabe
@@ -495,20 +495,6 @@ function benenneOrtUm(alt) {
   zeichne();
 }
 
-const einstellungen = () => `${orteKarte()}<section class="karte"><h2>${esc(t('vorrat.import'))}</h2><p class="leise">${esc(t('vorrat.importHinweis'))}</p>
-  <button type="button" class="sek breit" data-aktion="vr-import"${daten() ? '' : ' disabled'}>${esc(t('vorrat.importKnopf'))}</button>
-  <input type="file" id="vrDatei" accept=".csv,.txt,text/csv,text/plain" hidden></section>`;
-
-async function importiere(datei) {
-  const gelesen = leseListe(await datei.text());
-  if (!gelesen.length) return meldung(t('vorrat.import'), `<p>${esc(t('vorrat.importNichts'))}</p>`);
-  const neu = neueArtikel(daten(), gelesen, neueId);
-  if (!neu.length) return meldung(t('vorrat.import'), `<p>${esc(t('vorrat.importAllesDa', { n: gelesen.length }))}</p>`);
-  if (!await bestaetige(t('vorrat.import'), `<p>${esc(t('vorrat.importFrage', { neu: neu.length, da: gelesen.length - neu.length }))}</p>`, t('vorrat.importOk'))) return;
-  ablage().neu(neu);
-  zeichne();
-}
-
 // ---------- Testmodus ----------
 
 const kontoKennung = () => speicher.benutzer()?.email?.toLowerCase() ?? 'lokal';
@@ -518,7 +504,7 @@ export const vorrat = {
   id: 'vorrat',
   zeichne: seite,
   block: 'vorrat.block',
-  einstellungen,
+  einstellungen: orteKarte,
   neuKnopf: () => !!daten(),
   neu: () => formular(null),
   marke: () => 'produktiv',
@@ -562,7 +548,6 @@ export const vorrat = {
     'vr-aendern': data => { const a = finde(data.id); if (a) formular(a); },
     'vr-loeschen': data => loesche(data.id),
     'vr-zu': () => { rundgang = null; dlg.close(); },
-    'vr-import': () => $('#vrDatei').click(),
   },
   eingabe(el) {
     if (el.id === 'vrSuche') { suche = el.value; const e = $('#vrListe'), d = daten(); if (e && d) e.innerHTML = listeHtml(d); return; }
@@ -570,6 +555,5 @@ export const vorrat = {
   async aenderung(el) {
     // Beim Verlassen des Datumsfelds: „12-27“ oder „2027“ wird zu „12-2027“ umgeschrieben
     if (el.id === 'vrMhd') { const mhd = leseDatum(el.value); if (mhd) { el.value = datumKurz(mhd); zeigeDatum(el.value); } return; }
-    if (el.id === 'vrDatei' && el.files[0]) { await importiere(el.files[0]); el.value = ''; }
   },
 };

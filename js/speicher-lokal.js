@@ -5,6 +5,7 @@
 // Aufbau der Daten:
 //   personen[]    { id, name, email, gruppe }  (gruppe = Kennung für gemeinsame Konten, siehe rechnen.js)
 //   kontoAktiv    Gemeinschaftskonto benutzen?
+//   waehrung      Währungskürzel (Anzeige), z. B. „EUR“
 //   kategorien[]  Texte
 //   eintraege[]   siehe rechnen.js; dazu: id, nr (laufende Nummer), datum, titel, kategorie,
 //                 geloescht, abschluss (id des Kassensturzes oder fehlt), angelegtVon/-Am, geaendertVon/-Am
@@ -29,6 +30,7 @@ const neueDaten = () => ({
   version: 2,
   personen: [], // wird beim ersten Start abgefragt
   kontoAktiv: true,
+  waehrung: 'EUR',
   kategorien: t('app.es.kategorienStandard').split('|'),
   eintraege: [],
   abschluesse: [],
@@ -138,7 +140,7 @@ export const speicher = {
   async setzeAbschluss(a) { setzeIn(daten.abschluesse, a); sichern(); },
   async loescheAbschluss(id) { daten.abschluesse = daten.abschluesse.filter(a => a.id !== id); sichern(); },
   async loescheEintragEndgueltig(id) { daten.eintraege = daten.eintraege.filter(e => e.id !== id); sichern(); },
-  // personen, kontoAktiv, kategorien
+  // personen, kontoAktiv, kategorien, waehrung
   async setzeEinstellungen(teil) { Object.assign(daten, teil); sichern(); },
   // Sicherung einspielen oder alles zurücksetzen (ohne Argument)
   async ersetzeAlles(neu) { daten = neu ? { ...neueDaten(), ...neu } : neueDaten(); sichern(); },

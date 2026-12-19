@@ -1,13 +1,15 @@
 // Oberfläche der Einkaufsseite: Listen als Reiter, Gruppen (beliebig verschachtelt), Eingabe mit Vorschlägen und
 // Mengen-Erkennung, Rundgang durch den Laden, Abhaken mit Rückgängig, Archiv. Die Logik steckt in einkauf.js, die Ablage
 // in speicher.einkauf (gemeinsame Datenbank oder nur dieses Gerät, siehe einkauf-cloud.js / speicher-lokal.js).
-import { t, locale, alleFassungen } from './i18n.js';
+import { t, locale, alleFassungen, sprache } from './i18n.js';
 import * as E from './einkauf.js';
 import { startZustand, startCloud } from './einkauf-start.js';
 import { speicher } from './speicher.js';
 import { testStarten, testFortsetzen, testGemerkt, testBeenden } from './einkauf-test.js';
 import { abtWahlOeffnen } from './einkauf-abtwahl.js';
 import { ABTGRIFF } from './icons.js';
+
+E.setzeErkennung(sprache()); // Mengen und Abteilungen nach der Sprache der App erkennen (Sprachwechsel lädt neu)
 
 const ALT_KEY = 'cave.einkauf.v1'; // Mockup-Daten dieses Geräts (vor der Datenbank-Anbindung)
 const ALT_ERLEDIGT = 'cave.einkauf.uebernommen';

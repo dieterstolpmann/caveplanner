@@ -2,7 +2,7 @@
 // Gleiche Funktionen wie speicher-lokal.js, damit die Oberfläche (app.js) nichts davon merkt.
 //
 // Aufbau in Firestore (alles unter haushalte/haus):
-//   haushalte/haus                 personen, kontoAktiv, kategorien, testmodus,
+//   haushalte/haus                 personen, kontoAktiv, kategorien, waehrung, testmodus,
 //                                  mitglieder ({E-Mail: {von, am, person?}} = wer hinein darf, jedes Mitglied darf einladen/entfernen),
 //                                  konten ({E-Mail: Personen-Kennung} = feste Zuordnung Konto → Person, nur Besitzer),
 //                                  testkonten ([E-Mail] = wer die Testmodus-Schalter sieht, nur Besitzer)
@@ -43,7 +43,7 @@ let vrInnen = null; // Notvorrat (vorrat-cloud.js), ebenso
 const vrHoerer = new Set();
 
 const leereDaten = () => ({
-  version: 2, personen: [], kontoAktiv: true, kategorien: STANDARD_KATEGORIEN, testmodus: true, konten: {}, testkonten: [], mitglieder: {},
+  version: 2, personen: [], kontoAktiv: true, waehrung: 'EUR', kategorien: STANDARD_KATEGORIEN, testmodus: true, konten: {}, testkonten: [], mitglieder: {},
   eintraege: [], abschluesse: [], zaehler: 0,
 });
 let daten = leereDaten();
@@ -53,6 +53,7 @@ function baue() {
     version: 2,
     personen: haus?.personen ?? [],
     kontoAktiv: haus?.kontoAktiv ?? true,
+    waehrung: haus?.waehrung ?? 'EUR',
     kategorien: haus?.kategorien ?? STANDARD_KATEGORIEN,
     testmodus: haus?.testmodus ?? true,
     konten: haus?.konten && typeof haus.konten === 'object' ? haus.konten : {},
@@ -269,7 +270,7 @@ export const speicher = {
   async loescheAbschluss(id) { await schreibe(fb.deleteDoc(abschlussRef(id))); },
   async loescheEintragEndgueltig(id) { await schreibe(fb.deleteDoc(eintragRef(id))); },
 
-  // personen, kontoAktiv, kategorien, testmodus
+  // personen, kontoAktiv, kategorien, waehrung, testmodus
   async setzeEinstellungen(teil) {
     const basis = haus ? {} : { version: 2, testmodus: true, kontoAktiv: daten.kontoAktiv, kategorien: daten.kategorien, mitglieder: { [meineMail()]: { von: meineMail(), am: jetzt() } } };
     await schreibe(fb.setDoc(hausRef, sauber({ ...basis, ...teil }), { merge: true }));
@@ -285,7 +286,7 @@ export const speicher = {
     ]);
     const d = neu ? { ...leereDaten(), ...neu } : leereDaten();
     await schreibe(fb.setDoc(hausRef, sauber({
-      version: 2, personen: d.personen, kontoAktiv: d.kontoAktiv, kategorien: d.kategorien,
+      version: 2, personen: d.personen, kontoAktiv: d.kontoAktiv, waehrung: d.waehrung, kategorien: d.kategorien,
       ...(haus ? {} : { testmodus: true, mitglieder: { [meineMail()]: { von: meineMail(), am: jetzt() } } }),
     }), { merge: true }));
     await schreibe(fb.setDoc(zaehlerRef(), { wert: d.zaehler ?? 0 }));

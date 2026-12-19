@@ -11,10 +11,15 @@
 
 export const KONTO = 'konto';
 
+// Währungen zur Auswahl (Menü → Finanzen), gilt je Haushalt. Ergänzen: hier das Kürzel nach ISO 4217 eintragen, der Name
+// kommt vom Browser. Nur Währungen mit 2 Nachkommastellen, weil Beträge als ganze Cent gespeichert werden (Yen o. Ä. ginge nicht).
+export const WAEHRUNGEN = ['EUR', 'USD', 'GBP', 'CHF'];
+const WAEHRUNGSZEICHEN = new RegExp(`\\s|€|\\$|£|${WAEHRUNGEN.join('|')}`, 'gi');
+
 // Text wie „12,5“, „12.50“, „1.234,50“ oder „12 €“ in ganze Cent umwandeln. Ungültig → null.
 export function parseBetrag(text) {
   if (typeof text !== 'string') return null;
-  const s = text.replace(/\s|€|EUR/gi, '');
+  const s = text.replace(WAEHRUNGSZEICHEN, '');
   if (!/^[\d.,]+$/.test(s) || !/\d/.test(s)) return null;
   const letzteKomma = s.lastIndexOf(',');
   const letzterPunkt = s.lastIndexOf('.');

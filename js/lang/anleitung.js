@@ -53,7 +53,7 @@ export default {
 
       <h3>Später</h3>
       <p>Neue Versionen holst du in deiner Kopie mit <b>Sync fork</b> → <b>Update branch</b>. <b>Wähle nie „Discard commits“</b>: Damit wären deine Werte aus Schritt 5 weg. Haben sich die Regeln geändert, wiederhole Schritt 9.</p>
-      <p class="leise">Du bist dann der Betreiber: Du kannst technisch alle Daten sehen, auch private Listen. Sag das den anderen. CAVEplanner ist ein privates Projekt in Entwicklung, ohne Gewähr. Beträge sind in Euro.</p>`,
+      <p class="leise">Du bist dann der Betreiber: Du kannst technisch alle Daten sehen, auch private Listen. Sag das den anderen. CAVEplanner ist ein privates Projekt in Entwicklung, ohne Gewähr. Die Währung wählt ihr im Menü (Euro, Dollar, Pfund, Franken).</p>`,
   },
   en: {
     'anleitung.titel': 'Set up your own household',
@@ -105,6 +105,6 @@ export default {
 
       <h3>Later</h3>
       <p>Get new versions in your copy with <b>Sync fork</b> → <b>Update branch</b>. <b>Never choose “Discard commits”</b>: that would delete your values from step 5. If the rules have changed, repeat step 9.</p>
-      <p class="leise">You are then the operator: technically you can see all data, including private lists. Tell the others. CAVEplanner is a private project in development, without warranty. Amounts are in euros; the quantity recognition when typing works best in German.</p>`,
+      <p class="leise">You are then the operator: technically you can see all data, including private lists. Tell the others. CAVEplanner is a private project in development, without warranty. You choose the currency in the menu (euro, dollar, pound, franc).</p>`,
   },
 };

@@ -122,29 +122,57 @@ export function vorschlaege(katalog, text, max = 6, { nurDirekt = false } = {}) 
 
 // ---------- Mengen ----------
 
-const EINHEIT = '(?:kg|kilo|kilogramm|g|gramm|pfund|mg|ml|cl|l|liter|stk\\.?|st\\.?|stück|packungen?|pckg?\\.?|pck\\.?|pkg?\\.?|ltr\\.?|päckchen|dosen?|flaschen?|kisten?|kästen|kasten|kartons?|paletten?|beutel|gläser|glas|bunde?|bund|netze?|netz|tüten?|rollen?|becher|stangen?|pieces?|pcs|packs?|packets?|cans?|tins?|bottles?|boxes|box|bags?|jars?|bunches|bunch|lbs?|oz)';
+// Je Sprache eigene Einheiten und Zahlwörter. Die App stellt mit setzeErkennung() ihre Sprache ein; Standard ist Deutsch.
+// Weitere Sprache: hier einen Satz ergänzen (ohne eigenen Satz gilt der deutsche).
+const DE = {
+  einheit: 'kg|kilo|kilogramm|g|gramm|pfund|mg|ml|cl|l|liter|stk\\.?|st\\.?|stück|packungen?|pckg?\\.?|pck\\.?|pkg?\\.?|ltr\\.?|packs?|päckchen|dosen?|flaschen?|boxen|box|kisten?|kästen|kasten|kartons?|paletten?|beutel|gläser|glas|bunde?|bund|netze?|netz|tüten?|rollen?|becher|stangen?',
+  zahlwort: { ein: '1', eine: '1', einen: '1', zwei: '2', drei: '3', vier: '4', fünf: '5' },
+  mindest: 'mind\\.?|mindestens|min\\.?', mindestText: 'mind.',
+  davor: '', vorab: [], malHinten: false,
+};
+const EN = {
+  einheit: '(?:kg|kilos?|kilograms?|g|grams?|mg|ml|cl|l|litres?|liters?|ltr\\.?|lbs?|pounds?|oz|ounces?|pints?|gallons?|pieces?|pcs\\.?|pc|packets?|packs?|pkts?|pkg|cans?|tins?|bottles?|boxes|box|bags?|jars?|bunches|bunch|cartons?|crates?|trays?|tubs?|tubes?|rolls?|loaves|loaf|slices?|dozen|punnets?|multipacks?|sachets?|blocks?|heads?)(?!\\s+openers?\\b)', // „a tin opener“ ist keine Dose
+  zahlwort: { a: '1', an: '1', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12' },
+  mindest: 'at least|minimum|min\\.?', mindestText: 'min.',
+  davor: '(?:of\\s+)?', // „2 bags of rice“ → „rice“
+  vorab: [[/^half a dozen\s+/i, '6 '], [/^a couple of\s+/i, '2 ']], malHinten: true, // „milk x2“
+};
 const ZAHL = '\\d+(?:[.,]\\d+)?';
-const VORNE = new RegExp(`^(${ZAHL})\\s*(x|×)?\\s*(${EINHEIT})?\\s+(\\S.*)$`, 'i');
-const HINTEN = new RegExp(`^(\\S.*?)\\s+(${ZAHL})\\s*(x|×|${EINHEIT})\\s*$`, 'i');
+function muster({ einheit, zahlwort, mindest, davor, ...rest }) {
+  const E = `(?:${einheit})`;
+  return {
+    ...rest, zahlwort,
+    VORNE: new RegExp(`^(${ZAHL})\\s*(x|×)?\\s*(${E})?\\s+(\\S.*)$`, 'i'),
+    HINTEN: new RegExp(`^(\\S.*?)\\s+(${ZAHL})\\s*(x|×|${E})\\s*$`, 'i'),
+    MINDEST: new RegExp(`^(?:${mindest})\\s+(${ZAHL})\\s*(${E})?\\s+${davor}(\\S.*)$`, 'i'),
+    EIN: new RegExp(`^(${Object.keys(zahlwort).join('|')})\\s+(${E})\\s+${davor}(\\S.*)$`, 'i'),
+    davor: davor ? new RegExp(`^${davor}`, 'i') : null,
+  };
+}
+const MUSTER = { de: muster(DE), en: muster(EN) };
+let erkennung = 'de';
+export const setzeErkennung = sprache => { erkennung = MUSTER[sprache] ? sprache : 'de'; };
 const HINTEN_ZAHL = /^(\S.*?)\s+(\d{1,2})\s*$/;
-const MINDEST = new RegExp(`^(mind\\.?|mindestens|min\\.?)\\s+(${ZAHL})\\s*(${EINHEIT})?\\s+(\\S.*)$`, 'i');
-const EIN = new RegExp(`^(ein|eine|einen|zwei|drei|vier|fünf)\\s+(${EINHEIT})\\s+(\\S.*)$`, 'i');
-const ZAHLWORT = { ein: '1', eine: '1', einen: '1', zwei: '2', drei: '3', vier: '4', fünf: '5' };
+const HINTEN_MAL = /^(\S.*?)\s+[x×]\s?(\d{1,2})$/i;
 
-// „2 Käse“, „Hack 500g“, „1 Kiste Bier“, „mind. 5 Stück Brötchen“ → { name, menge }.
+// „2 Käse“, „Hack 500g“, „1 Kiste Bier“, „mind. 5 Stück Brötchen“ (englisch: „2 bags of rice“, „a dozen eggs“) → { name, menge }.
 // Zahlen, die zum Produkt gehören (4711, „Quark (40 %)“, „Fünf-Gewürze-Pulver“), werden nicht abgetrennt.
+// Die erzeugte Menge muss selbst wieder lesbar sein: Vorschläge setzen sie vor den Produktnamen und lesen neu.
 export function parseMenge(eingabe) {
-  const text = String(eingabe ?? '').trim().replace(/\s+/g, ' ');
+  const R = MUSTER[erkennung];
+  let text = String(eingabe ?? '').trim().replace(/\s+/g, ' ');
+  for (const [von, zu] of R.vorab) text = text.replace(von, zu);
   let m;
-  if ((m = text.match(MINDEST))) return { name: m[4], menge: `mind. ${m[2]}${m[3] ? ' ' + m[3] : ''}` };
-  if ((m = text.match(EIN))) return { name: m[3], menge: `${ZAHLWORT[m[1].toLowerCase()]} ${m[2]}` };
-  if ((m = text.match(VORNE))) {
+  if ((m = text.match(R.MINDEST))) return { name: m[3], menge: `${R.mindestText} ${m[1]}${m[2] ? ' ' + m[2] : ''}` };
+  if ((m = text.match(R.EIN))) return { name: m[3], menge: `${R.zahlwort[m[1].toLowerCase()]} ${m[2]}` };
+  if ((m = text.match(R.VORNE))) {
     const zahl = parseFloat(m[1].replace(',', '.'));
     const einheit = m[3];
     if (!einheit && (zahl > 99 || /^[%(]/.test(m[4]))) return { name: text, menge: '' }; // 4711 …, „40 %“
-    return { name: einheit ? m[4].replace(/^of\s+/i, '') : m[4], menge: [m[1], m[2] ? '×' : '', einheit].filter(Boolean).join(' ').replace(' ×', '×') };
+    return { name: einheit && R.davor ? m[4].replace(R.davor, '') : m[4], menge: [m[1], m[2] ? '×' : '', einheit].filter(Boolean).join(' ').replace(' ×', '×') };
   }
-  if ((m = text.match(HINTEN))) return { name: m[1], menge: `${m[2]}${/^(x|×)$/i.test(m[3]) ? '×' : ' ' + m[3]}` };
+  if ((m = text.match(R.HINTEN))) return { name: m[1], menge: `${m[2]}${/^(x|×)$/i.test(m[3]) ? '×' : ' ' + m[3]}` };
+  if (R.malHinten && (m = text.match(HINTEN_MAL))) return { name: m[1], menge: `${m[2]}×` };
   if ((m = text.match(HINTEN_ZAHL)) && !/[%(]$/.test(m[1]) && !/\d$/.test(m[1])) return { name: m[1], menge: m[2] };
   return { name: text, menge: '' };
 }
@@ -152,8 +180,11 @@ export function parseMenge(eingabe) {
 // ---------- Abteilung aus Stichworten (ohne KI) ----------
 
 // Reihenfolge zählt: der erste Treffer gewinnt. Stichworte stehen in Normalform (ae, oe, ue, ss).
-const REGELN = [
+// Eindeutig englische Stichworte stehen immer vorne, sonst zählt zuerst die Liste der eingestellten Sprache.
+const VORNE_REGELN = [
   ['getraenke', /\bjuice\b/], ['tiefkuehl', /\bfrozen\b|ice cream/], // eindeutig englisch, darum vorne
+];
+const REGELN_DE = [
   ['wurst', /brotaufstrich/], // herzhafter Aufstrich liegt in der Kühltheke, nicht beim Bäcker („Brot…“ würde sonst zu Backwaren führen)
   ['trocken', /milchreis|reismehl/], ['kaese', /kaese|mozzarella|parmesan|gouda|emmentaler|camembert|gorgonzola|feta|raclette/],
   ['wurst', /wurst|wuerstchen|nuernberger|frankfurter|salami|schinken|speck|aufschnitt|mortadella|cabanossi|leberkaese/],
@@ -171,7 +202,8 @@ const REGELN = [
   ['trocken', /nudel|spaghetti|\breis|reis\b|mehl|zucker|backpulver|natron|gelatine|haferflocken|griess|couscous|panade|hefe/],
   ['drogerie', /zahn|seife|duschgel|shampoo|\bdeo\b|haarspray|pflaster|rasier|\bcreme\b|tampon|binden|watte|q tips|taschentuch|\bbad\b|badezusatz|mundwasser|sonnencreme|medizin/],
   ['haushalt', /reiniger|spuelmittel|spuelmaschine|muellbeutel|muellsack|kuechenrolle|backpapier|alufolie|frischhaltefolie|schwamm|waschmittel|weichspueler|toilettenpapier|klopapier|rohrfrei|kerze|batterie|gluehbirne/],
-  // Englische Stichworte: erst wenn kein deutsches passt
+];
+const REGELN_EN = [
   ['drogerie', /tooth(paste|brush)|\bsoap\b|shower gel|deodorant|sun ?cream|\bplasters?\b|razor|\btissues?\b/],
   ['haushalt', /washing|detergent|cleaner|bin (bags|liners)|toilet (paper|roll)|kitchen roll|\bfoil\b|cling film|sponge|batter(y|ies)|candles?/],
   ['wurst', /sausages?|\bham\b|\bbacon\b|cold cuts/],
@@ -184,13 +216,14 @@ const REGELN = [
   ['backwaren', /\bbread\b|\brolls?\b|bagels?|\bcake\b/],
   ['fruehstueck', /coffee|\btea\b|cocoa|\bjam\b|\bhoney\b|cereals?/],
   ['suesses', /chocolate|biscuits?|cookies?|\bcrisps\b|\bsweets\b|\bnuts\b|chewing gum/],
-  ['gewuerze', /\bsalt\b|\bpepper\b|spices?|vinegar|\boil\b|mustard|stock cube/],
+  ['gewuerze', /\bsalt\b|\bpepper\b|spices?|vinegar|\boil\b|mustard|stock cube|\bbroth\b|\bstock\b/],
   ['trocken', /\bpasta\b|noodles|\brice\b|\bflour\b|\bsugar\b|baking|\byeast\b|\boats\b/],
   ['obst', /apples?\b|pears?\b|bananas?|lemons?\b|berr(y|ies)|grapes|tomato(es)?|cucumber|lettuce|peppers\b|carrots?|potato(es)?|onions?|garlic|mushrooms?|fruit|vegetables?/],
 ];
+const REGELN = { de: [...VORNE_REGELN, ...REGELN_DE, ...REGELN_EN], en: [...VORNE_REGELN, ...REGELN_EN, ...REGELN_DE] };
 export function abteilungVorschlag(name) {
   const k = normalform(name);
-  for (const [abt, re] of REGELN) if (re.test(k)) return abt;
+  for (const [abt, re] of REGELN[erkennung]) if (re.test(k)) return abt;
   return null;
 }
 
@@ -651,7 +684,7 @@ export function parseEingerueckt(text) {
   const stapel = [];
   zeilen.forEach((z, i) => {
     while (stapel.length && stapel[stapel.length - 1].tief >= z.tief) stapel.pop();
-    if (zeilen[i + 1] && zeilen[i + 1].tief > z.tief) stapel.push({ tief: z.tief, name: z.text.replace(/^für\s+/i, '').replace(/\s*:$/, '') });
+    if (zeilen[i + 1] && zeilen[i + 1].tief > z.tief) stapel.push({ tief: z.tief, name: z.text.replace(/^(für|for)\s+/i, '').replace(/\s*:$/, '') });
     else ergebnis.push({ name: z.text, block: stapel.map(s => s.name) });
   });
   return ergebnis;

@@ -46,7 +46,7 @@ export function zeichneEinstellungen() {
     <input type="file" id="dateiSicherung" accept=".json,application/json" hidden>${modus === 'cloud' ? `<p class="leise">${esc(t('app.es.gesperrtCloud'))}</p>`
       : FT ? `<p class="leise testfkt">${esc(t('app.ftest.gesperrt'))}</p>` : ''}</section>`;
 
-  for (const b of BAUSTEINE) if (b.einstellungen) html += blockTitel(b.block) + b.einstellungen();
+  for (const b of BAUSTEINE) { const inhalt = b.einstellungen?.(); if (inhalt) html += blockTitel(b.block) + inhalt; }
 
   html += blockTitel('info.block') + infoKarte();
 

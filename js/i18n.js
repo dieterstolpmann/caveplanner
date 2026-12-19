@@ -12,16 +12,21 @@
 //
 // Neue Sprache hinzufügen: unten in SPRACHEN eintragen und in js/lang/*.js einen Block mit dem
 // Sprachkürzel ergänzen (Schlüssel wie bei „de“). Fehlt ein Text, springt die App auf Deutsch zurück.
+// Die Erkennung von Mengen und Abteilungen beim Tippen hat eigene Regeln je Sprache: js/einkauf.js (dort MUSTER und die REGELN-Listen).
 import TEILE from './lang/alle.js';
+import { WAEHRUNGEN } from './rechnen.js';
+export { WAEHRUNGEN };
 
-// locale = Zahlen-/Datumsformat der Sprache; waehrung = Währung (später je Haushalt einstellbar)
+// locale = Zahlen-/Datumsformat der Sprache
 export const SPRACHEN = [
   { code: 'de', name: 'Deutsch', locale: 'de-DE' },
   { code: 'en', name: 'English', locale: 'en-GB' },
 ];
 const STANDARD = 'de';
 const SPEICHER = 'haushalt.sprache';
-const WAEHRUNG = 'EUR';
+
+let waehrung = WAEHRUNGEN[0];
+export const setzeWaehrung = code => { waehrung = WAEHRUNGEN.includes(code) ? code : WAEHRUNGEN[0]; };
 
 // Alle Teil-Dateien zu einem Wörterbuch je Sprache zusammenführen.
 const woerter = {};
@@ -69,6 +74,8 @@ if (typeof document !== 'undefined') {
   });
 }
 
+export const waehrungName = code => new Intl.DisplayNames(locale(), { type: 'currency' }).of(code);
+
 export function t(schluessel, werte) {
   let text = woerter[aktuell]?.[schluessel] ?? woerter[STANDARD]?.[schluessel];
   if (text === undefined) {
@@ -79,9 +86,9 @@ export function t(schluessel, werte) {
   return werte ? text.replace(/\{(\w+)\}/g, (m, k) => (k in werte ? werte[k] : m)) : text;
 }
 
-// Geld: ganze Cent → „12,50 €“ (Schreibweise und Währungszeichen je nach Sprache)
+// Geld: ganze Cent → „12,50 €“ (Schreibweise je nach Sprache, Währung je nach Haushalt; umgerechnet wird nichts)
 export const geld = cent =>
-  (cent / 100).toLocaleString(locale(), { style: 'currency', currency: WAEHRUNG });
+  (cent / 100).toLocaleString(locale(), { style: 'currency', currency: waehrung, currencyDisplay: 'narrowSymbol' });
 
 // Geld mit Vorzeichen für Stände: „+272,33 €“ / „−139,67 €“
 export const geldMitVorzeichen = cent =>
