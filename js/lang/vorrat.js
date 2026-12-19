@@ -5,6 +5,8 @@ export default {
     'vorrat.laedt': 'Der Vorrat wird geladen …',
     'vorrat.leer': 'Noch keine Soll-Liste. Lege mit dem Plus einen Artikel an, oder importiere eine Liste im Menü unter „Vorrat“.',
     'vorrat.suche': 'Auf der Liste suchen …',
+    'vorrat.jahrFilter': 'Läuft ab',
+    'vorrat.nichtsImJahr': 'Hier läuft {jahr} nichts ab.',
     'vorrat.nichtsGefunden': 'Nichts gefunden für „{text}“.',
     'vorrat.ansicht.alle': 'Alles',
     'vorrat.ansicht.fehlt': 'Fehlt ({n})',

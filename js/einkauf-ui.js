@@ -60,7 +60,8 @@ const filterSchluessel = () => (suchtext() ? E.normalform(EINGABE_OBEN ? E.parse
 
 // Notiz-Filter: je Notiz „ausblenden“ (ohne) oder „nur diese“ (nur). Gilt in allen Ansichten, bis die Liste gewechselt oder die App
 // neu gestartet wird. Es zählen die Notiz des Eintrags und die seiner Gruppen; „Bio, später“ sind zwei Notizen.
-const notizTeile = (e, liste) => [e.notiz, ...E.gruppenNotizen(liste, e.block)].flatMap(n => String(n ?? '').split(/\s*(?:;|,\s)\s*/)).map(n => n.trim()).filter(Boolean);
+const teile = notiz => String(notiz ?? '').split(/\s*(?:;|,\s)\s*/).map(n => n.trim()).filter(Boolean);
+const notizTeile = (e, liste) => [e.notiz, ...E.gruppenNotizen(liste, e.block)].flatMap(teile);
 const notizSchluessel = n => n.toLocaleLowerCase('de').replace(/\s+/g, ' ');
 const notizModus = () => new Set([...ui.notiz.values()].map(f => f.modus));
 function passtNotiz(e, liste) {
@@ -110,11 +111,18 @@ function azHtml(liste) {
   return `<section class="karte ek-az"><ul class="ek-zeilen">${eintr.map(e => zeile(e, liste, false)).join('')}${neuZeile('', null, null)}</ul></section>`;
 }
 
-// Die Knöpfe zum Notiz-Filter: jede Notiz der Liste einmal. Antippen: alles → „ohne …“ → „nur …“ → alles.
+// Die Knöpfe zum Notiz-Filter: nur Notizen, die mehr als einmal auf der Liste stehen (eine Gruppennotiz zählt einmal, nicht je
+// Eintrag der Gruppe); ein eingeschalteter Filter bleibt stehen. Antippen: alles → „ohne …“ → „nur …“ → alles.
 function notizLeisteHtml(liste) {
   const offen = E.offene(liste);
-  const namen = new Map([...ui.notiz].map(([k, f]) => [k, f.name]));
-  for (const e of offen) for (const n of notizTeile(e, liste)) if (!namen.has(notizSchluessel(n))) namen.set(notizSchluessel(n), n);
+  const gruppen = new Set();
+  for (const e of offen) for (let b = liste.bloecke.find(x => x.id === e.block); b; b = liste.bloecke.find(x => x.id === b.eltern)) gruppen.add(b);
+  const anzahl = new Map(), namen = new Map([...ui.notiz].map(([k, f]) => [k, f.name]));
+  for (const n of [...offen, ...gruppen].flatMap(x => teile(x.notiz))) {
+    const k = notizSchluessel(n);
+    anzahl.set(k, (anzahl.get(k) ?? 0) + 1);
+    if (anzahl.get(k) > 1 && !namen.has(k)) namen.set(k, n);
+  }
   if (!namen.size) return '';
   const weg = ui.notiz.size ? offen.filter(e => !passtNotiz(e, liste)).length : 0;
   const knopf = ([k, name]) => {

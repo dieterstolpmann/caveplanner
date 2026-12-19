@@ -22,6 +22,7 @@ let stammId = null; // Artikel, dessen Name/Soll gerade geändert wird (danach z
 let rundgang = null; // { ids, pos, form }: die Artikel, die gerade der Reihe nach durchgegangen werden
 let toastZeit = 0;
 let suche = ''; // Suchtext oben auf der Seite (bleibt beim Neuzeichnen stehen)
+let jahr = ''; // Filter nach Ablaufjahr („2027“), leer = aus; gilt bis zum Neustart der App
 
 // Knöpfe in den Vorrat-Fenstern nehmen dem Eingabefeld beim Drücken nicht den Fokus. Sonst schreibt das Datumsfeld seinen Text um,
 // das Fenster wird höher (Tastatur weg) und der Knopf springt unter dem Finger weg: der erste Tipp ginge ins Leere.
@@ -48,10 +49,9 @@ const ortKnoepfe = () => ortAuswahl().map(o => `<button type="button" class="sek
 
 // ---------- Seite ----------
 
-function artikelZeile(a) {
+function artikelZeile(a, erstes = chargen(a).find(c => c.mhd)) {
   const f = fehlt(a);
   const u = runde(ist(a) - (a.soll ?? 0)); // mehr als nötig da
-  const erstes = chargen(a).find(c => c.mhd);
   const z = erstes ? zustand(erstes.mhd, heute()) : '';
   const orteHier = [...new Set(chargen(a).map(c => c.ort).filter(Boolean))].join(', ');
   const info = [t('vorrat.istVonSoll', { ist: zahlText(ist(a)), soll: menge(a.soll, a.einheit) }), orteHier, erstes ? mhdText(erstes.mhd) : '', a.ohneKochen ? t('vorrat.ohneKochenKurz') : '', a.notiz].filter(Boolean).join(' · ');
@@ -62,7 +62,22 @@ function artikelZeile(a) {
 }
 
 const gruppen = artikel => gruppiert(artikel).map(([g, liste]) =>
-  `<h2 class="menueblock">${esc(g || t('vorrat.ohneGruppe'))}</h2><ul class="karte td-liste">${liste.map(artikelZeile).join('')}</ul>`).join('');
+  `<h2 class="menueblock">${esc(g || t('vorrat.ohneGruppe'))}</h2><ul class="karte td-liste">${liste.map(a => artikelZeile(a)).join('')}</ul>`).join('');
+
+// Jahresfilter: die erste Bestandszeile, die im gewählten Jahr abläuft (chargen ist nach Datum sortiert)
+const imJahr = c => !jahr || !!c.mhd?.startsWith(jahr);
+const jahresZeile = a => chargen(a).find(c => c.mhd && imJahr(c));
+// Gefilterte Artikel als eine Liste ohne Gruppen, das früheste Datum zuerst
+const nachDatum = artikel => artikel.filter(jahresZeile)
+  .sort((a, b) => jahresZeile(a).mhd.localeCompare(jahresZeile(b).mhd) || a.name.localeCompare(b.name, 'de'));
+
+// Knöpfe für die Jahre, in denen wirklich etwas abläuft (ein gewähltes bleibt stehen, damit man es abschalten kann)
+function jahrLeiste(d) {
+  const jahre = [...new Set([...d.flatMap(a => chargen(a).map(c => c.mhd?.slice(0, 4))), jahr].filter(Boolean))].sort();
+  if (!jahre.length) return '';
+  return `<div class="chips vr-jahre" role="group" aria-label="${esc(t('vorrat.jahrFilter'))}"><span>${esc(t('vorrat.jahrFilter'))}</span>${jahre.map(j =>
+    `<button type="button" class="chip" data-aktion="vr-jahr" data-wert="${esc(j)}" aria-pressed="${j === jahr}">${esc(j)}</button>`).join('')}</div>`;
+}
 
 function baldZeile({ a, c, z }) {
   const info = [eintragText(a, c), mhdText(c.mhd), c.ort].filter(Boolean).join(' · ');
@@ -74,9 +89,9 @@ function baldZeile({ a, c, z }) {
 function sichtbareArtikel() {
   const d = daten() ?? [];
   const art = ansicht();
-  if (art === 'bald') return [...new Map(baldListe(d, heute()).filter(x => trifft(x.a)).map(x => [x.a.id, x.a])).values()];
+  if (art === 'bald') return [...new Map(baldListe(d, heute()).filter(x => trifft(x.a) && imJahr(x.c)).map(x => [x.a.id, x.a])).values()];
   const liste = (art === 'fehlt' ? d.filter(a => fehlt(a) > 0) : d).filter(trifft);
-  return gruppiert(liste).flatMap(([, l]) => l);
+  return jahr ? nachDatum(liste) : gruppiert(liste).flatMap(([, l]) => l);
 }
 
 // Suche oben auf der Seite: passt der Artikelname zum Suchtext (ohne Rücksicht auf Groß-/Kleinschreibung, Umlaute und Satzzeichen)?
@@ -101,15 +116,18 @@ function listeHtml(d) {
   const art = ansicht();
   const luecken = d.filter(a => fehlt(a) > 0);
   const anzahl = sichtbareArtikel().length;
-  let html = '';
+  let html = jahrLeiste(d);
   if (anzahl) html += `<button type="button" class="sek breit vr-rundgang" data-aktion="vr-rundgang">${esc(t('vorrat.rundgang', { n: anzahl }))}</button>`;
   const ansichtLeer = art === 'alle' ? !d.length : art === 'fehlt' ? !luecken.length : !baldListe(d, heute()).length;
   if (suchSchluessel() && !anzahl && !ansichtLeer) return html + `<p class="leise mitte">${esc(t('vorrat.nichtsGefunden', { text: suche.trim() }))}</p>`;
-  if (art === 'alle') html += gruppen(d.filter(trifft));
+  if (jahr && art !== 'bald') {
+    const treffer = sichtbareArtikel();
+    html += treffer.length ? `<ul class="karte td-liste">${treffer.map(a => artikelZeile(a, jahresZeile(a))).join('')}</ul>` : `<p class="leise mitte">${esc(t('vorrat.nichtsImJahr', { jahr }))}</p>`;
+  } else if (art === 'alle') html += gruppen(d.filter(trifft));
   else if (art === 'fehlt') html += luecken.length ? gruppen(luecken.filter(trifft)) : `<p class="leise mitte">${esc(t('vorrat.nichtsFehlt'))}</p>`;
   else {
-    const treffer = baldListe(d, heute()).filter(x => trifft(x.a));
-    html += treffer.length ? `<ul class="karte td-liste">${treffer.map(baldZeile).join('')}</ul>` : `<p class="leise mitte">${esc(t('vorrat.nichtsBald'))}</p>`;
+    const treffer = baldListe(d, heute()).filter(x => trifft(x.a) && imJahr(x.c));
+    html += treffer.length ? `<ul class="karte td-liste">${treffer.map(baldZeile).join('')}</ul>` : `<p class="leise mitte">${esc(jahr ? t('vorrat.nichtsImJahr', { jahr }) : t('vorrat.nichtsBald'))}</p>`;
   }
   return html;
 }
@@ -516,6 +534,7 @@ export const vorrat = {
   testAus() { test = null; },
   testEnde: () => testBeenden(),
   aktionen: {
+    'vr-jahr': data => { jahr = jahr === data.wert ? '' : data.wert; const e = $('#vrListe'), d = daten(); if (e && d) e.innerHTML = listeHtml(d); },
     'vr-ansicht': data => { localStorage.setItem(ANSICHT_KEY, data.wert); zeichne(); },
     'vr-offen': data => artikelDialog(data.id),
     'vr-minus': data => entnimm(data.id),

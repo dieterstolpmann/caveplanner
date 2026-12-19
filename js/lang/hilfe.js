@@ -21,6 +21,8 @@ export default {
     'hilfe.text.vorrat': `
       <h3>Soll und Bestand</h3>
       <p>Jeder Artikel hat eine Soll-Menge. Rechts in jeder Zeile stehen <b>−</b> und <b>+</b>: Mit − nimmst du eins aus dem Vorrat (es kommt zuerst das weg, was am frühesten abläuft; „Rückgängig“ steht kurz unten), mit + legst du etwas dazu. Ein Tipp auf den Namen öffnet den Artikel: oben steht, was da ist. Eine Zeile antippen ändert sie (Menge, Datum, Lagerort, Packungsgröße), <b>+ Dazulegen</b> legt Neues dazu, <b>Auf die Einkaufsliste</b> fragt, wie viel du brauchst (vorgeschlagen ist das Fehlende), und setzt es auf deine Einkaufsliste. Ware mit anderem Datum bekommt eine eigene Zeile. Mit dem Plus unten legst du neue Artikel an. Das Feld ganz oben sucht auf der Liste nach dem Namen und filtert alle drei Ansichten.</p>
+      <h3>Nach Ablaufjahr filtern</h3>
+      <p>Unter dem Suchfeld stehen die Jahre, in denen etwas abläuft. Ein Tipp auf ein Jahr zeigt nur diese Artikel, das früheste Datum zuerst (nur „2027“ zählt als Ende 2027). Angezeigt wird das Datum aus diesem Jahr. Nochmal tippen zeigt wieder alles.</p>
       <h3>Erfassen und Inventur</h3>
       <p>Über der Liste steht <b>„Der Reihe nach durchgehen“</b>: Die App zeigt dir einen Artikel nach dem anderen. Noch leere Artikel haben die Felder gleich offen, bei vorhandenem Bestand tippst du auf <b>„Stimmt, weiter“</b> oder korrigierst. Wer nur die Artikel mit Lücken durchgehen will, wählt vorher „Fehlt“.</p>
       <h3>Packungsgrößen</h3>
@@ -80,7 +82,7 @@ export default {
       <p><b>Rundgang</b> sortiert nach Abteilungen in Ladenreihenfolge, darin von A bis Z. Deshalb verschiebst du hier nur zwischen Abteilungen: Tippe oder zieh am Ordner-Symbol mit den Pfeilen. Bei anderen Läden als dem Supermarkt heißt die Ansicht „Abteilungen“.</p>
       <p><b>A-Z</b> zeigt alle Einträge in einer einzigen Liste nach dem Alphabet, ohne Gruppen und Abteilungen. Ein weiterer Tipp dreht die Reihenfolge um (<b>Z-A</b>).</p>
       <h3>Nach Notiz filtern</h3>
-      <p>Haben Einträge eine Notiz (z. B. „später“), steht sie oben als Knopf. Ein Tipp blendet diese Einträge aus („ohne später“), ein zweiter zeigt nur sie („nur später“), ein dritter wieder alles. Beim Wechsel der Liste und beim Neustart ist der Filter wieder aus.</p>
+      <p>Steht dieselbe Notiz (z. B. „später“) mehr als einmal auf der Liste, erscheint sie oben als Knopf. Ein Tipp blendet diese Einträge aus („ohne später“), ein zweiter zeigt nur sie („nur später“), ein dritter wieder alles. Beim Wechsel der Liste und beim Neustart ist der Filter wieder aus.</p>
       <h3>Vor dem Einkauf</h3>
       <ul>
         <li>Steht <b>Tiefkühlware</b> auf der Liste, erinnert dich die App oben an die Kühlbox.</li>
