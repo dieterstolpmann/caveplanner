@@ -23,6 +23,10 @@ const hilfeKarte = () => `<section class="karte hilfe"><h2>${esc(t('hilfe.titel'
 export function zeichneEinstellungen() {
   let html = `<section class="karte menuekopf"><img src="icon-192.png" alt="" width="64" height="64"><div><b>${esc(t('app.name'))} <span class="mockup">${esc(t('app.mockup'))}</span></b><span class="leise">${esc(t('app.slogan'))}</span></div></section>`;
   html += `<p class="hinweis">${esc(t(modus === 'cloud' ? 'app.mockupHinweisCloud' : 'app.mockupHinweis'))}</p>`;
+  // Sprache ganz oben: wer die App nicht lesen kann, findet sie so sofort
+  if (SPRACHEN.length > 1) {
+    html += `<section class="karte"><h2>${esc(t('app.es.sprache'))}</h2><select id="sprachWahl">${SPRACHEN.map(s => `<option value="${s.code}" ${s.code === sprache() ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></section>`;
+  }
   html += hilfeKarte();
 
   html += blockTitel('app.es.blockAllgemein');
@@ -33,9 +37,6 @@ export function zeichneEinstellungen() {
     html += `<section class="karte${test ? ' testfkt' : ''}"><h2>${esc(t('app.es.ich'))}</h2>
     <p class="leise">${esc(t('app.es.ichHinweis'))}</p>
     <select id="ichWahl"><option value="">–</option>${S.personen.map(p => `<option value="${esc(p.id)}" ${p.id === ich ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></section>`;
-  }
-  if (SPRACHEN.length > 1) {
-    html += `<section class="karte"><h2>${esc(t('app.es.sprache'))}</h2><select id="sprachWahl">${SPRACHEN.map(s => `<option value="${s.code}" ${s.code === sprache() ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></section>`;
   }
   // Die gemeinsamen Daten darf niemand im Ganzen ersetzen oder löschen; im Testmodus träfe es die echten
   const gesperrt = modus === 'cloud' || !!FT;

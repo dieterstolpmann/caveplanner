@@ -1,6 +1,6 @@
 // Baustein „Finanzen“: Übersicht, Abrechnung, Archiv, Eintrags-Formular, Monatsabschluss, CSV-Import, Testmodus.
 import {
-  t, geld, geldMitVorzeichen, betragText, datumKurz, datumTag, monatUeberschrift, namenListe, WAEHRUNGEN, waehrungName,
+  t, geld, geldMitVorzeichen, betragText, datumKurz, datumTag, monatUeberschrift, namenListe, WAEHRUNGEN, waehrungName, kategorieName,
 } from './i18n.js';
 import {
   KONTO, parseBetrag, teile, salden, gruppenStaende, gruppenAusgleich, offene, summen, zeitraum,
@@ -103,7 +103,7 @@ function eintragZeile(e, antippbar) {
     titel = e.titel;
     const alle = personenIds().every(id => e.beteiligte.includes(id));
     const wer = e.typ === 'einnahme' ? t('app.ei.erhalten', { wer: name(e.zahler) }) : t('app.ei.gezahlt', { wer: name(e.zahler) });
-    unten = [datumTag(e.datum), wer, e.zahler === KONTO ? '' : alle ? '' : t('app.ei.fuer', { namen: e.beteiligte.map(name).join(', ') }), e.kategorie]
+    unten = [datumTag(e.datum), wer, e.zahler === KONTO ? '' : alle ? '' : t('app.ei.fuer', { namen: e.beteiligte.map(name).join(', ') }), kategorieName(e.kategorie)]
       .filter(Boolean).join(' · ');
     betrag = (e.typ === 'einnahme' ? '+' : '') + geld(e.betrag);
     if (e.typ === 'einnahme') klasse = 'einnahme';
@@ -130,7 +130,7 @@ function filtereListe() {
   const q = suchtext.trim().toLowerCase();
   const liste = sortiert(offene(S.eintraege).filter(e => !e.geloescht)).filter(e => {
     if (!q) return true;
-    const text = [e.titel, e.uebertrag && uebertragTitel(e), e.kategorie, e.zahler && name(e.zahler), e.von && name(e.von), e.an && name(e.an)].join(' ').toLowerCase();
+    const text = [e.titel, e.uebertrag && uebertragTitel(e), e.kategorie, kategorieName(e.kategorie), e.zahler && name(e.zahler), e.von && name(e.von), e.an && name(e.an)].join(' ').toLowerCase();
     return text.includes(q);
   });
   let html = '';
@@ -199,7 +199,7 @@ function zeigeEintrag(e) {
   if (!ausgleich) {
     z += zeile(e.typ === 'einnahme' ? t('app.form.eingegangenAuf') : t('app.form.bezahltVon'), name(e.zahler));
     if (e.zahler !== KONTO) z += zeile(t('app.form.beteiligte'), alle ? t('app.view.alle') : e.beteiligte.map(name).join(', '));
-    if (e.kategorie) z += zeile(t('app.form.kategorie'), e.kategorie);
+    if (e.kategorie) z += zeile(t('app.form.kategorie'), kategorieName(e.kategorie));
   }
   if (e.angelegtVon) z += zeile(t('app.view.angelegt'), name(e.angelegtVon));
   if (e.geaendertVon) z += zeile(t('app.view.geaendert'), name(e.geaendertVon));
@@ -267,7 +267,7 @@ function oeffneFormular(id) {
     if (!ausgleich && S.kategorien.length) {
       html += `<label for="fKategorie">${esc(t('app.form.kategorie'))}</label>
         <select id="fKategorie"><option value="">${esc(t('app.form.keine'))}</option>${S.kategorien.map(k =>
-          `<option ${k === m.kategorie ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>`;
+          `<option value="${esc(k)}" ${kategorieName(k) === kategorieName(m.kategorie) ? 'selected' : ''}>${esc(kategorieName(k))}</option>`).join('')}</select>`;
     }
     html += `<p id="fehler" class="fehler" role="alert"></p>
       <div class="knoepfe">${alt ? `<button type="button" class="gefahr" data-f="loeschen">${esc(t('app.loeschen'))}</button>` : ''}
@@ -456,7 +456,7 @@ function einstellungen() {
   html += `<section class="karte"><label class="schalter"><input type="checkbox" id="kontoAktiv" ${S.kontoAktiv ? 'checked' : ''}> ${esc(t('app.es.konto'))}</label></section>`;
   html += `<section class="karte"><h2>${esc(t('app.es.kategorien'))}</h2>
     <p class="leise">${esc(t('app.es.kategorienHinweis'))}</p>
-    <textarea id="kategorien" rows="6">${esc(S.kategorien.join('\n'))}</textarea></section>`;
+    <textarea id="kategorien" rows="6">${esc(S.kategorien.map(kategorieName).join('\n'))}</textarea></section>`;
   html += `<section class="karte"><button class="sek breit" data-aktion="csv-import">${esc(t('app.es.csvImport'))}</button>
     <input type="file" id="dateiCsv" accept=".csv,text/csv" hidden></section>`;
   html += `<section class="karte"><h2>${esc(t('app.es.papierkorb', { anzahl: papierkorb.length }))}</h2>`;
@@ -516,7 +516,8 @@ export const finanzen = {
   async aenderung(el) {
     if (el.id === 'waehrungWahl') { await speicher.setzeEinstellungen({ waehrung: el.value }); ladeS(); zeichne(); } // gilt für alle, darum im Testmodus gesperrt
     else if (el.id === 'kontoAktiv') await finanz().setzeEinstellungen({ kontoAktiv: el.checked });
-    else if (el.id === 'kategorien') await finanz().setzeEinstellungen({ kategorien: el.value.split('\n').map(s => s.trim()).filter(Boolean) });
+    else if (el.id === 'kategorien') await finanz().setzeEinstellungen({ kategorien: el.value.split('\n').map(s => s.trim()).filter(Boolean)
+      .map(z => S.kategorien.find(k => kategorieName(k) === z) ?? z) }); // unveränderte Zeilen behalten den gespeicherten Namen
     else if (el.id === 'dateiCsv' && el.files[0]) { await csvEinlesen(el.files[0]); el.value = ''; }
   },
   seitenwechsel() { neuerAbschluss = null; },

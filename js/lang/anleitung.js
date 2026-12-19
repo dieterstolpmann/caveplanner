@@ -41,7 +41,7 @@ export default {
       <h3>Teil 3: Loslegen</h3>
       <p><b>10. Erster Start.</b> Deine Adresse (aus Schritt 2) öffnen, <b>Mit Google anmelden</b>, die Namen im Haushalt eingeben und dich selbst auswählen.</p>
       <p><b>11. Aufs Handy holen.</b> Android (Chrome): Menü ⋮ → <b>Zum Startbildschirm hinzufügen</b>. iPhone (Safari): <b>Teilen</b> → <b>Zum Home-Bildschirm</b>.</p>
-      <p><b>12. Die anderen einladen.</b> In der App unter <b>Menü</b> → <b>Haushalt</b> bei der Person die Google-Adresse eintragen und <b>Einladen</b>.</p>
+      <p><b>12. Die anderen einladen.</b> In der App im <b>Menü</b> bei den <b>Bewohnern</b> bei der Person die Google-Adresse eintragen und <b>Einladen</b>.</p>
 
       <h3>Wenn es hakt</h3>
       <ul>
@@ -93,7 +93,7 @@ export default {
       <h3>Part 3: Get started</h3>
       <p><b>10. First start.</b> Open your address (from step 2), <b>Sign in with Google</b>, enter the names in your household and choose yourself.</p>
       <p><b>11. Put it on your phone.</b> Android (Chrome): menu ⋮ → <b>Add to Home screen</b>. iPhone (Safari): <b>Share</b> → <b>Add to Home Screen</b>.</p>
-      <p><b>12. Invite the others.</b> In the app under <b>Menu</b> → <b>Household</b> enter the Google address for the person and tap <b>Invite</b>.</p>
+      <p><b>12. Invite the others.</b> In the app under <b>Menu</b> → <b>residents</b> enter the Google address for the person and tap <b>Invite</b>.</p>
 
       <h3>If something goes wrong</h3>
       <ul>

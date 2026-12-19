@@ -64,6 +64,15 @@ export function setzeSprache(code) {
 // Ein Text in allen Sprachen: um gespeicherte Standardnamen (z. B. Abteilungen) in jeder Sprache wiederzuerkennen.
 export const alleFassungen = schluessel => SPRACHEN.map(s => woerter[s.code]?.[schluessel]).filter(x => typeof x === 'string');
 
+// Die Standard-Kategorien, die die App selbst angelegt hat, in der gewählten Sprache zeigen; eigene bleiben, wie getippt.
+export function kategorieName(k) {
+  for (const liste of alleFassungen('app.es.kategorienStandard')) {
+    const i = liste.split('|').indexOf(k);
+    if (i >= 0) return t('app.es.kategorienStandard').split('|')[i] ?? k;
+  }
+  return k;
+}
+
 // Sprachwahl als Knöpfe, für Seiten ohne Menü (Anmeldung, Erststart, Anleitung)
 export const sprachKnoepfe = () => `<div class="chips sprachwahl" role="group" aria-label="Sprache / Language">${SPRACHEN.map(s =>
   `<button type="button" class="chip" data-sprache="${s.code}" lang="${s.code}" aria-pressed="${s.code === aktuell}">${s.name}</button>`).join('')}</div>`;
