@@ -2,6 +2,10 @@ rules_version = '2';
 // Sicherheitsregeln für die Datenbank (Cloud Firestore) von CAVEplanner.
 // Vorlage zum Einfügen in der Firebase-Konsole unter Firestore → Regeln. Vorher unten bei istBesitzer()
 // die eigene Google-Adresse eintragen – nur dort in der Konsole, nicht in diese öffentliche Datei.
+//
+// English: security rules for CAVEplanner’s Cloud Firestore database. Paste them in the Firebase console under
+// Firestore → Rules. First enter your own Google address (lower case) below in istBesitzer() (“is owner”),
+// only there in the console, not in this public file. No need to change anything else.
 service cloud.firestore {
   match /databases/{database}/documents {
 

@@ -12,6 +12,7 @@ import {
 import { zeichneEinstellungen, menueAktionen, menueAenderung } from './menue.js';
 import { einrichtung, ichAbfragen, anmeldeSeite, verbindePerson } from './anmeldung.js';
 import { anleitungBeimStart } from './anleitung.js';
+import { zeigeSeitenhilfe } from './seitenhilfe.js';
 import { ICONS, BEREICHE } from './icons.js';
 
 // Wo man zuletzt war (Hauptpunkt unten, Reiter oben), merkt sich dieses Gerät: Nach Neuladen oder Neustart geht es dort weiter.
@@ -127,7 +128,7 @@ window.addEventListener('popstate', ev => {
     if (!ausstehend) { const f = nachBack; nachBack = []; f.forEach(x => x()); }
     return;
   }
-  const offen = [$('#bestaetigung'), $('#abtwahl'), dlg].find(d => d.open);
+  const offen = [$('#seitenhilfe'), $('#anleitung'), $('#bestaetigung'), $('#abtwahl'), dlg].find(d => d?.open);
   if (offen) { offen._eintrag = 0; offen.close(); return; } // „Zurück“ schließt den obersten Dialog
   const s = ev.state;
   if (s?.dlg) { zurueck(); return; } // übrig gebliebener Dialog-Eintrag: überspringen
@@ -147,6 +148,7 @@ document.addEventListener('click', async ev => {
   const reiter = ev.target.closest('#tabs [data-tab]');
   if (reiter) return wechsle(bereich, reiter.dataset.tab);
   if (ev.target.closest('#neuKnopf')) return baustein(bereich)?.neu?.();
+  if (ev.target.closest('#hilfeKnopf')) return zeigeSeitenhilfe(bereich);
   const knopf = ev.target.closest('[data-aktion]');
   if (knopf) await AKTIONEN[knopf.dataset.aktion]?.(knopf.dataset, knopf);
 });

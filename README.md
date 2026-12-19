@@ -1,46 +1,79 @@
-# CAVEplanner – „Unsere Höhle im Griff“
+# CAVEplanner – „Unsere Höhle im Griff“ / “Our cave under control”
+
+**Deutsch** · [English](#english)
 
 > **⚠️ Entwicklungsversion:** Die App wird noch gebaut, einzelnes kann sich ändern.
 > Die Daten liegen in einer gemeinsamen Datenbank (Firebase, Google-Anmeldung); wer nicht eingeladen ist, kommt nicht hinein.
 
-CAVEplanner soll eine kleine Haushalts-App für Wohngemeinschaften und Familien werden:
-gemeinsame Ein- und Ausgaben aufteilen und abrechnen, dazu Einkaufslisten und ein Müllkalender, später auch eine Pinnwand.
-Sie läuft als Web-App (PWA) im Browser und lässt sich auf dem Handy zum Startbildschirm hinzufügen.
+CAVEplanner ist eine kleine Haushalts-App für Wohngemeinschaften, Paare und Familien:
+Einkaufslisten, gemeinsame Ausgaben, Müllkalender, To-do-Liste und Notvorrat.
+Sie läuft als Web-App (PWA) im Browser und lässt sich auf dem Handy zum Startbildschirm hinzufügen. Oberfläche auf **Deutsch und Englisch**.
 
-**Ausprobieren:** https://dieterstolpmann.github.io/caveplanner/
+**Ausprobieren:** https://dieterstolpmann.github.io/caveplanner/ (ohne Anmeldung: „Nur lokal ausprobieren“)
 
 ## Für den eigenen Haushalt einrichten
 
 Die App braucht für jeden Haushalt eine eigene (kostenlose) Datenbank. Die Schritt-für-Schritt-Anleitung, ohne Programmierkenntnisse:
 **https://dieterstolpmann.github.io/caveplanner/?einrichten=an**
-Die Sicherheitsregeln dafür stehen in [`firestore.rules`](firestore.rules).
 
-## Was die App schon kann
+Kurz gesagt:
 
-- Ein- und Ausgaben erfassen und auf frei wählbare Personen zu gleichen Anteilen aufteilen (Einnahmen zählen wie negative Ausgaben)
-- Stand je Person (oder je Gruppe mit gemeinsamen Konten) und Ausgleichsvorschlag mit möglichst wenigen Überweisungen
-- Monatsabschluss (nur ganze, bereits beendete Monate; einzeln rückgängig machbar) samt Abschlusstext per E-Mail
-- Nur eigene Einträge bearbeiten und löschen, solange der Monat nicht abgeschlossen ist
-- Kategorien (freiwillig), CSV-Import (Flatastic-Export), Sicherung als Datei
-- Deutsch, mit vorbereitetem Gerüst für weitere Sprachen
-- Einkaufslisten: mehrere Listen, Gruppen in Gruppen, Rundgang je Laden, wachsende Vorgabenliste, auch ohne Netz benutzbar und sofort bei allen sichtbar (private Listen werden bei den anderen ausgeblendet)
-- Eigene Abteilungsliste (anlegen, umbenennen, löschen mit Rückfrage)
-- Menü nach Teilbereichen gegliedert, mit einem Haushalts-Block und kurzer Hilfe
-- Müllkalender: Termine aus der CSV-Datei des Abfallbetriebs importieren, Haken „rausgestellt“, „reingeholt“ und „nicht nötig“ mit Namen, Hinweis beim Öffnen ab dem Vortag, eigener Testmodus
-- Die Pinnwand ist noch ein Platzhalter
+1. Dieses Repository **forken** und in der Kopie GitHub Pages einschalten.
+2. Bei [Firebase](https://console.firebase.google.com) ein Projekt anlegen (Tarif „Spark“, kostenlos) und eine Web-App anmelden.
+3. Die eigenen Werte in [`js/firebase-config.js`](js/firebase-config.js) eintragen.
+4. Google-Anmeldung einschalten und die eigene Adresse `NAME.github.io` erlauben.
+5. Eine Firestore-Datenbank im **Production mode** anlegen und die Regeln aus [`firestore.rules`](firestore.rules) veröffentlichen (mit der eigenen Google-Adresse; die Anleitung setzt sie beim Kopieren ein).
+
+Tabellen oder Felder werden nicht von Hand angelegt, das macht die App beim ersten Start.
+
+## Was die App kann
+
+- **Einkaufen:** mehrere Listen, Gruppen in Gruppen, Rundgang je Laden, A-Z-Ansicht, wachsende Vorgabenliste, ohne Netz benutzbar und sofort bei allen sichtbar
+- **Finanzen:** Ein- und Ausgaben auf frei wählbare Personen aufteilen, Stand und Ausgleichsvorschlag, Monatsabschluss (rückgängig machbar), CSV-Import (Flatastic)
+- **Müllkalender:** Termine aus der CSV-Datei des Abfallbetriebs, Haken „rausgestellt“ / „reingeholt“, Restmüll-Zähler
+- **To-do:** Fälligkeit, Zuständige, Wiederholungen, wichtig, privat
+- **Vorrat:** Soll und Bestand, Haltbarkeit, „Fehlt“ und „Bald“, Fehlendes auf die Einkaufsliste
+- Hilfe zu jeder Seite (**?** oben), Sicherung als Datei
+
+## Sprachen
+
+Deutsch ist Standard, Englisch wählt man im Menü (oder auf der Anmeldeseite, oder mit `?sprache=en` in der Adresse).
+Eine weitere Sprache braucht keinen Umbau: in `js/i18n.js` in `SPRACHEN` eintragen und in jeder Datei unter `js/lang/` einen Block mit ihrem Kürzel ergänzen. Fehlt ein Text, erscheint er auf Deutsch.
+
+Grenzen: Beträge sind in Euro. Die Erkennung von Mengen und Abteilungen beim Tippen kennt vor allem deutsche Wörter, englische nur die gängigen.
 
 ## Technik
 
-Reines HTML, CSS und JavaScript (ES-Module), kein Build-Schritt, keine Abhängigkeiten.
-Beträge werden in ganzen Cent gerechnet, Rest-Cent werden reihum verteilt.
-Die Ablage ist in `js/speicher.js` gekapselt: gemeinsame Datenbank (Firestore, `speicher-cloud.js`, Einkaufslisten in `einkauf-cloud.js`) oder nur dieses Gerät (`speicher-lokal.js`, mit `?modus=lokal` in der Adresse).
+Reines HTML, CSS und JavaScript (ES-Module), kein Build-Schritt. Beträge werden in ganzen Cent gerechnet.
+Die Ablage ist in `js/speicher.js` gekapselt: gemeinsame Datenbank (Firestore) oder nur dieses Gerät (`?modus=lokal`).
+Lokal starten: Ordner mit einem beliebigen Webserver ausliefern (zum Beispiel `python -m http.server`).
 
-Lokal starten: Ordner mit einem beliebigen Webserver ausliefern (zum Beispiel `npx serve` oder `python -m http.server`) und `index.html` im Browser öffnen.
+## Quellen, Lizenzen, Datenschutz
 
-## Hinweise
+- In der App unter Menü → „Über die App“.
+- Drittanbieter: [`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt). Symbole aus bzw. im Stil der [Feather Icons](https://feathericons.com) (MIT), der Geldschein nach [Lucide](https://lucide.dev) (ISC).
+- Das App-Symbol wurde mit einer KI (Gemini) erzeugt; die App ist zusammen mit Claude Code gebaut.
+- Alle Rechnungen ohne Gewähr.
+- **Lizenz:** [MIT](LICENSE), © 2026 Dieter Stolpmann.
 
-- **Keine Beratung:** Die Rechnung ist ein Hilfsmittel ohne Gewähr.
-- **Symbol:** Das App-Symbol wurde mit einer KI (Gemini) erzeugt.
-- **Symbole:** aus bzw. im Stil der [Feather Icons](https://feathericons.com) (MIT), der Geldschein nach [Lucide](https://lucide.dev) (ISC), siehe `THIRD-PARTY-NOTICES.txt`.
-- **Quellen, Lizenzen, Datenschutz:** in der App unter Menü → „Über die App“.
-- **Lizenz:** [MIT](LICENSE).
+---
+
+<a id="english"></a>
+## English
+
+> **⚠️ Development version:** the app is still being built; details may change.
+
+CAVEplanner is a small household app for flat shares, couples and families: shopping lists, shared expenses, waste collection calendar, to-do list and emergency pantry. It runs as a web app (PWA) and can be added to your phone’s home screen. The interface is available in **German and English**.
+
+**Try it:** https://dieterstolpmann.github.io/caveplanner/?sprache=en (without signing in: “Just try it locally”)
+
+### Set it up for your own household
+
+Every household needs its own (free) database. Step-by-step guide, no programming skills needed:
+**https://dieterstolpmann.github.io/caveplanner/?einrichten=an&sprache=en**
+
+In short: fork this repository and enable GitHub Pages → create a Firebase project (free “Spark” plan) and register a web app → put your values into [`js/firebase-config.js`](js/firebase-config.js) → enable Google sign-in and authorise `NAME.github.io` → create a Firestore database in **production mode** and publish [`firestore.rules`](firestore.rules) with your own Google address. No tables or fields have to be created by hand.
+
+Limits: amounts are in euros; recognising quantities and departments while typing works best in German.
+
+**Licence:** [MIT](LICENSE). Third-party components: [`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt). Provided without warranty.

@@ -17,6 +17,7 @@ import TEILE from './lang/alle.js';
 // locale = Zahlen-/Datumsformat der Sprache; waehrung = Währung (später je Haushalt einstellbar)
 export const SPRACHEN = [
   { code: 'de', name: 'Deutsch', locale: 'de-DE' },
+  { code: 'en', name: 'English', locale: 'en-GB' },
 ];
 const STANDARD = 'de';
 const SPEICHER = 'haushalt.sprache';
@@ -28,7 +29,12 @@ for (const teil of Object.values(TEILE)) {
   for (const [code, texte] of Object.entries(teil)) Object.assign(woerter[code] ??= {}, texte);
 }
 
+// ?sprache=en in der Adresse wählt die Sprache (für Links, z. B. auf die englische Anleitung) und merkt sie sich.
 function gespeicherteSprache() {
+  try {
+    const gewuenscht = new URLSearchParams(location.search).get('sprache');
+    if (SPRACHEN.some(s => s.code === gewuenscht)) { localStorage.setItem(SPEICHER, JSON.stringify(gewuenscht)); return gewuenscht; }
+  } catch { /* ohne Browser (Tests) */ }
   try {
     const code = JSON.parse(localStorage.getItem(SPEICHER));
     if (SPRACHEN.some(s => s.code === code)) return code;
@@ -44,7 +50,23 @@ export const locale = () => SPRACHEN.find(s => s.code === aktuell).locale;
 export function setzeSprache(code) {
   if (!SPRACHEN.some(s => s.code === code) || code === aktuell) return;
   try { localStorage.setItem(SPEICHER, JSON.stringify(code)); } catch { /* Speicher voll */ }
-  location.reload();
+  const adresse = new URL(location.href);
+  adresse.searchParams.delete('sprache');
+  if (document.querySelector('#anleitung[open]')) adresse.searchParams.set('einrichten', 'an'); // Anleitung wieder öffnen
+  location.replace(adresse.href);
+}
+
+// Ein Text in allen Sprachen: um gespeicherte Standardnamen (z. B. Abteilungen) in jeder Sprache wiederzuerkennen.
+export const alleFassungen = schluessel => SPRACHEN.map(s => woerter[s.code]?.[schluessel]).filter(x => typeof x === 'string');
+
+// Sprachwahl als Knöpfe, für Seiten ohne Menü (Anmeldung, Erststart, Anleitung)
+export const sprachKnoepfe = () => `<div class="chips sprachwahl" role="group" aria-label="Sprache / Language">${SPRACHEN.map(s =>
+  `<button type="button" class="chip" data-sprache="${s.code}" lang="${s.code}" aria-pressed="${s.code === aktuell}">${s.name}</button>`).join('')}</div>`;
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', ev => {
+    const knopf = ev.target.closest?.('[data-sprache]');
+    if (knopf) setzeSprache(knopf.dataset.sprache);
+  });
 }
 
 export function t(schluessel, werte) {

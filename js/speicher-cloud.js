@@ -15,6 +15,7 @@
 // Das Firebase-Paket wird beim ersten Start direkt von Google geladen (kein Build-Schritt nötig).
 
 import { FIREBASE_CONFIG } from './firebase-config.js';
+import { t } from './i18n.js';
 import { erzeugeEinkaufCloud } from './einkauf-cloud.js';
 import { erzeugeMuellCloud } from './muell-cloud.js';
 import { erzeugeTodoCloud } from './todo-cloud.js';
@@ -23,7 +24,7 @@ import { meldeDabei, speichereMitglieder, verbindeKonto } from './mitglieder-clo
 import { debugGewaehlt, merkeBesitzerGeraet } from './debug.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.10.0/';
-const STANDARD_KATEGORIEN = ['Lebensmittel', 'Restaurant', 'Haushalt', 'Auto', 'Freizeit', 'Gesundheit', 'Sonstiges'];
+const STANDARD_KATEGORIEN = t('app.es.kategorienStandard').split('|');
 
 let fb; // geladene Firebase-Module
 let auth, db, hausRef, nutzer = null;

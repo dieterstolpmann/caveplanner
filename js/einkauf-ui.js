@@ -1,7 +1,7 @@
 // Oberfläche der Einkaufsseite: Listen als Reiter, Gruppen (beliebig verschachtelt), Eingabe mit Vorschlägen und
 // Mengen-Erkennung, Rundgang durch den Laden, Abhaken mit Rückgängig, Archiv. Die Logik steckt in einkauf.js, die Ablage
 // in speicher.einkauf (gemeinsame Datenbank oder nur dieses Gerät, siehe einkauf-cloud.js / speicher-lokal.js).
-import { t } from './i18n.js';
+import { t, locale, alleFassungen } from './i18n.js';
 import * as E from './einkauf.js';
 import { startZustand, startCloud } from './einkauf-start.js';
 import { speicher } from './speicher.js';
@@ -37,7 +37,11 @@ const aktuelleListe = () => {
 };
 // Name einer Abteilung: eigener Name aus der Abteilungsliste, sonst der Standardname; unbekannte (gelöschte) zählen als „Sonstiges“
 const abtStandardName = id => E.ALLE_ABT.includes(id) ? t('einkauf.abt.' + id) : t('einkauf.abt.sonstiges');
-const abtName = id => (Z && E.abteilungenListe(Z).find(a => a.id === id)?.name) || abtStandardName(id);
+// Ein gespeicherter Standardname (gleich in welcher Sprache) zählt nicht als eigener: angezeigt wird die Sprache des Geräts.
+const abtName = id => {
+  const eigen = Z && E.abteilungenListe(Z).find(a => a.id === id)?.name;
+  return eigen && !(E.ALLE_ABT.includes(id) && alleFassungen('einkauf.abt.' + id).includes(eigen)) ? eigen : abtStandardName(id);
+};
 const einfach = l => l?.schema === 'einfach';
 const ansichtVon = l => einfach(l) ? 'block' : l.ansicht ?? 'rundgang';
 const abisz = l => ['az', 'za'].includes(ansichtVon(l)); // alle Einträge alphabetisch, ohne Gruppen und Abteilungen
@@ -107,7 +111,7 @@ function rundgangHtml(liste) {
 
 // Alle Einträge alphabetisch in einer Liste, „za“ rückwärts
 function azHtml(liste) {
-  const eintr = E.offene(liste).filter(e => passt(e, liste)).sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base', numeric: true }));
+  const eintr = E.offene(liste).filter(e => passt(e, liste)).sort((a, b) => a.name.localeCompare(b.name, locale(), { sensitivity: 'base', numeric: true }));
   if (!eintr.length) return '';
   if (ansichtVon(liste) === 'za') eintr.reverse();
   return `<section class="karte ek-az"><ul class="ek-zeilen">${eintr.map(e => zeile(e, liste, false)).join('')}${neuZeile('', null, null)}</ul></section>`;
@@ -131,7 +135,7 @@ function notizLeisteHtml(liste) {
     const modus = ui.notiz.get(k)?.modus ?? '';
     return `<button type="button" class="chip${modus ? ' ek-nf-' + modus : ''}" data-ek="notizFilter" data-wert="${esc(k)}" data-name="${esc(name)}" aria-pressed="${!!modus}">${esc(modus ? t('einkauf.notizFilter.' + modus, { name }) : name)}</button>`;
   };
-  return `<div class="chips ek-notizfilter" role="group" aria-label="${esc(t('einkauf.notizFilter'))}">${[...namen].sort((a, b) => a[1].localeCompare(b[1], 'de')).map(knopf).join('')}${weg ? `<span class="ek-nfweg">${esc(t('einkauf.notizFilter.weg', { n: weg }))}</span>` : ''}</div>`;
+  return `<div class="chips ek-notizfilter" role="group" aria-label="${esc(t('einkauf.notizFilter'))}">${[...namen].sort((a, b) => a[1].localeCompare(b[1], locale())).map(knopf).join('')}${weg ? `<span class="ek-nfweg">${esc(t('einkauf.notizFilter.weg', { n: weg }))}</span>` : ''}</div>`;
 }
 
 function zaehle(knoten, liste) { return knoten.eintraege.filter(e => passt(e, liste)).length + knoten.kinder.reduce((a, k) => a + zaehle(k, liste), 0); }
@@ -370,11 +374,11 @@ function listeDialog(liste) {
 // Knöpfe „Ganz nach oben / Höher / Tiefer“ im Fenster einer bestehenden Gruppe (an den Enden gesperrt)
 const verschiebeHtml = (liste, id) => {
   const l = E.blockLage(liste, id);
-  return `<label>${esc(t('einkauf.reihenfolge'))}</label>
+  return `<label>${esc(t('einkauf.gruppeReihenfolge'))}</label>
     <div class="knoepfe ek-verschieben"><button type="button" class="sek klein" data-ek="gruppeOben" ${l.oben ? 'disabled' : ''}>⤒ ${esc(t('einkauf.ganzOben'))}</button>
     <button type="button" class="sek klein" data-ek="gruppeHoch" ${l.oben ? 'disabled' : ''}>▲ ${esc(t('einkauf.hoeher'))}</button>
     <button type="button" class="sek klein" data-ek="gruppeRunter" ${l.unten ? 'disabled' : ''}>▼ ${esc(t('einkauf.tiefer'))}</button></div>
-    <p class="leise">${esc(t('einkauf.reihenfolgeHinweis'))}</p>`;
+    <p class="leise">${esc(t('einkauf.gruppeReihenfolgeHinweis'))}</p>`;
 };
 
 function gruppeDialog(blockId, eltern) {
@@ -395,7 +399,7 @@ function gruppeDialog(blockId, eltern) {
 // ---------- Vorgaben-Editor ----------
 
 // Alphabetisch für die Anzeige („Sonstiges“ am Ende). Nur eine Kopie: die gespeicherte Reihenfolge (Rundgang) bleibt, wie sie ist.
-const sortAbt = ids => [...ids].sort((a, b) => (a === 'sonstiges') - (b === 'sonstiges') || abtName(a).localeCompare(abtName(b), 'de'));
+const sortAbt = ids => [...ids].sort((a, b) => (a === 'sonstiges') - (b === 'sonstiges') || abtName(a).localeCompare(abtName(b), locale()));
 const alleAbt = () => sortAbt(E.abtIds(Z));
 // Abteilungs-Feld in einem Dialog: ein Knopf, der die eigene Auswahlliste öffnet. „value“ wie bei einem Auswahlfeld.
 const abtFeld = (attribute, wert, leerText) => `<button type="button" class="ek-abtfeld" ${attribute} data-ek="abtFeld" data-leer="${esc(leerText)}" value="${esc(wert)}">${esc(wert ? abtName(wert) : leerText)}</button>`;
@@ -404,7 +408,7 @@ const artName = a => t('einkauf.art' + ({ supermarkt: 'Super', wochenmarkt: 'Woc
 const abtAuswahl = (liste, auch = null) => {
   const l = E.abtVonArt(Z, E.artVon(liste));
   if (auch && auch !== 'sonstiges' && !l.includes(auch) && E.abtIds(Z).includes(auch)) l.push(auch);
-  return [...l.sort((a, b) => abtName(a).localeCompare(abtName(b), 'de')), 'sonstiges'];
+  return [...l.sort((a, b) => abtName(a).localeCompare(abtName(b), locale())), 'sonstiges'];
 };
 const abtNamen = () => Object.fromEntries(E.abtIds(Z).map(id => [id, abtName(id)]));
 // Abteilung mit diesem Namen suchen oder neu anlegen (für die Art der Liste); gibt die Kennung zurück
@@ -419,7 +423,7 @@ function abtAnlegen(name, liste) {
 function vorgabenListeHtml() {
   const k = E.normalform(dz.suche ?? '');
   const passtFilter = v => !dz.filter || (dz.filter === '__keine' ? !v.abt : dz.filter === '__selten' ? (v.n ?? 0) <= 1 : v.abt === dz.filter);
-  const abc = (a, b) => a[1].name.localeCompare(b[1].name, 'de');
+  const abc = (a, b) => a[1].name.localeCompare(b[1].name, locale());
   const alle = Object.entries(Z.katalog)
     .filter(([schl, v]) => (!k || schl.includes(k)) && passtFilter(v))
     .sort(dz.sort === 'selten' ? (a, b) => (a[1].n ?? 0) - (b[1].n ?? 0) || abc(a, b) : dz.sort === 'oft' ? (a, b) => (b[1].n ?? 0) - (a[1].n ?? 0) || abc(a, b) : abc);
@@ -454,7 +458,7 @@ function abtVerwaltung(liste, neuArten) {
     <div class="reihe"><input id="ekANeu" placeholder="${esc(t('einkauf.abtNeuBeispiel'))}" autocomplete="off" style="flex:1">
     <button type="button" class="sek" data-ek="abtNeu">＋</button></div>
     ${artChips('__neu', dz.neuArten)}
-    <ul class="ek-abtliste">${[...dz.liste].sort((a, b) => (a.id === 'sonstiges') - (b.id === 'sonstiges') || a.name.localeCompare(b.name, 'de')).map(a => `<li><input class="ek-abtname" data-id="${esc(a.id)}" value="${esc(a.name)}" aria-label="${esc(t('einkauf.name'))}" autocomplete="off">
+    <ul class="ek-abtliste">${[...dz.liste].sort((a, b) => (a.id === 'sonstiges') - (b.id === 'sonstiges') || a.name.localeCompare(b.name, locale())).map(a => `<li><input class="ek-abtname" data-id="${esc(a.id)}" value="${esc(a.name)}" aria-label="${esc(t('einkauf.name'))}" autocomplete="off">
       ${a.id === 'sonstiges' ? '<span class="ek-abtplatz"></span>' : `<button type="button" class="gefahr klein" data-ek="abtLoeschenFrage" data-id="${esc(a.id)}" aria-label="${esc(t('einkauf.abtLoeschen', { name: a.name }))}">✕</button>`}
       ${a.id === 'sonstiges' ? '' : artChips(a.id, artenVon(a))}</li>`).join('')}</ul>
     <div class="knoepfe"><button type="button" class="sek" data-ek="${abtVonMenue ? 'schliessen' : 'vorgabenEditor'}">${esc(t('app.abbrechen'))}</button>
@@ -475,7 +479,7 @@ function abtLoeschenDialog(id) {
   if (!a) return;
   dz = { art: 'abtLoeschen', id, liste };
   const n = E.abteilungNutzung(Z, id);
-  const ziele = liste.filter(x => x.id !== id && x.id !== 'sonstiges').sort((x, y) => x.name.localeCompare(y.name, 'de')).map(x => [x.id, x.name]).concat([['sonstiges', abtName('sonstiges')]]);
+  const ziele = liste.filter(x => x.id !== id && x.id !== 'sonstiges').sort((x, y) => x.name.localeCompare(y.name, locale())).map(x => [x.id, x.name]).concat([['sonstiges', abtName('sonstiges')]]);
   dialog(`<h2>${esc(t('einkauf.abtLoeschen', { name: a.name }))}</h2><p>${esc(t('einkauf.abtLoeschenWas'))}</p><p class="leise">${esc(t('einkauf.abtLoeschenZahl', n))}</p>
     <label class="schalter"><input type="radio" name="ekAModus" value="verschieben" checked> ${esc(t('einkauf.abtLoeschenVerschieben'))}</label>
     <select id="ekAZiel" aria-label="${esc(t('einkauf.abtZiel'))}">${optionen(ziele, 'sonstiges')}</select>
@@ -495,7 +499,7 @@ function vorgabeDialog(key) {
     ${v ? `<div class="feldzeile"><label for="ekVWeitere">${esc(t('einkauf.abtWeitere'))}</label><span class="chips">${E.vorgabeVarianten(Z, key).filter(a => a !== v.abt).map(a => `<button type="button" class="chip" data-ek="vorgabeWeitereWeg" data-abt="${esc(a)}" title="${esc(t('einkauf.weitereWeg'))}">${esc(abtName(a))} ✕</button>`).join('')}
       ${abtFeld('id="ekVWeitere"', '', '＋ ' + t('einkauf.weitereDazu'))}</span></div>` : ''}
     <div class="feldzeile"><label for="ekVMenge">${esc(t('einkauf.vorgabeMenge'))}</label><input id="ekVMenge" value="${esc(v?.menge ?? '')}" placeholder="${esc(t('einkauf.mengeBeispiel'))}" autocomplete="off"></div>
-    ${v ? `<p class="leise">${esc(t('einkauf.vorgabeBenutzt', { n: v.n ?? 0, wann: v.zuletzt ? new Date(v.zuletzt).toLocaleDateString('de-DE') : '–' }))}</p>` : ''}
+    ${v ? `<p class="leise">${esc(t('einkauf.vorgabeBenutzt', { n: v.n ?? 0, wann: v.zuletzt ? new Date(v.zuletzt).toLocaleDateString(locale()) : '–' }))}</p>` : ''}
     <p id="ekVFehler" class="leise" role="alert"></p>
     <div class="knoepfe">${v ? `<button type="button" class="gefahr" data-ek="vorgabeLoeschen">${esc(t('einkauf.vorgabeLoeschen'))}</button>` : ''}
     <button type="button" class="sek" data-ek="vorgabenEditor">${esc(t('app.abbrechen'))}</button><button type="button" class="prim" data-ek="vorgabeSpeichern">${esc(t('einkauf.speichern'))}</button></div>`);
@@ -675,7 +679,7 @@ function textDialog() {
   const liste = aktuelleListe();
   dz = { art: 'text' };
   dialog(`<h2>${esc(t('einkauf.textEinfuegen'))}</h2><p class="leise">${esc(t('einkauf.textHinweis'))}</p>
-    <label for="ekTextFeld">${esc(t('einkauf.textFeld'))}</label><textarea id="ekTextFeld" rows="8" placeholder="Brot&#10;Für Weihnachten&#10;  Milch 6 l&#10;  Für Fondue&#10;    Spiritus"></textarea>
+    <label for="ekTextFeld">${esc(t('einkauf.textFeld'))}</label><textarea id="ekTextFeld" rows="8" placeholder="${esc(t('einkauf.textBeispiel')).replace(/\n/g, '&#10;')}"></textarea>
     <p class="leise">${esc(t('einkauf.textZiel', { name: liste.name }))}</p>
     <div class="knoepfe"><button type="button" class="sek" data-ek="schliessen">${esc(t('app.abbrechen'))}</button><button type="button" class="prim" data-ek="textSpeichern">${esc(t('einkauf.einfuegen'))}</button></div>`);
 }
@@ -1403,7 +1407,8 @@ function tabEnde(ev) {
 export function aufEinkaufsliste(name, menge = '') {
   if (!Z) return null;
   const listen = E.aktiveListen(Z).filter(l => E.artVon(l) === 'supermarkt' && !einfach(l));
-  const liste = listen.find(l => E.normalform(l.name) === 'einkauf') ?? listen[0];
+  const standard = alleFassungen('einkauf.start.einkauf').map(E.normalform); // „Einkauf“ bzw. „Groceries“
+  const liste = listen.find(l => standard.includes(E.normalform(l.name))) ?? listen[0];
   if (!liste) return null;
   const k = E.katalogSchluessel(Z.katalog, E.parseMenge(name).name);
   const snap = Z.katalog[k] ? JSON.stringify(Z.katalog[k]) : null; // für „Rückgängig“

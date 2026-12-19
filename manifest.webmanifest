@@ -1,7 +1,7 @@
 {
   "name": "CAVEplanner (Entwicklungsversion)",
   "short_name": "CAVEplanner",
-  "description": "Entwicklungsversion: Haushaltskasse, Einkauf, Müllkalender und Pinnwand für alle, die zusammen wohnen",
+  "description": "Entwicklungsversion: Haushaltskasse, Einkauf, Müllkalender, To-do und Vorrat / Development version: shared household app",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

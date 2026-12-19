@@ -1,5 +1,5 @@
 // Baustein „Vorrat“ (Notvorrat): Soll-Liste mit Bestand, „Fehlt“, „Bald verbrauchen“, Artikel pflegen, Liste importieren, Testmodus.
-import { t } from './i18n.js';
+import { t, locale, alleFassungen } from './i18n.js';
 import { speicher } from './speicher.js';
 import {
   zahl, runde, leseDatum, datumKurz, chargen, ist, fehlt, faktor, leseGroesse, groesseText, zustand, baldListe, gruppiert, leseListe, neueArtikel, ortUmbenennen, eineEntnehmen,
@@ -11,7 +11,6 @@ import { $, esc, heute, neueId, dlg, zeichne, bestaetige, meldung } from './geme
 
 const ANSICHT_KEY = 'cave.vorrat.ansicht';
 const ORT_KEY = 'cave.vorrat.ort'; // zuletzt benutzter Lagerort, als Vorgabe
-const STANDARD_ORT = 'Vorratsraum'; // Vorgabe, solange kein anderer Ort benutzt wird
 const ANSICHTEN = ['alle', 'fehlt', 'bald'];
 
 let test = null; // Testmodus: die Kopie auf diesem Gerät, sonst null
@@ -41,10 +40,12 @@ const optionen = werte => werte.map(w => `<option value="${esc(w)}">`).join('');
 const datalist = (id, werte) => `<datalist id="${id}">${optionen(werte)}</datalist>`;
 // Lagerorte: nur die, die gerade im Bestand vorkommen (ein nicht mehr benutzter verschwindet von selbst)
 const orte = () => verschiedene('ort');
-const gleichOrt = (x, y) => x.localeCompare(y, 'de', { sensitivity: 'base' }) === 0;
+const gleichOrt = (x, y) => x.localeCompare(y, locale(), { sensitivity: 'base' }) === 0;
 const passenderOrt = text => ortAuswahl().find(o => gleichOrt(o, text)) ?? text; // „keller“ wird zu „Keller“
 // Auswahl unter dem Feld: der Standardort und alles, was gerade im Bestand liegt
-const ortAuswahl = () => [...new Set([STANDARD_ORT, ...orte()])].sort((a, b) => a.localeCompare(b, 'de'));
+// Vorgabe, solange kein anderer Ort benutzt wird: „Vorratsraum“ bzw. „Storeroom“; ein schon benutzter gewinnt, egal in welcher Sprache
+const standardOrt = () => orte().find(o => alleFassungen('vorrat.standardOrt').some(n => gleichOrt(o, n))) ?? t('vorrat.standardOrt');
+const ortAuswahl = () => [...new Set([standardOrt(), ...orte()])].sort((a, b) => a.localeCompare(b, locale()));
 const ortKnoepfe = () => ortAuswahl().map(o => `<button type="button" class="sek klein" data-aktion="vr-ort" data-wert="${esc(o)}">${esc(o)}</button>`).join('');
 
 // ---------- Seite ----------
@@ -69,7 +70,7 @@ const imJahr = c => !jahr || !!c.mhd?.startsWith(jahr);
 const jahresZeile = a => chargen(a).find(c => c.mhd && imJahr(c));
 // Gefilterte Artikel als eine Liste ohne Gruppen, das früheste Datum zuerst
 const nachDatum = artikel => artikel.filter(jahresZeile)
-  .sort((a, b) => jahresZeile(a).mhd.localeCompare(jahresZeile(b).mhd) || a.name.localeCompare(b.name, 'de'));
+  .sort((a, b) => jahresZeile(a).mhd.localeCompare(jahresZeile(b).mhd) || a.name.localeCompare(b.name, locale()));
 
 // Knöpfe für die Jahre, in denen wirklich etwas abläuft (ein gewähltes bleibt stehen, damit man es abschalten kann)
 function jahrLeiste(d) {
@@ -150,7 +151,7 @@ function chargenListe(a) {
 }
 
 // Vorgabe fürs Feld: der zuletzt benutzte Ort, solange noch etwas dort liegt, sonst der Standardort
-const ortVorgabe = () => orte().find(o => gleichOrt(o, localStorage.getItem(ORT_KEY) ?? '')) ?? STANDARD_ORT;
+const ortVorgabe = () => orte().find(o => gleichOrt(o, localStorage.getItem(ORT_KEY) ?? '')) ?? standardOrt();
 
 // Die Eingabefelder zum Dazulegen oder Ändern einer Zeile: Menge, Haltbar bis, (Packungsgröße), Lagerort.
 // c = die Zeile, die geändert wird, sonst null; n = Vorgabe für die Menge
@@ -457,7 +458,7 @@ async function loesche(id) {
 const ortZaehler = () => {
   const z = new Map();
   for (const a of daten() ?? []) for (const c of chargen(a)) if (c.ort) z.set(c.ort, (z.get(c.ort) ?? 0) + 1);
-  return [...z].sort((x, y) => x[0].localeCompare(y[0], 'de'));
+  return [...z].sort((x, y) => x[0].localeCompare(y[0], locale()));
 };
 
 const orteKarte = () => {

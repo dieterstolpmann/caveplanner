@@ -49,7 +49,7 @@ body {
   padding: calc(4px + env(safe-area-inset-top)) 12px 4px; background: var(--kopf); color: var(--kopf-text);
 }
 .kopfzeile h1 { margin: 0; font-size: 1.1rem; }
-.titelblock { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.titelblock { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; min-width: 0; flex: 1 1 auto; }
 .mockup { background: var(--akzent); color: #2c231c; font-size: .58rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; border-radius: 5px; white-space: nowrap; }
 .mockup.produktiv { background: #2e7d4f; color: #fff; }
 .mockup.test { background: #f2c230; color: #2c231c; }
@@ -553,3 +553,9 @@ label.schalter small { display: block; }
 .vr-felder { display: flex; gap: 8px; }
 .vr-felder > div { flex: 1; min-width: 0; }
 .vr-orte { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+
+/* Fragezeichen oben (Hilfe zur Seite) und Sprachwahl auf Seiten ohne Menü */
+.kopfrechts { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.hilfeknopf { width: 30px; height: 30px; min-height: 30px; padding: 0; border-radius: 50%; border: 1.5px solid currentColor; background: transparent; color: inherit; font-weight: 700; line-height: 1; }
+body.anmeldung .hilfeknopf { display: none; }
+.sprachwahl { justify-content: center; margin: 0 0 .6rem; }

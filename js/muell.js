@@ -30,12 +30,12 @@ export const restLeerungen = (haken, jahr) =>
 // ---------- CSV des Abfuhrbetriebs: eine Spalte je Sorte, „;“, Datum TT.MM.JJJJ, Spalten unterschiedlich lang ----------
 
 const SPALTEN = [
-  [/rest/i, 'restmuell'], [/papier|pappe/i, 'papier'], [/glas/i, 'glas'], [/gelb/i, 'gelb'], [/bio/i, 'bio'],
-  [/schrott/i, 'schrott'], [/schadstoff/i, 'schadstoff'],
+  [/rest|general|residual/i, 'restmuell'], [/papier|pappe|paper|cardboard/i, 'papier'], [/glas/i, 'glas'], [/gelb|yellow|packaging|plastic|recycl/i, 'gelb'], [/bio|organic|garden|food/i, 'bio'],
+  [/schrott|scrap|metal/i, 'schrott'], [/schadstoff|hazard/i, 'schadstoff'],
 ];
 
 function isoDatum(text) {
-  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text);
+  const m = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/.exec(text);
   if (!m) return null;
   const iso = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
   return plusTage(iso, 0) === iso ? iso : null; // 31.02. gibt es nicht

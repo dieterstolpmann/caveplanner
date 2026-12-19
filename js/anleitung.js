@@ -1,6 +1,6 @@
 // Anleitung „Eigenen Haushalt einrichten“: Fenster mit allen Schritten und Knopf zum Kopieren der Sicherheitsregeln.
 // Öffnet sich von selbst in einer fremden Kopie (installation.js) oder mit ?einrichten=an in der Adresse.
-import { t } from './i18n.js';
+import { t, sprachKnoepfe } from './i18n.js';
 import { FREMDE_KOPIE } from './installation.js';
 
 const GESEHEN = 'cave.anleitung.gesehen';
@@ -18,7 +18,7 @@ export function oeffneAnleitung() {
   }
   if (d.open) return Promise.resolve();
   const zu = t(FREMDE_KOPIE ? 'anleitung.lokal' : 'anleitung.schliessen');
-  d.innerHTML = `<h2>${t('anleitung.titel')}</h2><div class="hilfetext">${t('anleitung.text')}</div>
+  d.innerHTML = `${sprachKnoepfe()}<h2>${t('anleitung.titel')}</h2><div class="hilfetext">${t('anleitung.text')}</div>
     <div class="knoepfe"><button type="button" class="prim" data-z>${zu}</button></div>`;
   // Die Regeln schon jetzt laden: Kopieren muss direkt auf den Tipp folgen, sonst verweigert es der Browser.
   let regeln = '';

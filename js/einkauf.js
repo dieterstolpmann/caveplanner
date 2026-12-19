@@ -122,7 +122,7 @@ export function vorschlaege(katalog, text, max = 6, { nurDirekt = false } = {}) 
 
 // ---------- Mengen ----------
 
-const EINHEIT = '(?:kg|kilo|kilogramm|g|gramm|pfund|mg|ml|cl|l|liter|stk\\.?|st\\.?|stück|packungen?|pckg?\\.?|pck\\.?|pkg?\\.?|ltr\\.?|päckchen|dosen?|flaschen?|kisten?|kästen|kasten|kartons?|paletten?|beutel|gläser|glas|bunde?|bund|netze?|netz|tüten?|rollen?|becher|stangen?)';
+const EINHEIT = '(?:kg|kilo|kilogramm|g|gramm|pfund|mg|ml|cl|l|liter|stk\\.?|st\\.?|stück|packungen?|pckg?\\.?|pck\\.?|pkg?\\.?|ltr\\.?|päckchen|dosen?|flaschen?|kisten?|kästen|kasten|kartons?|paletten?|beutel|gläser|glas|bunde?|bund|netze?|netz|tüten?|rollen?|becher|stangen?|pieces?|pcs|packs?|packets?|cans?|tins?|bottles?|boxes|box|bags?|jars?|bunches|bunch|lbs?|oz)';
 const ZAHL = '\\d+(?:[.,]\\d+)?';
 const VORNE = new RegExp(`^(${ZAHL})\\s*(x|×)?\\s*(${EINHEIT})?\\s+(\\S.*)$`, 'i');
 const HINTEN = new RegExp(`^(\\S.*?)\\s+(${ZAHL})\\s*(x|×|${EINHEIT})\\s*$`, 'i');
@@ -142,7 +142,7 @@ export function parseMenge(eingabe) {
     const zahl = parseFloat(m[1].replace(',', '.'));
     const einheit = m[3];
     if (!einheit && (zahl > 99 || /^[%(]/.test(m[4]))) return { name: text, menge: '' }; // 4711 …, „40 %“
-    return { name: m[4], menge: [m[1], m[2] ? '×' : '', einheit].filter(Boolean).join(' ').replace(' ×', '×') };
+    return { name: einheit ? m[4].replace(/^of\s+/i, '') : m[4], menge: [m[1], m[2] ? '×' : '', einheit].filter(Boolean).join(' ').replace(' ×', '×') };
   }
   if ((m = text.match(HINTEN))) return { name: m[1], menge: `${m[2]}${/^(x|×)$/i.test(m[3]) ? '×' : ' ' + m[3]}` };
   if ((m = text.match(HINTEN_ZAHL)) && !/[%(]$/.test(m[1]) && !/\d$/.test(m[1])) return { name: m[1], menge: m[2] };
@@ -153,6 +153,7 @@ export function parseMenge(eingabe) {
 
 // Reihenfolge zählt: der erste Treffer gewinnt. Stichworte stehen in Normalform (ae, oe, ue, ss).
 const REGELN = [
+  ['getraenke', /\bjuice\b/], ['tiefkuehl', /\bfrozen\b|ice cream/], // eindeutig englisch, darum vorne
   ['wurst', /brotaufstrich/], // herzhafter Aufstrich liegt in der Kühltheke, nicht beim Bäcker („Brot…“ würde sonst zu Backwaren führen)
   ['trocken', /milchreis|reismehl/], ['kaese', /kaese|mozzarella|parmesan|gouda|emmentaler|camembert|gorgonzola|feta|raclette/],
   ['wurst', /wurst|wuerstchen|nuernberger|frankfurter|salami|schinken|speck|aufschnitt|mortadella|cabanossi|leberkaese/],
@@ -170,6 +171,22 @@ const REGELN = [
   ['trocken', /nudel|spaghetti|\breis|reis\b|mehl|zucker|backpulver|natron|gelatine|haferflocken|griess|couscous|panade|hefe/],
   ['drogerie', /zahn|seife|duschgel|shampoo|\bdeo\b|haarspray|pflaster|rasier|\bcreme\b|tampon|binden|watte|q tips|taschentuch|\bbad\b|badezusatz|mundwasser|sonnencreme|medizin/],
   ['haushalt', /reiniger|spuelmittel|spuelmaschine|muellbeutel|muellsack|kuechenrolle|backpapier|alufolie|frischhaltefolie|schwamm|waschmittel|weichspueler|toilettenpapier|klopapier|rohrfrei|kerze|batterie|gluehbirne/],
+  // Englische Stichworte: erst wenn kein deutsches passt
+  ['drogerie', /tooth(paste|brush)|\bsoap\b|shower gel|deodorant|sun ?cream|\bplasters?\b|razor|\btissues?\b/],
+  ['haushalt', /washing|detergent|cleaner|bin (bags|liners)|toilet (paper|roll)|kitchen roll|\bfoil\b|cling film|sponge|batter(y|ies)|candles?/],
+  ['wurst', /sausages?|\bham\b|\bbacon\b|cold cuts/],
+  ['fisch', /\bfish\b|salmon|\btuna\b|prawns?|shrimp|trout|herring/],
+  ['fleisch', /\bmeat\b|\bmince\b|chicken|turkey|\bbeef\b|\bpork\b|\blamb\b/],
+  ['kaese', /cheese|cheddar/],
+  ['konserven', /\btins?\b|canned|tinned|\bbeans\b|lentils|chickpeas|\bsoup\b|passata/],
+  ['getraenke', /\bwater\b|lemonade|\bbeer\b|\bwine\b|\bdrinks?\b/],
+  ['milch', /\bmilk\b|yogh?urt|\bcream\b|\beggs?\b/],
+  ['backwaren', /\bbread\b|\brolls?\b|bagels?|\bcake\b/],
+  ['fruehstueck', /coffee|\btea\b|cocoa|\bjam\b|\bhoney\b|cereals?/],
+  ['suesses', /chocolate|biscuits?|cookies?|\bcrisps\b|\bsweets\b|\bnuts\b|chewing gum/],
+  ['gewuerze', /\bsalt\b|\bpepper\b|spices?|vinegar|\boil\b|mustard|stock cube/],
+  ['trocken', /\bpasta\b|noodles|\brice\b|\bflour\b|\bsugar\b|baking|\byeast\b|\boats\b/],
+  ['obst', /apples?\b|pears?\b|bananas?|lemons?\b|berr(y|ies)|grapes|tomato(es)?|cucumber|lettuce|peppers\b|carrots?|potato(es)?|onions?|garlic|mushrooms?|fruit|vegetables?/],
 ];
 export function abteilungVorschlag(name) {
   const k = normalform(name);
@@ -378,7 +395,7 @@ export const offene = liste => liste.eintraege.filter(e => (!e.erledigt || halte
 
 // Offene Tiefkühlartikel einer Liste (für den Hinweis „Kühlbox mitnehmen“): Abteilung „Tiefkühlware“ (auch eine eigene, die so
 // heißt) oder „TK“ bzw. „Tiefkühl…“ im Namen
-const KALT = /\btk\b|tiefkuehl|gefrier/;
+const KALT = /\btk\b|tiefkuehl|gefrier|\bfrozen\b|freezer/;
 export function tiefkuehlArtikel(z, liste) {
   const kalt = new Set(['tiefkuehl', ...abteilungenListe(z).filter(a => KALT.test(normalform(a.name))).map(a => a.id)]);
   return offene(liste).filter(e => !e.erledigt && (kalt.has(abtDesEintrags(z, e)) || KALT.test(normalform(e.name))));

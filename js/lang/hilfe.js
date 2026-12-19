@@ -11,11 +11,13 @@ export default {
     'hilfe.kopf.eigen': 'Eigener Haushalt & Updates',
     'hilfe.text.allgemein': `
       <h3>Zurechtfinden</h3>
-      <p>Unten wechselst du zwischen <b>Einkaufen</b>, <b>Finanzen</b>, <b>Müllkalender</b>, <b>To-do</b>, <b>Vorrat</b> und <b>Menü</b>.</p>
+      <p>Unten wechselst du zwischen <b>Einkaufen</b>, <b>Finanzen</b>, <b>Müllkalender</b>, <b>To-do</b>, <b>Vorrat</b> und <b>Menü</b>. Das <b>?</b> oben erklärt die Seite, auf der du gerade bist. Die Zurück-Taste des Handys geht eine Seite zurück oder schließt ein Fenster.</p>
       <h3>Aktuell bleiben</h3>
       <p>Änderungen der anderen kommen von selbst an. Nach unten wischen lädt absichtlich nicht neu. Für eine neue Version schließt du die App ganz und öffnest sie wieder.</p>
       <h3>Haushalt</h3>
       <p>Im Menü hat jede Person einen eigenen Kasten. Mit dem Stift änderst du die Angaben. Zum Einladen brauchst du die genaue Google-Adresse. Die App verschickt selbst nichts: Teile den Einladungstext, zum Beispiel per WhatsApp.</p>
+      <h3>Sprache</h3>
+      <p>Im Menü unter <b>Sprache</b> (Deutsch oder Englisch). Das gilt nur für dieses Gerät, jeder wählt selbst. Was ihr selbst eingetragen habt, bleibt, wie es ist.</p>
       <h3>Daten</h3>
       <p>„Sicherung speichern“ hebt eine Kopie von Finanzen und Haushalt auf. Einspielen und „Alle Daten löschen“ sind in der gemeinsamen Datenbank gesperrt. Einkaufslisten, Müllkalender, To-do-Liste und Vorrat sind bei beidem nicht dabei.</p>`,
     'hilfe.text.vorrat': `
@@ -30,13 +32,15 @@ export default {
       <h3>Haltbarkeit eintippen</h3>
       <p><b>12-27</b> heißt Dezember 2027 (das Feld macht daraus „12-2027“), <b>2027</b> allein heißt Ende 2027, <b>15.03.2027</b> ist ein genauer Tag. Ohne Datum lässt du das Feld leer, der Knopf heißt dann „Ohne Datum dazulegen“.</p>
       <h3>Fehlt und Bald</h3>
-      <p><b>Fehlt</b> zeigt, was unter der Soll-Menge liegt. <b>Bald</b> zeigt, was in den nächsten zwei Monaten abläuft oder schon über dem Datum ist. Das Mindesthaltbarkeitsdatum heißt nicht „verdorben“: erst prüfen, dann wegwerfen. <b>1 verbraucht</b> nimmt in der Bald-Liste ein Stück heraus.</p>`,
+      <p><b>Fehlt</b> zeigt, was unter der Soll-Menge liegt. <b>Bald</b> zeigt, was in den nächsten zwei Monaten abläuft oder schon über dem Datum ist. Das Mindesthaltbarkeitsdatum heißt nicht „verdorben“: erst prüfen, dann wegwerfen. <b>1 verbraucht</b> nimmt in der Bald-Liste ein Stück heraus.</p>
+      <h3>Im Menü</h3>
+      <p>Dort importierst du eine Soll-Liste als CSV-Datei und benennst Lagerorte für alle Einträge auf einmal um.</p>`,
     'hilfe.text.eigen': `
       <h3>Mit eigenem Konto einrichten</h3>
       <p>Für einen anderen Haushalt braucht es eine eigene Kopie der App (GitHub-Konto) und eine eigene Datenbank (Google-Konto, Firebase). Die Anleitung führt Schritt für Schritt hindurch.</p>
       <button type="button" class="linkknopf" data-anleitung>Anleitung öffnen</button>
       <h3>Neue Versionen holen</h3>
-      <p>In deiner Kopie auf GitHub <b>Sync fork</b> antippen. Deine Verbindungsdaten in <b>js/firebase-config.js</b> müssen dabei erhalten bleiben.</p>
+      <p>In deiner Kopie auf GitHub <b>Sync fork</b> → <b>Update branch</b> antippen. Nie „Discard commits“ wählen: Deine Verbindungsdaten in <b>js/firebase-config.js</b> müssen erhalten bleiben.</p>
       <h3>Datenbank aktualisieren</h3>
       <p>Haben sich die Regeln geändert (zuletzt für den <b>Vorrat</b>), wiederhole Schritt 9 der Anleitung: Adresse eintragen, Regeln kopieren, in Firebase unter <b>Firestore → Rules</b> alles ersetzen und <b>Publish</b> antippen. Sonst meldet die App beim neuen Bereich einen Fehler.</p>`,
     'hilfe.text.todo': `
@@ -56,10 +60,10 @@ export default {
       <h3>Hinweise</h3>
       <p>Ab dem Vortag steht beim Öffnen der App oben ein Hinweis, bis jemand „Rausgestellt“ oder „Nicht nötig“ angetippt hat. Etwas, das draußen steht und noch nicht reingeholt ist, bleibt stehen. Die App schickt keine Benachrichtigungen aufs Handy.</p>
       <h3>Termine</h3>
-      <p>Die Termine importiert eine Person als CSV-Datei (im Menü), sie gelten dann für alle.</p>`,
+      <p>Die Termine importiert eine Person als CSV-Datei (im Menü), sie gelten dann für alle. Aufbau: eine Spalte je Sorte mit der Sorte als Überschrift, Trennzeichen Semikolon, Datum als TT.MM.JJJJ.</p>`,
     'hilfe.text.finanzen': `
       <h3>Neuer Eintrag</h3>
-      <p>Tippe in der <b>Übersicht</b> auf das Plus und wähle <b>Ausgabe</b> oder <b>Einnahme</b>. Gib an, wer bezahlt hat und wer beteiligt ist.</p>
+      <p>Tippe in der <b>Übersicht</b> auf das Plus und wähle <b>Ausgabe</b> oder <b>Einnahme</b>. Gib an, wer bezahlt hat und wer beteiligt ist. Als Zahler wählst du dich selbst (oder das Gemeinschaftskonto, falls eingeschaltet).</p>
       <h3>Ändern und löschen</h3>
       <p>Du kannst nur deine eigenen Einträge ändern, solange der Monat offen ist. Gelöschtes landet im <b>Papierkorb</b> (im Menü) und lässt sich zurückholen.</p>
       <h3>Abrechnung</h3>
@@ -74,6 +78,7 @@ export default {
       <h3>Eintragen und abhaken</h3>
       <ul>
         <li><b>„＋ Neuer Eintrag …“</b> steht am Ende jeder Gruppe oder Abteilung.</li>
+        <li>Die Menge kannst du gleich mitschreiben, zum Beispiel „2 Käse“ oder „Hack 500 g“.</li>
         <li>Kreis antippen hakt ab. Gleich nochmal tippen nimmt es zurück, später findest du es unter „Zuletzt abgehakt“.</li>
         <li>Eintrag antippen, um ihn zu bearbeiten.</li>
       </ul>
@@ -93,6 +98,106 @@ export default {
       <h3>Abteilungen und Läden</h3>
       <p>In der Abteilungsauswahl legst du oben eine neue an. Mit dem Stift benennst du um, dort findest du auch den Mülleimer zum Löschen. Bei Supermarkt-Listen wählst du im Rundgang den Laden und änderst mit ⇅ die Reihenfolge der Abteilungen.</p>
       <h3>Mehr</h3>
-      <p>Unter <b>⋯</b> findest du zum Beispiel „Liste bearbeiten“, „Archiv“, „Liste einfügen (Text)“ und „Vorgaben bearbeiten“. Vorgaben sind die bekannten Produkte mit Abteilung und Menge. Vorgaben und Abteilungen erreichst du auch im Menü.</p>`,
+      <p>Unter <b>⋯</b> findest du zum Beispiel „Liste bearbeiten“, „Archiv“, „Liste einfügen (Text)“ und „Vorgaben bearbeiten“. Vorgaben sind die bekannten Produkte mit Abteilung und Menge. Vorgaben und Abteilungen erreichst du auch im Menü. Die Liste funktioniert auch ohne Netz und gleicht sich später ab.</p>`,
+  },
+  en: {
+    'hilfe.titel': 'Help',
+    'hilfe.kopf.allgemein': 'General',
+    'hilfe.kopf.finanzen': 'Finances',
+    'hilfe.kopf.einkaufen': 'Shopping',
+    'hilfe.kopf.muell': 'Waste calendar',
+    'hilfe.kopf.todo': 'To-do',
+    'hilfe.kopf.vorrat': 'Pantry',
+    'hilfe.kopf.eigen': 'Your own household & updates',
+    'hilfe.text.allgemein': `
+      <h3>Finding your way</h3>
+      <p>At the bottom you switch between <b>Shopping</b>, <b>Money</b>, <b>Waste</b>, <b>To-do</b>, <b>Pantry</b> and <b>Menu</b>. The <b>?</b> at the top explains the page you are on. The back button of your phone goes one page back or closes a window.</p>
+      <h3>Staying up to date</h3>
+      <p>Changes by others arrive by themselves. Pulling down does not reload, on purpose. For a new version, close the app completely and open it again.</p>
+      <h3>Household</h3>
+      <p>In the menu every person has their own box. Use the pencil to change the details. To invite someone you need the exact Google address. The app sends nothing itself: share the invitation text, for example by WhatsApp.</p>
+      <h3>Language</h3>
+      <p>In the menu under <b>Language</b>. It applies to this device only; everyone chooses their own. Entries you have typed stay as they are.</p>
+      <h3>Data</h3>
+      <p>“Save a backup” keeps a copy of finances and household. Restoring and “Delete all data” are locked in the shared database. Shopping lists, waste calendar, to-do list and pantry are part of neither.</p>`,
+    'hilfe.text.finanzen': `
+      <h3>New entry</h3>
+      <p>In the <b>Overview</b> tap the plus and choose <b>Expense</b> or <b>Income</b>. State who paid and who shares it. As payer you can choose yourself (or the joint account, if switched on). Amounts are in euros; comma and point both work.</p>
+      <h3>Changing and deleting</h3>
+      <p>You can only change your own entries, as long as the month is open. Deleted entries go to the <b>recycle bin</b> (in the menu) and can be restored.</p>
+      <h3>Settling up</h3>
+      <p>Here you see the balance and who should transfer how much to whom. You do not enter the transfer itself. People who share accounts do not settle with each other.</p>
+      <h3>Closing a month</h3>
+      <p>This only works after the month has ended. The entries are then locked for everyone. Either you transfer the open amount, or you choose <b>carry over</b>: it then counts from the 1st of the next month. In the <b>Archive</b> you can send the closing by email or undo it.</p>
+      <h3>In the menu</h3>
+      <p>There you can offer the <b>joint account</b> as payer (it is not settled), maintain <b>categories</b> and import CSV files from Flatastic.</p>`,
+    'hilfe.text.einkaufen': `
+      <h3>Lists</h3>
+      <p>Each list has a tab at the top; ＋ creates a new one. “Simple – no presets” suits a bring-along list, for example. A private list is only hidden from the others, not protected.</p>
+      <h3>Adding and ticking off</h3>
+      <ul>
+        <li><b>“＋ New entry …”</b> is at the end of every group or department.</li>
+        <li>You can type the quantity along with the name, such as “2 cheese” or “mince 500 g”. Recognising quantities works best with German wording.</li>
+        <li>Tap the circle to tick off. Tap again right away to take it back; later you find it under “Recently ticked off”.</li>
+        <li>Tap an entry to edit it.</li>
+      </ul>
+      <h3>Groups, store tour or A-Z</h3>
+      <p><b>Groups</b> is your own order. Drag at ⋮⋮ to move entries freely, also into another group or onto the tab of another list. Change the order of groups with ⋯ on the group (To the top, Up, Down); entries without a group are always at the very top.</p>
+      <p><b>Store tour</b> sorts by departments in the order of the store, and A to Z within them. So here you only move between departments: tap or drag the folder icon with the arrows. For shops other than a supermarket the view is called “Departments”.</p>
+      <p><b>A-Z</b> shows all entries in one alphabetical list; on the right, in small print, the department and below it the group. Tap again to reverse the order (<b>Z-A</b>).</p>
+      <h3>Filtering by note</h3>
+      <p>If the same note (e.g. “later”) is on the list more than once, it appears at the top as a button. One tap hides these entries (“without later”), a second shows only them (“only later”), a third shows everything again. The filter is off again when you switch lists or restart.</p>
+      <h3>Before you go shopping</h3>
+      <ul>
+        <li>If there is <b>frozen food</b> on the list, the app reminds you of the cool box at the top.</li>
+        <li><b>“Check first”</b>: tick it when adding (small box at the top right above the input field; the “?” next to it explains it) or when editing, if you are not sure whether there is still enough. At the top you then tap “Buy” or, if there is enough, ✕. The mark applies to this one entry only.</li>
+      </ul>
+      <h3>Note for a group</h3>
+      <p>Via <b>⋯</b> next to the group name. In the store tour it is shown with every product of the group and its subgroups.</p>
+      <h3>Departments and stores</h3>
+      <p>In the department selection you create a new one at the top. With the pencil you rename, and there you also find the bin to delete. For supermarket lists you choose the store in the tour and change the order of departments with ⇅.</p>
+      <h3>More</h3>
+      <p>Under <b>⋯</b> you find, for example, “Edit list”, “Archive”, “Paste a list (text)” and “Edit presets”. Presets are the known products with department and quantity. Presets and departments are also reachable in the menu. The list works without a network and catches up later.</p>`,
+    'hilfe.text.muell': `
+      <h3>Ticking off</h3>
+      <p>Tap the circle at <b>Put out</b> as soon as the bin or bag is outside. This works at the earliest three days before collection. After that the spot shows <b>Brought in</b>, which can be ticked from the collection day. If a collection is not worth it, choose <b>Not needed</b>. Tapped by mistake? The small arrow ↶ takes the tick back after a question, also other people’s.</p>
+      <h3>General waste counter</h3>
+      <p>At the top you see how often the general waste bin was out this year. Green: still included in the fee. Red: costs extra. In the menu you set how many collections are included and can correct the count.</p>
+      <h3>Reminders</h3>
+      <p>From the day before, a note appears at the top when you open the app, until someone taps “Put out” or “Not needed”. Anything still outside and not brought in stays visible. The app sends no notifications to your phone.</p>
+      <h3>Dates</h3>
+      <p>One person imports the dates as a CSV file (in the menu); they then apply to everyone. Format: one column per type, the type as heading, semicolons as separators, dates as DD.MM.YYYY or DD/MM/YYYY.</p>`,
+    'hilfe.text.todo': `
+      <h3>Adding</h3>
+      <p>Tap the plus, write down what needs doing, and save. Everything else is optional: <b>Due</b>, <b>Who</b> (nobody selected: anyone) and <b>Repeat</b>.</p>
+      <h3>Ticking off and changing</h3>
+      <p>The circle ticks off; one tick is enough for everyone. Under <b>Done</b> you take it back with ↶, and ✕ deletes the entry. Tap the text to change or delete the to-do. With <b>Copy</b> you create a new one from it and only change what should differ. A <b>🔒 private</b> to-do is invisible to the others; only whoever manages the database could technically see it there. Only the person who created a to-do can make it private.</p>
+      <h3>Repeating</h3>
+      <p>Fixed dates, such as “1st Tuesday of the month”, or an interval after completion, such as “3 months later”. After ticking off, the next date appears. Missed ones do not pile up.</p>
+      <h3>Important and later</h3>
+      <p>A <b>★ important</b> to-do is shown at the top of all other pages from its due date (earlier if you wish), without a date immediately. Tap it to tick it off or postpone it. <b>Postpone</b> gives it a new date, for everyone unless private; a repetition keeps its rhythm. <b>Until 6 pm</b> and <b>Until further notice</b> hide the reminder without changing the date, also for everyone unless private. With ✕ you delete a to-do you do not need after all. The app sends no notifications to your phone.</p>`,
+    'hilfe.text.vorrat': `
+      <h3>Target and stock</h3>
+      <p>Every item has a target quantity. On the right of each line are <b>−</b> and <b>+</b>: − takes one out of the pantry (what expires first goes first; “Undo” appears briefly at the bottom), + adds something. Tapping the name opens the item: at the top you see what is there. Tap a line to change it (quantity, date, storage place, pack size), <b>+ Add stock</b> adds new goods, <b>Add to shopping list</b> asks how much you need (the missing amount is suggested) and puts it on your shopping list. Goods with a different date get their own line. The plus at the bottom creates new items. The field at the very top searches by name and filters all three views.</p>
+      <h3>Filtering by year of expiry</h3>
+      <p>Below the search field are the years in which something expires. Tapping a year shows only those items, earliest date first (just “2027” counts as the end of 2027). Tap again to show everything.</p>
+      <h3>Recording and stocktaking</h3>
+      <p>Above the list is <b>“Go through one by one”</b>: the app shows you one item after another. Empty items have the fields open right away; for existing stock you tap <b>“Correct, next”</b> or fix it. To go through only items with gaps, choose “Missing” first.</p>
+      <h3>Pack sizes</h3>
+      <p>If the same item comes in different sizes (pasta at 500 g and 1 kg), tap <b>“Set pack sizes”</b> in the item and enter the <b>usual pack</b> (e.g. 500 g). When adding, the field <b>Pack size</b> then appears: if you type “1 kg” there, that pack counts double.</p>
+      <h3>Typing the best-before date</h3>
+      <p><b>12-27</b> means December 2027, <b>2027</b> alone means the end of 2027, <b>15/03/2027</b> is an exact day. Without a date leave the field empty; the button then says “Add without a date”.</p>
+      <h3>Missing and soon</h3>
+      <p><b>Missing</b> shows what is below the target. <b>Soon</b> shows what expires within the next two months or is already past its date. A best-before date does not mean “gone off”: check first, then throw away. <b>1 used up</b> removes one piece in the “Soon” list.</p>
+      <h3>In the menu</h3>
+      <p>There you can import a target list as a CSV file and rename storage places for all entries at once.</p>`,
+    'hilfe.text.eigen': `
+      <h3>Setting up with your own account</h3>
+      <p>Another household needs its own copy of the app (GitHub account) and its own database (Google account, Firebase). The guide takes you through it step by step.</p>
+      <button type="button" class="linkknopf" data-anleitung>Open the guide</button>
+      <h3>Getting new versions</h3>
+      <p>In your copy on GitHub tap <b>Sync fork</b> → <b>Update branch</b>. Never choose “Discard commits”: your connection details in <b>js/firebase-config.js</b> must be kept.</p>
+      <h3>Updating the database</h3>
+      <p>If the rules have changed (most recently for the <b>Pantry</b>), repeat step 9 of the guide: enter your address, copy the rules, replace everything in Firebase under <b>Firestore → Rules</b> and tap <b>Publish</b>. Otherwise the app reports an error for the new area.</p>`,
   },
 };

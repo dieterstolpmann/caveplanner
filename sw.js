@@ -9,7 +9,7 @@ const DATEIEN = [
   'js/testmodus.js', 'js/muell.js', 'js/muell-ui.js', 'js/muell-ablage.js', 'js/muell-cloud.js', 'js/lang/muell.js', 'js/mitglieder-cloud.js',
   'js/todo.js', 'js/todo-ui.js', 'js/todo-ablage.js', 'js/todo-cloud.js', 'js/lang/todo.js',
   'js/vorrat.js', 'js/vorrat-ui.js', 'js/vorrat-ablage.js', 'js/vorrat-cloud.js', 'js/lang/vorrat.js',
-  'js/info.js', 'js/lang/info.js', 'js/installation.js', 'js/anleitung.js', 'js/lang/anleitung.js', 'firestore.rules', 'THIRD-PARTY-NOTICES.txt',
+  'js/seitenhilfe.js', 'js/info.js', 'js/lang/info.js', 'js/installation.js', 'js/anleitung.js', 'js/lang/anleitung.js', 'firestore.rules', 'THIRD-PARTY-NOTICES.txt',
 ];
 
 self.addEventListener('install', e => {

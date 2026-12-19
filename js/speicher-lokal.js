@@ -13,6 +13,7 @@
 //   zaehler       letzte vergebene laufende Nummer
 
 import { startZustand } from './einkauf-start.js';
+import { t } from './i18n.js';
 import { debugGewaehlt, besitzerGeraet } from './debug.js';
 import { muellAblage } from './muell-ablage.js';
 import { todoAblage } from './todo-ablage.js';
@@ -28,7 +29,7 @@ const neueDaten = () => ({
   version: 2,
   personen: [], // wird beim ersten Start abgefragt
   kontoAktiv: true,
-  kategorien: ['Lebensmittel', 'Restaurant', 'Haushalt', 'Auto', 'Freizeit', 'Gesundheit', 'Sonstiges'],
+  kategorien: t('app.es.kategorienStandard').split('|'),
   eintraege: [],
   abschluesse: [],
   zaehler: 0,

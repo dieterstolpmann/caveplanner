@@ -1,5 +1,5 @@
 // Erster Start und Anmeldung: Namen erfragen, „wer bist du“, Anmeldeseite für die gemeinsame Datenbank.
-import { t } from './i18n.js';
+import { t, sprachKnoepfe } from './i18n.js';
 import { speicher, modus, setzeModus } from './speicher.js';
 import { ICH_KEY, $, esc, dlg, S, FT, ich, setzeIch, zeichne, personenIds, sicherungEinlesen } from './gemeinsam.js';
 import { neuePerson } from './haushalt.js';
@@ -8,7 +8,7 @@ import { datenschutzAnmeldung } from './info.js';
 // Erster Start: nach den Namen im Haushalt fragen (oder eine Sicherung einspielen). Gibt true zurück, wenn der Dialog offen ist.
 export function einrichtung() {
   if (S.personen.length) return false;
-  dlg.innerHTML = `<h2>${esc(t('app.start.titel'))}</h2><p class="hinweis">${esc(t(modus === 'cloud' ? 'app.mockupHinweisCloud' : 'app.mockupHinweis'))}</p><p>${esc(t('app.start.text'))}</p>
+  dlg.innerHTML = `${sprachKnoepfe()}<h2>${esc(t('app.start.titel'))}</h2><p class="hinweis">${esc(t(modus === 'cloud' ? 'app.mockupHinweisCloud' : 'app.mockupHinweis'))}</p><p>${esc(t('app.start.text'))}</p>
     <label for="eNamen">${esc(t('app.start.namen'))}</label>
     <input id="eNamen" placeholder="${esc(t('app.start.beispiel'))}" autocomplete="off" enterkeyhint="done">
     <p id="fehler" class="fehler" role="alert"></p>
@@ -75,7 +75,7 @@ export function anmeldeSeite(status) {
     verboten: [t('app.login.verboten', { email: nutzer?.email ?? '?' }), 'anderes'],
     fehler: [t('app.login.fehler'), 'nochmal'],
   }[status];
-  $('#inhalt').innerHTML = `<section class="karte login"><img src="icon-192.png" alt="" width="96" height="96">
+  $('#inhalt').innerHTML = `<section class="karte login">${sprachKnoepfe()}<img src="icon-192.png" alt="" width="96" height="96">
     <h2>${esc(t('app.start.titel'))}</h2><p class="slogan">${esc(t('app.slogan'))}</p>
     <p class="hinweis">${esc(t(modus === 'cloud' ? 'app.mockupHinweisCloud' : 'app.mockupHinweis'))}</p><p>${esc(texte[0])}</p>
     <button class="prim breit" data-l="${texte[1]}">${esc(t(texte[1] === 'anmelden' ? 'app.login.google' : texte[1] === 'anderes' ? 'app.login.anderes' : 'app.login.nochmal'))}</button>
