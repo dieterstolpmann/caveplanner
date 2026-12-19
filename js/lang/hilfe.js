@@ -186,7 +186,7 @@ export default {
       <h3>Pack sizes</h3>
       <p>If the same item comes in different sizes (pasta at 500 g and 1 kg), tap <b>“Set pack sizes”</b> in the item and enter the <b>usual pack</b> (e.g. 500 g). When adding, the field <b>Pack size</b> then appears: if you type “1 kg” there, that pack counts double.</p>
       <h3>Typing the best-before date</h3>
-      <p><b>12-27</b> means December 2027, <b>2027</b> alone means the end of 2027, <b>15/03/2027</b> is an exact day. Without a date leave the field empty; the button then says “Add without a date”.</p>
+      <p><b>12-27</b> means December 2027, <b>2027</b> alone means the end of 2027, <b>15.03.2027</b> is an exact day. Without a date leave the field empty; the button then says “Add without a date”.</p>
       <h3>Missing and soon</h3>
       <p><b>Missing</b> shows what is below the target. <b>Soon</b> shows what expires within the next two months or is already past its date. A best-before date does not mean “gone off”: check first, then throw away. <b>1 used up</b> removes one piece in the “Soon” list.</p>
       <h3>In the menu</h3>

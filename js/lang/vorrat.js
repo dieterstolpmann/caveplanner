@@ -169,7 +169,7 @@ export default {
     'vorrat.schliessen': 'Close',
     'vorrat.stammAendern': 'Change name, target quantity …',
     'vorrat.mengeFehlt': 'Please enter a quantity.',
-    'vorrat.datumFalsch': 'I do not understand the date (examples: 12-27, 2027 or 15/03/2027).',
+    'vorrat.datumFalsch': 'I do not understand the date (examples: 12-27, 2027 or 15.03.2027).',
     'vorrat.neu': 'New item',
     'vorrat.artikelAendern': 'Change item',
     'vorrat.name': 'Item',
