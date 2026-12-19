@@ -15,18 +15,23 @@ export function festePerson() {
   return p && personenIds().includes(p) ? p : null;
 }
 
+// Nur für das Testkonto bei eingeschaltetem Debug Mode, ganz unten im Menü
+export function debugOptionen() {
+  if (modus !== 'cloud' || !speicher.debug()) return '';
+  return `<section class="karte"><label class="schalter testfkt"><input type="checkbox" id="testmodus" ${S.testmodus ? 'checked' : ''}> ${esc(t('app.konto.testmodus'))}</label>
+    <p class="leise testfkt">${esc(t(S.testmodus ? 'app.konto.testmodusAn' : 'app.konto.testmodusAus'))}</p></section>`;
+}
+
 export function kontoKarte() {
   const nutzer = speicher.benutzer();
   if (modus === 'cloud') {
-    return `<section class="karte"><h2>${esc(t('app.konto.titel'))}</h2>
+    return `<section class="karte">
       <p>${esc(t('app.konto.angemeldet', { email: nutzer?.email ?? '?' }))}</p>
-      ${speicher.debug() ? `<label class="schalter testfkt"><input type="checkbox" id="testmodus" ${S.testmodus ? 'checked' : ''}> ${esc(t('app.konto.testmodus'))}</label>
-      <p class="leise testfkt">${esc(t(S.testmodus ? 'app.konto.testmodusAn' : 'app.konto.testmodusAus'))}</p>`
-    : `<p class="leise">${esc(t(speicher.meinePerson() ? 'app.konto.testmodusAus' : 'app.konto.nichtZugeordnet'))}</p>`}
+      ${speicher.debug() ? '' : `<p class="leise">${esc(t(speicher.meinePerson() ? 'app.konto.testmodusAus' : 'app.konto.nichtZugeordnet'))}</p>`}
       <div class="reihe"><button class="sek" data-aktion="abmelden">${esc(t('app.konto.abmelden'))}</button>
       <button class="sek" data-aktion="zu-lokal">${esc(t('app.konto.zuLokal'))}</button></div></section>`;
   }
-  return `<section class="karte"><h2>${esc(t('app.konto.titel'))}</h2><p class="leise">${esc(t('app.konto.lokal'))}</p>
+  return `<section class="karte"><p class="leise">${esc(t('app.konto.lokal'))}</p>
     ${FREMDE_KOPIE ? `<button type="button" class="sek breit" data-anleitung>${esc(t('anleitung.link'))}</button>`
       : `<button class="sek breit" data-aktion="zu-cloud">${esc(t('app.konto.zuCloud'))}</button>`}</section>`;
 }
@@ -93,7 +98,7 @@ export function haushaltKarte() {
   const { je, ohne } = cloud ? zugaenge() : { je: {}, ohne: [] };
   const meine = [cloud && S.konten?.[meineMail()], cloud && S.mitglieder?.[meineMail()]?.person, ich].find(x => x && personenIds().includes(x)) ?? null;
   const reihe = [...S.personen].sort((a, b) => (b.id === meine) - (a.id === meine));
-  let h = `<section class="karte haushalt"><h2>${esc(t('app.hh.titel', { anzahl: S.personen.length }))}</h2>`;
+  let h = `<section class="karte haushalt">`;
   h += reihe.map(p => personKarte(p, meine, je[p.id] ?? [])).join('');
   h += ohne.map(mail => `<div class="hh-person hh-ohne${mail === meineMail() ? ' hh-ich' : ''}"><div class="hh-kopf"><b>${esc(mail)}</b>${mail === meineMail() ? `<span class="leise">${esc(t('app.mit.du'))}</span>` : ''}</div>
       <span class="leise">${esc(t('app.hh.ohnePerson'))}</span><span class="leise${S.mitglieder[mail].dabei ? '' : ' offen'}">${esc(zugangStatus(mail))}</span>${zugangKnoepfe(mail, false)}</div>`).join('');

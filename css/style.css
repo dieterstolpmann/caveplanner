@@ -559,3 +559,19 @@ label.schalter small { display: block; }
 .hilfeknopf { width: 30px; height: 30px; min-height: 30px; padding: 0; border-radius: 50%; border: 1.5px solid currentColor; background: transparent; color: inherit; font-weight: 700; line-height: 1; }
 body.anmeldung .hilfeknopf { display: none; }
 .sprachwahl { justify-content: center; margin: 0 0 .6rem; }
+
+/* Menü: kompakte Zeilen wie in der Wetter-App */
+.menuezeile { display: block; background: var(--karte); border-radius: var(--radius); margin: 0 0 8px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.menuezeile > summary, label.menuezeile { display: flex; align-items: center; gap: .7rem; min-height: 48px; padding: 8px 12px; cursor: pointer; list-style: none; }
+.menuezeile > summary::-webkit-details-marker { display: none; }
+.menuezeile > summary::after { content: '▾'; margin-left: auto; color: var(--leise); transform: rotate(-90deg); }
+.menuezeile[open] > summary::after { transform: none; }
+.mz-symbol { flex: none; width: 1.8rem; text-align: center; font-size: 1.35rem; }
+.mz-text { display: flex; flex-direction: column; min-width: 0; }
+.mz-text small { color: var(--leise); overflow-wrap: anywhere; }
+.mz-inhalt { padding: 0 6px 1px; }
+.mz-inhalt > .karte { box-shadow: none; border: 1px solid var(--linie); }
+label.menuezeile { margin-top: 0; color: var(--text); font-size: 1rem; }
+.mz-sprache select { margin: 0 0 0 auto; width: auto; }
+.mz-abstand { height: 8px; }
+

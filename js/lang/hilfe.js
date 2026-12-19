@@ -15,7 +15,7 @@ export default {
       <h3>Aktuell bleiben</h3>
       <p>Änderungen der anderen kommen von selbst an. Nach unten wischen lädt absichtlich nicht neu. Für eine neue Version schließt du die App ganz und öffnest sie wieder.</p>
       <h3>Haushalt</h3>
-      <p>Im Menü hat jede Person einen eigenen Kasten. Mit dem Stift änderst du die Angaben. Zum Einladen brauchst du die genaue Google-Adresse. Die App verschickt selbst nichts: Teile den Einladungstext, zum Beispiel per WhatsApp.</p>
+      <p>Im Menü unter <b>Bewohner</b> hat jede Person einen eigenen Kasten. Mit dem Stift änderst du die Angaben. Zum Einladen brauchst du die genaue Google-Adresse. Die App verschickt selbst nichts: Teile den Einladungstext, zum Beispiel per WhatsApp.</p>
       <h3>Sprache</h3>
       <p>Im Menü unter <b>Sprache</b> (Deutsch oder Englisch). Das gilt nur für dieses Gerät, jeder wählt selbst. Was ihr selbst eingetragen habt, bleibt, wie es ist.</p>
       <h3>Daten</h3>
@@ -115,7 +115,7 @@ export default {
       <h3>Staying up to date</h3>
       <p>Changes by others arrive by themselves. Pulling down does not reload, on purpose. For a new version, close the app completely and open it again.</p>
       <h3>Household</h3>
-      <p>In the menu every person has their own box. Use the pencil to change the details. To invite someone you need the exact Google address. The app sends nothing itself: share the invitation text, for example by WhatsApp.</p>
+      <p>In the menu under <b>residents</b> every person has their own box. Use the pencil to change the details. To invite someone you need the exact Google address. The app sends nothing itself: share the invitation text, for example by WhatsApp.</p>
       <h3>Language</h3>
       <p>In the menu under <b>Language</b>. It applies to this device only; everyone chooses their own. Entries you have typed stay as they are.</p>
       <h3>Data</h3>
