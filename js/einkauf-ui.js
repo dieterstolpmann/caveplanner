@@ -80,12 +80,14 @@ function zeile(e, liste, mitPfad) {
     ? `<span class="ek-griff ek-griffabt" data-griff="${esc(e.id)}" data-ek="griffAbt" data-id="${esc(e.id)}" role="button" aria-label="${esc(t('einkauf.griffAbt', { name: e.name }))}">${ABTGRIFF}</span>`
     : `<span class="ek-griff" data-griff="${esc(e.id)}" role="img" aria-label="${esc(t('einkauf.griff', { name: e.name }))}">⋮⋮</span>`;
   // Im Rundgang gibt es keine Gruppen-Überschriften: die Notizen der Gruppen stehen deshalb bei jedem Produkt darunter
-  const az = abisz(liste); // A-Z: ohne Griff, Gruppe und Abteilung
+  const az = abisz(liste); // A-Z: ohne Griff; Abteilung und Gruppe stehen rechts untereinander
   const gNotizen = mitPfad || az ? E.gruppenNotizen(liste, e.block) : [];
+  const azOrt = az ? [abtOffen ? '' : abtName(E.abtDesEintrags(Z, e)), pfad].map((x, i) => (x ? `<span class="${i ? 'ek-azgruppe' : 'ek-azabt'}">${esc(x)}</span>` : '')).join('') : '';
   return `<li class="ek-zeile${e.id === ui.frisch ? ' ek-frisch' : ''}${gehakt ? ' ek-gehakt' : ''}" data-eid="${esc(e.id)}">
     <button type="button" class="ek-haken" data-ek="haken" data-id="${esc(e.id)}" aria-label="${esc(t(gehakt ? 'einkauf.abhakenWeg' : 'einkauf.abhaken', { name: e.name }))}"${gehakt ? ' aria-pressed="true"' : ''}></button>
     <button type="button" class="ek-text${gNotizen.length ? ' ek-mitgn' : ''}" data-ek="${gehakt ? 'haken' : 'bearbeiten'}" data-id="${esc(e.id)}"><span class="ek-name">${esc(e.name)}</span>${e.menge ? `<span class="ek-menge">${esc(e.menge)}</span>` : ''}${e.pruefen ? `<span class="ek-pruefmarke">${esc(t('einkauf.pruefenMarke'))}</span>` : ''}${e.notiz ? `<span class="ek-notiz">${esc(e.notiz)}</span>` : ''}${gNotizen.map(n => `<span class="ek-gnotiz">${esc(n)}</span>`).join('')}</button>
     ${mitPfad && pfad ? `<span class="ek-pfad">${esc(pfad)}</span>` : ''}${!mitPfad && !az && !abtOffen && !einfach(liste) ? `<span class="ek-pfad">${esc(abtName(E.abtDesEintrags(Z, e)))}</span>` : ''}
+    ${azOrt ? `<span class="ek-azort">${azOrt}</span>` : ''}
     ${abtOffen ? `<button type="button" class="ek-abtfrage" data-ek="abt" data-id="${esc(e.id)}">${esc(t('einkauf.abtFrage'))}</button>` : ''}
     ${gehakt || az ? '' : griff}</li>`;
 }
