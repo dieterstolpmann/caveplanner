@@ -238,12 +238,21 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .ek-frage { margin-top: 6px; background: var(--grund); border-radius: 10px; padding: 6px 10px; }
 .ek-frage p { margin: 0 0 4px; }
 .ek-suche { margin: 0 0 8px; min-height: 34px; padding: 4px 10px; font-size: .95rem; }
-.ek-leiste { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin: 0 0 8px; }
+/* Notiz-Filter: kleine Knöpfe je Notiz; „ohne …“ gestrichelt, „nur …“ ausgefüllt */
+.ek-notizfilter { margin: 0 0 8px; align-items: center; }
+.ek-notizfilter .chip { padding: 2px 10px; min-height: 30px; font-size: .85rem; max-width: 100%; overflow-wrap: anywhere; }
+.ek-notizfilter .chip.ek-nf-ohne { background: transparent; color: var(--text); border: 2px dashed var(--haupt-text); }
+.ek-notizfilter .chip.ek-nf-nur { background: var(--haupt); color: #fff; border-color: var(--haupt); font-weight: 600; }
+.ek-nfweg { font-size: .8rem; color: var(--leise); }
+.ek-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
 .ek-leiste .segment { margin: 0; }
+/* Laden-Auswahl und ⇅ bleiben zusammen; reicht der Platz neben den drei Ansichten nicht, rutschen sie in die zweite Zeile */
+.ek-ladenwahl { display: flex; gap: 6px; flex: 1 1 8rem; min-width: 0; }
 .ek-leiste select { width: auto; min-width: 0; min-height: 32px; padding: 2px 4px; flex: 1 1 0; }
+.ek-ladenwahl button { flex: 0 0 auto; min-height: 32px; padding: 2px 9px; }
 .ek-leiste .segment { flex: 0 0 auto; }
 .ek-leiste .segment button { min-height: 32px; padding: 3px 10px; }
-.ek-leiste > button { flex: 0 0 auto; min-height: 32px; padding: 2px 9px; }
+.ek-leiste > button { margin-left: auto; flex: 0 0 auto; min-height: 32px; padding: 2px 9px; }
 .ek-zeilen { list-style: none; margin: 0; padding: 0; }
 .ek-zeile { display: flex; align-items: center; gap: 8px; min-height: 38px; border-bottom: 1px solid var(--linie); }
 .ek-zeile:last-child { border-bottom: 0; }

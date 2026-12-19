@@ -75,9 +75,12 @@ export default {
         <li>Kreis antippen hakt ab. Gleich nochmal tippen nimmt es zurück, später findest du es unter „Zuletzt abgehakt“.</li>
         <li>Eintrag antippen, um ihn zu bearbeiten.</li>
       </ul>
-      <h3>Gruppen oder Rundgang</h3>
+      <h3>Gruppen, Rundgang oder A-Z</h3>
       <p><b>Gruppen</b> ist eure eigene Ordnung. Zieh an ⋮⋮, um Einträge frei zu verschieben, auch in eine andere Gruppe oder auf den Reiter einer anderen Liste. Die Reihenfolge der Gruppen änderst du über ⋯ an der Gruppe (Ganz nach oben, Höher, Tiefer); Einträge ohne Gruppe stehen immer ganz oben.</p>
       <p><b>Rundgang</b> sortiert nach Abteilungen in Ladenreihenfolge, darin von A bis Z. Deshalb verschiebst du hier nur zwischen Abteilungen: Tippe oder zieh am Ordner-Symbol mit den Pfeilen. Bei anderen Läden als dem Supermarkt heißt die Ansicht „Abteilungen“.</p>
+      <p><b>A-Z</b> zeigt alle Einträge in einer einzigen Liste nach dem Alphabet, ohne Gruppen und Abteilungen. Ein weiterer Tipp dreht die Reihenfolge um (<b>Z-A</b>).</p>
+      <h3>Nach Notiz filtern</h3>
+      <p>Haben Einträge eine Notiz (z. B. „später“), steht sie oben als Knopf. Ein Tipp blendet diese Einträge aus („ohne später“), ein zweiter zeigt nur sie („nur später“), ein dritter wieder alles. Beim Wechsel der Liste und beim Neustart ist der Filter wieder aus.</p>
       <h3>Vor dem Einkauf</h3>
       <ul>
         <li>Steht <b>Tiefkühlware</b> auf der Liste, erinnert dich die App oben an die Kühlbox.</li>
