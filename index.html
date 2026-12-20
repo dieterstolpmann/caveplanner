@@ -16,23 +16,27 @@
 <body>
 <!-- Startbild: zeigt kurz Name, Bedeutung und Zweck. Verschwindet nach 2 Sekunden; solange ein Finger (oder die Maus) gedrückt ist, bleibt es stehen. -->
 <div id="splash" class="splash" role="status">
-  <h2 class="splash-titel" data-i18n="app.name">CAVEplanner</h2>
-  <p class="splash-slogan" data-i18n="app.slogan">Unsere Höhle im Griff</p>
-  <p class="splash-bedeutung" data-i18n-html="app.splash.bedeutung"><b>C</b>hecklisten · <b>A</b>usgaben · <b>V</b>orräte · <b>E</b>rledigungen</p>
-  <img src="icon-512.png" alt="" width="512" height="512" class="splash-icon" draggable="false">
-  <p class="splash-zweck" data-i18n="app.splash.zweck">Die gemeinsame Haushaltskasse für alle, die zusammen wohnen – mit Einkauf, Müllkalender, To-do-Liste und Vorrat.</p>
-  <div class="splash-hold" aria-hidden="true">
-    <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M6 24C6 13 14 5 24 5s18 8 18 19"/>
-      <path d="M11 24c0-8 5-14 13-14s13 6 13 14c0 6-1 10-3 14"/>
-      <path d="M16 38c1-3 2-6 2-10 0-4 2-7 6-7s6 3 6 7c0 5-1 9-3 13"/>
-      <path d="M22 44c1-3 2-6 2-10 0-2-.2-4-.2-5"/>
-      <path d="M11 33c0 3-.5 5-1.5 8"/>
-      <path d="M6 30c0 4-.5 7-1.5 10"/>
-    </svg>
-    <span data-i18n="app.splash.hold">Hold</span>
+  <div class="splash-oben">
+    <h2 class="splash-titel" data-i18n="app.name">CAVEplanner</h2>
+    <p class="splash-slogan" data-i18n="app.slogan">Unsere Höhle im Griff</p>
+    <p class="splash-bedeutung" data-i18n-html="app.splash.bedeutung"><b>C</b>hecklisten · <b>A</b>usgaben · <b>V</b>orräte · <b>E</b>rledigungen</p>
   </div>
-  <p class="splash-fuss"><span data-i18n="app.splash.fuss">2026 by Dieter Stolpmann with Claude Code</span> · <span id="splashVersion"></span></p>
+  <img src="icon-512.png" alt="" width="512" height="512" class="splash-icon" draggable="false">
+  <div class="splash-unten">
+    <p class="splash-zweck" data-i18n="app.splash.zweck">Die gemeinsame Haushaltskasse für alle, die zusammen wohnen – mit Einkauf, Müllkalender, To-do-Liste und Vorrat.</p>
+    <div class="splash-hold" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 24C6 13 14 5 24 5s18 8 18 19"/>
+        <path d="M11 24c0-8 5-14 13-14s13 6 13 14c0 6-1 10-3 14"/>
+        <path d="M16 38c1-3 2-6 2-10 0-4 2-7 6-7s6 3 6 7c0 5-1 9-3 13"/>
+        <path d="M22 44c1-3 2-6 2-10 0-2-.2-4-.2-5"/>
+        <path d="M11 33c0 3-.5 5-1.5 8"/>
+        <path d="M6 30c0 4-.5 7-1.5 10"/>
+      </svg>
+      <span data-i18n="app.splash.hold">Hold</span>
+    </div>
+    <p class="splash-fuss"><span data-i18n="app.splash.fuss">2026 by Dieter Stolpmann with Claude Code</span> · <span id="splashVersion"></span></p>
+  </div>
 </div>
 <script>
 (function () {

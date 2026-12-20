@@ -16,9 +16,10 @@ export const BAUMARKT = ['eisenwaren', 'werkzeug', 'sanitaer', 'elektro', 'holz'
 export const APOTHEKE = ['medikamente', 'vitamine', 'verband'];
 export const ALLE_ABT = [...SUPERMARKT, ...BAUMARKT, ...APOTHEKE, 'sonstiges'];
 // Ladenarten: jede Liste hat eine Art (liste.schema), jede Abteilung kann mehrere tragen und erscheint dann in allen diesen Listenarten
-export const ARTEN = ['supermarkt', 'wochenmarkt', 'apotheke', 'drogerie', 'baumarkt'];
+export const ARTEN = ['supermarkt', 'wochenmarkt', 'metzger', 'apotheke', 'drogerie', 'baumarkt'];
 const STANDARD_ARTEN = Object.fromEntries([...SUPERMARKT.map(id => [id, ['supermarkt']]), ...BAUMARKT.map(id => [id, ['baumarkt']]), ...APOTHEKE.map(id => [id, ['apotheke']])]);
 for (const id of ['obst', 'kaese', 'fleisch', 'fisch']) STANDARD_ARTEN[id].push('wochenmarkt'); // Wochenmarkt: Gemüse, Käse, Fleisch, Fisch
+for (const id of ['wurst', 'fleisch']) STANDARD_ARTEN[id].push('metzger');
 STANDARD_ARTEN.drogerie.push('drogerie', 'apotheke');
 STANDARD_ARTEN.haushalt.push('drogerie');
 export const artVon = liste => (ARTEN.includes(liste?.schema) ? liste.schema : 'supermarkt'); // „einfach“ und Unbekanntes gelten wie Supermarkt
@@ -40,11 +41,17 @@ export function normalform(text) {
 // „und“ und „&“ sind gleich: „Wurst und Käse“ meint die Vorgabe „Wurst & Käse“ und umgekehrt („&“ fällt schon in der
 // Normalform weg). Nur zum Vergleichen; die Schlüssel in der Datenbank bleiben, wie sie sind.
 const ohneUnd = key => key.split(' ').filter(w => w !== 'und').join(' ');
+// Zum Vergleichen außerdem: „Sauce“ und „Soße“ sind dasselbe (auch in „Sojasauce“).
+export const vergleich = name => ohneUnd(normalform(name)).replace(/sauce/g, 'sosse');
+// Vorgaben können weitere Namen tragen („auch bekannt als“, Feld „auch“): „Garnelen“ meint dann die Vorgabe „Shrimps“.
+// Ein gleichnamiger Schlüssel geht immer vor.
 export function katalogSchluessel(katalog, name) {
   const k = normalform(name);
   if (katalog[k]) return k;
-  const o = ohneUnd(k);
-  return (o && Object.keys(katalog).find(s => ohneUnd(s) === o)) || k;
+  const g = vergleich(name);
+  if (!g) return k;
+  const alle = Object.keys(katalog);
+  return alle.find(s => vergleich(s) === g) || alle.find(s => katalog[s].auch?.some(a => vergleich(a) === g)) || k;
 }
 // Noch gröber (ae→a …): findet auch „Kase“ für „Käse“. Nur für Vorschläge, nie zum automatischen Zusammenführen.
 const grob = key => key.replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
@@ -65,15 +72,30 @@ export function editierabstand(a, b) {
 const erlaubterAbstand = laenge => (laenge >= 8 ? 2 : laenge >= 5 ? 1 : 0); // kurze Wörter (Eis, Reis, Mais) nie „ähnlich“
 
 // Ähnlichster vorhandener Katalog-Eintrag zu einer Eingabe (nur Vorschlag „Meintest du …?“), oder null
+const FUELLWOERTER = ['fur', 'mit', 'zu', 'zum', 'zur', 'im', 'in']; // in der groben Form: „für“ = „fur“
+const sinnWorte = s => s.split(' ').filter(w => w && !FUELLWOERTER.includes(w)).sort().join(' ');
 export function aehnlich(katalog, text) {
   const k = katalogSchluessel(katalog, text);
   if (!k || katalog[k]) return null;
-  const g = grob(k);
+  const g = grob(vergleich(text));
+  if (!g) return null;
+  const namen = Object.entries(katalog).flatMap(([schluessel, e]) => [schluessel, ...(e.auch ?? [])].map(s => [grob(vergleich(s)), e]));
+  const ganzeWoerter = new Set(namen.flatMap(([gs]) => gs.split(' ')));
+  // abgebrochen („Toma“): ein Wort ab 4 Buchstaben, das so nirgends vorkommt und dem höchstens 3 Buchstaben fehlen
+  const abbruch = g.length >= 4 && !g.includes(' ') && !ganzeWoerter.has(g);
   let bester = null;
-  for (const [schluessel, e] of Object.entries(katalog)) {
-    const gs = grob(schluessel);
-    let d = g === gs ? 0.5 : editierabstand(g, gs);
-    if (d !== 0.5 && d > erlaubterAbstand(Math.min(g.length, gs.length))) continue;
+  for (const [gs, e] of namen) {
+    const worte = gs.split(' ');
+    let d = null;
+    if (g === gs || g.replace(/ /g, '') === gs.replace(/ /g, '')) d = 0.5;
+    else if (g.includes(' ') && sinnWorte(g) === sinnWorte(gs)) d = 0.6; // vertauscht: „Fett für Fondue“ = „Fondue-Fett“
+    else if (worte.length > 1 && !g.includes(' ') && ergibt(g, worte)) d = 0.7; // „Schokopudding“ = „Pudding, Schoko“
+    else {
+      const abstand = editierabstand(g, gs);
+      if (abstand <= erlaubterAbstand(Math.min(g.length, gs.length))) d = abstand;
+      else if (abbruch && gs.startsWith(g) && !gs.includes(' ') && gs.length - g.length <= 3) d = 0.8;
+    }
+    if (d === null) continue;
     if (!bester || d < bester.d || (d === bester.d && (e.n ?? 0) > (bester.n ?? 0))) bester = { d, name: e.name, n: e.n };
   }
   return bester ? bester.name : null;
@@ -100,21 +122,33 @@ export function vorschlaege(katalog, text, max = 6, { nurDirekt = false } = {}) 
   const getippt = k.split(' ');
   const zusammen = getippt.join('');
   const treffer = [];
-  for (const [voll, e] of Object.entries(katalog)) {
-    const schluessel = ohneUnd(voll) || voll;
+  // wie gut passt das Getippte zu einem Namen (Schlüssel oder weiterer Name)? rang < 0 = gar nicht
+  const bewerte = (schluessel, mitTeilen) => {
     const worte = schluessel.split(' ');
     let rang = schluessel.startsWith(k) ? 0 : worte.some(w => w.startsWith(k)) ? 1 : schluessel.includes(k) ? 2 : -1;
     let teil = 0; // Länge des getroffenen Wortteils: je länger, desto weiter vorn
     if (rang < 0 && !nurDirekt) {
       // alle Wörter in beliebiger Reihenfolge („Schoko Pudding“) oder zusammengeschrieben („Schokopudding“)
       if (getippt.every(g => worte.some(w => w.startsWith(g))) || ergibt(zusammen, worte)) rang = 3;
-      else { // nur ein Teil passt (ab 5 Buchstaben). Das Wortende sagt, was es ist („Schokomilch“ ist eine Milch), darum vor dem Anfang („Schoko…“).
+      else if (mitTeilen) { // nur ein Teil passt (ab 5 Buchstaben). Das Wortende sagt, was es ist („Schokomilch“ ist eine Milch), darum vor dem Anfang („Schoko…“).
         const laenge = passt => Math.max(0, ...worte.filter(w => w.length >= 5 && getippt.some(g => passt(g, w))).map(w => w.length));
         const ende = laenge((g, w) => g.endsWith(w)), anfang = laenge((g, w) => g.startsWith(w));
         if (ende || anfang) { rang = ende ? 4 : 5; teil = ende || anfang; }
       }
     }
-    if (rang >= 0) treffer.push({ rang, teil, e });
+    return { rang, teil };
+  };
+  const schreibweisen = s => [s, s.replace(/sosse/g, 'sauce'), s.replace(/sauce/g, 'sosse')];
+  for (const [voll, e] of Object.entries(katalog)) {
+    const namen = [[ohneUnd(voll) || voll, true], ...(e.auch ?? []).map(a => [ohneUnd(normalform(a)), false])];
+    let bester = null;
+    for (const [name, mitTeilen] of namen) {
+      for (const s of new Set(schreibweisen(name))) {
+        const w = bewerte(s, mitTeilen);
+        if (w.rang >= 0 && (!bester || w.rang < bester.rang || (w.rang === bester.rang && w.teil > bester.teil))) bester = w;
+      }
+    }
+    if (bester) treffer.push({ ...bester, e });
   }
   treffer.sort((a, b) => a.rang - b.rang || b.teil - a.teil || (b.e.n ?? 0) - (a.e.n ?? 0) || a.e.name.localeCompare(b.e.name, 'de'));
   return treffer.slice(0, max).map(x => x.e.name);
@@ -329,7 +363,9 @@ export function fuegeHinzu(z, liste, text, blockId = null, abt = null) {
   // Einfache Listen berühren die gemeinsame Vorgabenliste (Namen, Abteilungen, Mengen) nicht
   const kat = einfach ? { name: ersteGross(name), menge: '', n: 0 } : katalogEintrag(z, name);
   const wunsch = !einfach && abt && abtIds(z).includes(abt) ? abt : null; // gewünschte Abteilung (z. B. gewählte Variante)
-  const doppelt = liste.eintraege.find(e => !e.erledigt && (e.block ?? null) === (blockId ?? null) && ohneUnd(normalform(e.name)) === ohneUnd(k) && (!wunsch || abtDesEintrags(z, e) === wunsch));
+  // derselbe Artikel unter anderem Namen („Garnelen“ / „Shrimps“) zählt als schon eingetragen
+  const gleich = einfach ? vergleich : n => katalogSchluessel(z.katalog, n);
+  const doppelt = liste.eintraege.find(e => !e.erledigt && (e.block ?? null) === (blockId ?? null) && gleich(e.name) === gleich(kat.name) && (!wunsch || abtDesEintrags(z, e) === wunsch));
   if (doppelt) return { art: 'schon', eintrag: doppelt };
   const e = { id: neueId(), name: kat.name, menge: p.menge || kat.menge || '', notiz: '', block: blockId, erledigt: null };
   if (p.menge) kat.menge = p.menge; // merkt sich die zuletzt benutzte Menge
@@ -339,7 +375,10 @@ export function fuegeHinzu(z, liste, text, blockId = null, abt = null) {
   const neuK = !!kat.neu && kat.n === 1;
   if (wunsch) {
     if (!kat.abt || neuK) { kat.abt = wunsch; delete kat.neu; } // wer in „Käse“ tippt, meint Käse
-    else if (kat.abt !== wunsch) setzeEintragAbt(z, e, wunsch); // sonst gilt die Abteilung nur für diesen Eintrag
+    else if (kat.abt !== wunsch) e.abt = wunsch; // sonst gilt die Abteilung nur für diesen Eintrag
+  } else if (!einfach) {
+    const passt = varianteFuerArt(z, kat, artVon(liste)); // Liste, in die die Hauptabteilung nicht gehört (Maultaschen beim Metzger)
+    if (passt) e.abt = passt;
   }
   return { art: 'neu', eintrag: e, neuImKatalog: neuK, abtOffen: !kat.abt };
 }
@@ -348,14 +387,43 @@ export function fuegeHinzu(z, liste, text, blockId = null, abt = null) {
 
 // Name, Abteilung und Standardmenge einer Vorgabe ändern. Ändert sich der Name, ziehen Einträge mit dem alten Namen in den
 // Listen mit (sonst verlören sie ihre Abteilung). Gibt es den neuen Namen schon als andere Vorgabe: { art: 'vorhanden' }.
-export function aendereVorgabe(z, key, { name, abt, menge }) {
+// Gehört die Abteilung der Vorgabe nicht zur Art der Liste, aber eine der weiteren: diese nehmen
+function varianteFuerArt(z, kat, art) {
+  const passt = new Set(abtVonArt(z, art));
+  return !kat.abt || passt.has(kat.abt) ? null : (kat.weitere ?? []).find(a => passt.has(a)) ?? null;
+}
+
+// Weitere Namen aufräumen: ohne Leeres, Doppeltes und den eigenen Namen
+export function saubereNamen(liste, eigener) {
+  const gesehen = new Set([vergleich(eigener)]);
+  return (liste ?? []).map(s => ersteGross(String(s ?? '').trim())).filter(s => {
+    const v = vergleich(s);
+    if (!v || gesehen.has(v)) return false;
+    gesehen.add(v);
+    return true;
+  });
+}
+// Gehört einer der Namen schon zu einer anderen Vorgabe? { name, bei } oder null. eigen = Schlüssel der bearbeiteten Vorgabe
+export function namenKonflikt(z, eigen, liste) {
+  for (const name of liste) {
+    const k = katalogSchluessel(z.katalog, name);
+    if (z.katalog[k] && k !== eigen) return { name, bei: z.katalog[k].name };
+  }
+  return null;
+}
+
+export function aendereVorgabe(z, key, { name, abt, menge, auch }) {
   const alt = z.katalog[key];
   const neuerName = ersteGross(String(name ?? '').trim());
   const nk = normalform(neuerName);
   if (!alt || !nk) return { art: 'leer' };
-  if (nk !== key && z.katalog[nk]) return { art: 'vorhanden', name: z.katalog[nk].name };
+  const da = katalogSchluessel(z.katalog, neuerName); // auch als weiterer Name einer anderen Vorgabe vergeben?
+  if (nk !== key && da !== key && z.katalog[da]) return { art: 'vorhanden', name: z.katalog[da].name };
   const neu = { ...alt, name: neuerName, abt: abt || null, menge: String(menge ?? alt.menge ?? '').trim() };
   delete neu.neu;
+  const namen = saubereNamen(auch ?? alt.auch, neuerName);
+  if (namen.length) neu.auch = namen; else delete neu.auch;
+  if (neu.weitere) { neu.weitere = neu.weitere.filter(a => a !== neu.abt); if (!neu.weitere.length) delete neu.weitere; }
   if (nk !== key) {
     delete z.katalog[key];
     for (const l of z.listen) if (l.schema !== 'einfach') for (const e of l.eintraege) if (normalform(e.name) === key) e.name = neuerName;
@@ -372,12 +440,13 @@ export function setzeSchreibweise(z, name) {
   for (const l of z.listen) if (l.schema !== 'einfach') for (const e of l.eintraege) if (normalform(e.name) === k) e.name = n;
   return n;
 }
-export function neueVorgabe(z, name, abt, menge) {
+export function neueVorgabe(z, name, abt, menge, auch) {
   const n = ersteGross(String(name ?? '').trim());
   const k = katalogSchluessel(z.katalog, n);
   if (!k) return { art: 'leer' };
   if (z.katalog[k]) return { art: 'vorhanden', name: z.katalog[k].name };
-  z.katalog[k] = { name: n, abt: abt || null, menge: String(menge ?? '').trim(), n: 0 };
+  const namen = saubereNamen(auch, n);
+  z.katalog[k] = { name: n, abt: abt || null, menge: String(menge ?? '').trim(), n: 0, ...(namen.length ? { auch: namen } : {}) };
   return { art: 'ok', key: k };
 }
 export function loescheVorgabe(z, key) { delete z.katalog[key]; }
@@ -385,12 +454,12 @@ export function loescheVorgabe(z, key) { delete z.katalog[key]; }
 // Abteilung eines Eintrags: eine eigene Abteilung am Eintrag (z. B. „Leberwurst von der Theke“) geht vor der Abteilung der Vorgabe
 export function abtDesEintrags(z, e) {
   if (e.abt && abtIds(z).includes(e.abt)) return e.abt;
-  return z.katalog[normalform(e.name)]?.abt ?? null;
+  return z.katalog[katalogSchluessel(z.katalog, e.name)]?.abt ?? null;
 }
 // Nur für diesen Eintrag eine andere Abteilung als in der Vorgabe wählen („“ oder die Abteilung der Vorgabe = wieder der Vorgabe folgen).
 // Die Vorgabe merkt sich die weiteren Abteilungen, damit sie bei den Vorschlägen als Varianten angeboten werden.
 export function setzeEintragAbt(z, e, abt) {
-  const kat = z.katalog[normalform(e.name)];
+  const kat = z.katalog[katalogSchluessel(z.katalog, e.name)];
   if (!abt || abt === kat?.abt) { delete e.abt; return; }
   e.abt = abt;
   if (kat) kat.weitere = [...new Set([...(kat.weitere ?? []), abt])];
@@ -413,6 +482,7 @@ export function merkeWeitereAbt(z, name, abts) {
 export function setzeAbteilung(z, name, abt) {
   const kat = katalogEintrag(z, name);
   kat.abt = abt || null;
+  if (kat.weitere) { kat.weitere = kat.weitere.filter(a => a !== kat.abt); if (!kat.weitere.length) delete kat.weitere; }
   delete kat.neu;
 }
 
@@ -667,7 +737,7 @@ export function loescheEndgueltig(z, listeId, blockId) {
 
 // ---------- Vorgabenliste ein-/ausspielen ----------
 
-export const katalogListe = z => Object.values(z.katalog).map(({ name, abt, menge }) => ({ name, abt, menge: menge || undefined })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+export const katalogListe = z => Object.values(z.katalog).map(({ name, abt, menge, auch }) => ({ name, abt, menge: menge || undefined, auch: auch?.length ? auch : undefined })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
 // Ergänzt die Vorgabenliste; Vorhandenes bleibt, nur eine fehlende Abteilung wird nachgetragen
 export function importiereKatalog(z, liste) {
   let neu = 0, ergaenzt = 0;
@@ -676,7 +746,7 @@ export function importiereKatalog(z, liste) {
     const k = katalogSchluessel(z.katalog, x.name);
     if (!k) continue;
     const abt = abtIds(z).includes(x.abt) ? x.abt : null;
-    if (!z.katalog[k]) { z.katalog[k] = { name: String(x.name).trim(), abt, menge: x.menge ?? '', n: 0 }; neu++; }
+    if (!z.katalog[k]) { const auch = saubereNamen(x.auch, x.name); z.katalog[k] = { name: String(x.name).trim(), abt, menge: x.menge ?? '', n: 0, ...(auch.length ? { auch } : {}) }; neu++; }
     else if (!z.katalog[k].abt && abt) { z.katalog[k].abt = abt; delete z.katalog[k].neu; ergaenzt++; }
   }
   return { neu, ergaenzt };

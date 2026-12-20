@@ -7,7 +7,7 @@ import { startZustand, startCloud } from './einkauf-start.js';
 import { speicher } from './speicher.js';
 import { testStarten, testFortsetzen, testGemerkt, testBeenden } from './einkauf-test.js';
 import { abtWahlOeffnen } from './einkauf-abtwahl.js';
-import { vorratHinweis, vorratTreffer, rotierDialog } from './vorrat-ui.js';
+import { vorratHinweis, vorratTreffer, rotierDialog, vorratUmbenennen } from './vorrat-ui.js';
 import { ABTGRIFF } from './icons.js';
 
 E.setzeErkennung(sprache()); // Mengen und Abteilungen nach der Sprache der App erkennen (Sprachwechsel lädt neu)
@@ -318,9 +318,11 @@ function vorschlagHtml(text = ui.text, frage = ui.frage, praefix = '') {
   if (frage?.abtWahl) { // „Leberwurst in anderer Abteilung“: Abteilung wählen und hinzufügen
     const va = E.vorgabeVarianten(Z, E.katalogSchluessel(Z.katalog, frage.name));
     const opt = abtAuswahl(liste).filter(a => !va.includes(a)).map(a => [a, abtName(a)]);
+    if (va.length) opt.unshift(['', t('einkauf.abteilung') + ' …']); // bekanntes Produkt: erst bewusst wählen, sonst zieht es nirgendwohin um
     const tipp = va.length ? null : E.abteilungVorschlag(frage.name); // neues Produkt: die automatisch erkannte Abteilung vorauswählen
     return `<div class="ek-frage"><p>${esc(t('einkauf.abtWelche', { name: frage.name }))}</p>
       <select id="${praefix ? 'ekNAbtWahl' : 'ekAbtWahl'}" aria-label="${esc(t('einkauf.abteilung'))}">${optionen(opt, opt.some(o => o[0] === tipp) ? tipp : opt[0]?.[0] ?? '')}</select>
+      ${va.length ? `<label class="schalter ek-klein"><input type="checkbox" id="ekAbtDazu"> ${esc(t('einkauf.abtBleibt'))}</label>` : ''}
       <div class="knoepfe"><button type="button" class="sek klein" data-ek="${ak('abtWahlNein')}">${esc(t('app.abbrechen'))}</button>
       <button type="button" class="prim klein" data-ek="${ak('abtWahlOk')}">＋ ${esc(t('einkauf.hinzufuegen'))}</button></div></div>`;
   }
@@ -488,7 +490,7 @@ const sortAbt = ids => [...ids].sort((a, b) => (a === 'sonstiges') - (b === 'son
 const alleAbt = () => sortAbt(E.abtIds(Z));
 // Abteilungs-Feld in einem Dialog: ein Knopf, der die eigene Auswahlliste öffnet. „value“ wie bei einem Auswahlfeld.
 const abtFeld = (attribute, wert, leerText) => `<button type="button" class="ek-abtfeld" ${attribute} data-ek="abtFeld" data-leer="${esc(leerText)}" value="${esc(wert)}">${esc(wert ? abtName(wert) : leerText)}</button>`;
-const artName = a => t('einkauf.art' + ({ supermarkt: 'Super', wochenmarkt: 'Wochenmarkt', apotheke: 'Apotheke', drogerie: 'Drogerie', baumarkt: 'Bau' }[a] ?? 'Super'));
+const artName = a => t('einkauf.art' + ({ supermarkt: 'Super', wochenmarkt: 'Wochenmarkt', metzger: 'Metzger', apotheke: 'Apotheke', drogerie: 'Drogerie', baumarkt: 'Bau' }[a] ?? 'Super'));
 // Abteilungen für Auswahllisten: nur die zur Art der Liste passenden, alphabetisch; „Sonstiges“ am Ende (mit „auch“ = zusätzlich eine bereits gesetzte Abteilung)
 const abtAuswahl = (liste, auch = null) => {
   const l = E.abtVonArt(Z, E.artVon(liste));
@@ -510,11 +512,11 @@ function vorgabenListeHtml() {
   const passtFilter = v => !dz.filter || (dz.filter === '__keine' ? !v.abt : dz.filter === '__selten' ? (v.n ?? 0) <= 1 : v.abt === dz.filter);
   const abc = (a, b) => a[1].name.localeCompare(b[1].name, locale());
   const alle = Object.entries(Z.katalog)
-    .filter(([schl, v]) => (!k || schl.includes(k)) && passtFilter(v))
+    .filter(([schl, v]) => (!k || schl.includes(k) || v.auch?.some(a => E.normalform(a).includes(k))) && passtFilter(v))
     .sort(dz.sort === 'selten' ? (a, b) => (a[1].n ?? 0) - (b[1].n ?? 0) || abc(a, b) : dz.sort === 'oft' ? (a, b) => (b[1].n ?? 0) - (a[1].n ?? 0) || abc(a, b) : abc);
   const max = 60;
   if (!alle.length) return `<p class="leise">${esc(t('einkauf.vorgabenNichts'))}</p>`;
-  return `<ul class="ek-vliste">${alle.slice(0, max).map(([schl, v]) => `<li><button type="button" class="ek-vzeile" data-ek="vorgabeWahl" data-key="${esc(schl)}"><span class="ek-name">${esc(v.name)}</span>${v.menge ? `<span class="ek-menge">${esc(v.menge)}</span>` : ''}<span class="ek-anz" title="${esc(t('einkauf.vorgabeAnzahlTitel'))}">${v.n ?? 0}×</span><span class="ek-pfad">${esc(v.abt ? abtName(v.abt) : t('einkauf.abtUnbekannt'))}</span></button></li>`).join('')}</ul>
+  return `<ul class="ek-vliste">${alle.slice(0, max).map(([schl, v]) => `<li><button type="button" class="ek-vzeile" data-ek="vorgabeWahl" data-key="${esc(schl)}"><span class="ek-name">${esc(v.name)}</span>${v.menge ? `<span class="ek-menge">${esc(v.menge)}</span>` : ''}<span class="ek-anz" title="${esc(t('einkauf.vorgabeAnzahlTitel'))}">${v.n ?? 0}×</span><span class="ek-pfad">${esc(v.abt ? abtName(v.abt) : t('einkauf.abtUnbekannt'))}${v.auch?.length ? esc(' · = ' + v.auch.join(', ')) : ''}</span></button></li>`).join('')}</ul>
     ${alle.length > max ? `<p class="leise">${esc(t('einkauf.vorgabenMehr', { n: alle.length - max }))}</p>` : ''}`;
 }
 
@@ -597,6 +599,7 @@ function vorgabeDialog(key) {
     <div class="feldzeile"><label for="ekVAbt">${esc(t('einkauf.abteilung'))}</label>${abtFeld('id="ekVAbt"', v?.abt ?? '', t('einkauf.abtUnbekannt'))}</div>
     ${v ? `<div class="feldzeile"><label for="ekVWeitere">${esc(t('einkauf.abtWeitere'))}</label><span class="chips">${E.vorgabeVarianten(Z, key).filter(a => a !== v.abt).map(a => `<button type="button" class="chip" data-ek="vorgabeWeitereWeg" data-abt="${esc(a)}" title="${esc(t('einkauf.weitereWeg'))}">${esc(abtName(a))} ✕</button>`).join('')}
       ${abtFeld('id="ekVWeitere"', '', '＋ ' + t('einkauf.weitereDazu'))}</span></div>` : ''}
+    <div class="feldzeile"><label for="ekVAuch">${esc(t('einkauf.vorgabeAuch'))}</label><textarea id="ekVAuch" rows="2" placeholder="${esc(t('einkauf.vorgabeAuchBeispiel'))}" autocomplete="off">${esc((v?.auch ?? []).join('\n'))}</textarea></div>
     <div class="feldzeile"><label for="ekVMenge">${esc(t('einkauf.vorgabeMenge'))}</label><input id="ekVMenge" value="${esc(v?.menge ?? '')}" placeholder="${esc(t('einkauf.mengeBeispiel'))}" autocomplete="off"></div>
     ${v ? `<p class="leise">${esc(t('einkauf.vorgabeBenutzt', { n: v.n ?? 0, wann: v.zuletzt ? new Date(v.zuletzt).toLocaleDateString(locale()) : '–' }))}</p>` : ''}
     <p id="ekVFehler" class="leise" role="alert"></p>
@@ -609,8 +612,8 @@ function eintragDialog(id) {
   const liste = aktuelleListe();
   const e = liste.eintraege.find(x => x.id === id);
   if (!e) return;
-  dz = { art: 'eintrag', id };
-  const katAbt = Z.katalog[E.normalform(e.name)]?.abt ?? null;
+  dz = { art: 'eintrag', id, abtAlt: e.abt ?? '' };
+  const katAbt = Z.katalog[E.katalogSchluessel(Z.katalog, e.name)]?.abt ?? null;
   dialog(`<h2>${esc(t('einkauf.eintragBearbeiten'))}</h2>
     <div class="feldzeile"><label for="ekEName">${esc(t('einkauf.name'))}</label><input id="ekEName" value="${esc(e.name)}" autocomplete="off"></div>
     <div class="reihe"><div style="flex:1"><label for="ekEMenge">${esc(t('einkauf.menge'))}</label><input id="ekEMenge" value="${esc(e.menge)}" placeholder="${esc(t('einkauf.mengeBeispiel'))}" autocomplete="off"></div>
@@ -618,7 +621,7 @@ function eintragDialog(id) {
     <div class="feldzeile"><label for="ekEGruppe">${esc(t('einkauf.gruppe'))}</label><select id="ekEGruppe">${optionen([...gruppenOptionen(liste).map(([w, n]) => [w, w ? E.blockPfad(liste, w).join(' › ') : n]), ['__neu', '＋ ' + t('einkauf.neueGruppe') + ' …']], e.block ?? '')}</select></div>
     <div class="feldzeile" id="ekENeuGruppeZeile" hidden><label for="ekENeuGruppe">${esc(t('einkauf.neueGruppe'))}</label><input id="ekENeuGruppe" placeholder="${esc(t('einkauf.gruppeBeispiel'))}" autocomplete="off" autocapitalize="sentences"></div>
     ${einfach(liste) ? '' : `<div class="feldzeile"><label for="ekEAbt" title="${esc(t('einkauf.abtHinweis'))}">${esc(t('einkauf.abteilung'))}</label>${abtFeld(`id="ekEAbt" title="${esc(t('einkauf.abtHinweis'))}"`, e.abt ?? '', katAbt ? t('einkauf.abtWieVorgabe', { abt: abtName(katAbt) }) : t('einkauf.abtUnbekannt'))}</div>
-    ${katAbt ? `<label class="schalter ek-klein"><input type="checkbox" id="ekEAbtAlle"> ${esc(t('einkauf.abtFuerAlle'))}</label>` : ''}`}
+    ${katAbt ? `<label class="schalter ek-klein"><input type="checkbox" id="ekEAbtDazu"> ${esc(t('einkauf.abtBleibt'))}</label>` : ''}`}
     <label class="schalter"><input type="checkbox" id="ekEPruefen"${e.pruefen ? ' checked' : ''}> ${esc(t('einkauf.pruefenFeld'))}</label>
     <div class="knoepfe"><button type="button" class="sek" data-ek="eintragAbhaken">${esc(t('einkauf.entfernen'))}</button>
     <button type="button" class="sek" data-ek="schliessen">${esc(t('app.abbrechen'))}</button><button type="button" class="prim" data-ek="eintragSpeichern">${esc(t('einkauf.speichern'))}</button></div>`);
@@ -696,6 +699,22 @@ function abtFeldKlick(feld) {
     wert: feld.value, leer,
     ids: () => weitere ? alleAbt().filter(a => a !== $('#ekVAbt').value && !E.vorgabeVarianten(Z, dz.key).includes(a)) : alleAbt(),
     wahl: setzeFeld,
+  });
+}
+
+const nochOffen = name => Z.listen.some(l => !einfach(l) && l.eintraege.some(x => !x.erledigt && E.vergleich(x.name) === E.vergleich(name)));
+
+// Nach dem Umbenennen: Soll der alte Name (meist ein Tippfehler) aus den Vorschlägen verschwinden?
+function fragAltenNamen(altKey, neuerName) {
+  const alt = Z.katalog[altKey];
+  if (!alt) return;
+  H.bestaetige(t('einkauf.altNameTitel'), `<p>${esc(t('einkauf.altNameText', { name: alt.name, neu: neuerName }))}</p>`, t('einkauf.altNameWeg')).then(ja => {
+    const jetzt = Z.katalog[altKey], neuKey = E.katalogSchluessel(Z.katalog, neuerName);
+    if (!ja || !jetzt || neuKey === altKey || !Z.katalog[neuKey]) return;
+    for (const l of Z.listen) if (!einfach(l)) for (const x of l.eintraege) if (E.normalform(x.name) === altKey) x.name = Z.katalog[neuKey].name;
+    E.loescheVorgabe(Z, altKey);
+    if (!einkaufTest()) vorratUmbenennen(altKey, jetzt.name, neuKey, Z.katalog[neuKey].name);
+    speichere(); neuListe();
   });
 }
 
@@ -863,12 +882,13 @@ function abtBereichHtml() {
   if (!alle.length) return '';
   const tipp = va.length ? null : E.abteilungVorschlag(name); // neues Produkt: automatisch erkannte Abteilung vorauswählen
   let w = dz.abtWerte.filter(a => alle.includes(a));
-  if (!w.length) w = [alle.includes(tipp) ? tipp : alle[0]];
-  if (w.length < alle.length) w.push('');
+  if (!w.length) w = [va.length ? '' : alle.includes(tipp) ? tipp : alle[0]]; // bekanntes Produkt: nichts vorauswählen
+  if (w[0] && w.length < alle.length) w.push('');
   dz.abtWerte = w;
   const sel = w.map((wert, i) => abtFeld(`data-i="${i}" aria-label="${esc(i ? t('einkauf.abtWeitereOpt') : t('einkauf.abteilung'))}"`, wert, i ? t('einkauf.abtWeitereOpt') : t('einkauf.abteilung')).replace('class="ek-abtfeld"', 'class="ek-abtfeld ek-nabt"')).join('');
   return `<div class="ek-frage ek-nabtbox"><div class="ek-nabtkopf"><p>${esc(name ? t('einkauf.abtWelche', { name }) : t('einkauf.abtWelcheKurz'))}</p>
-    <button type="button" class="sek klein" data-ek="nAbtAus" aria-label="${esc(t('einkauf.abtNichtWaehlen'))}" title="${esc(t('einkauf.abtNichtWaehlen'))}">✕</button></div>${sel}</div>`;
+    <button type="button" class="sek klein" data-ek="nAbtAus" aria-label="${esc(t('einkauf.abtNichtWaehlen'))}" title="${esc(t('einkauf.abtNichtWaehlen'))}">✕</button></div>${sel}
+    ${va.length ? `<label class="schalter ek-klein"><input type="checkbox" id="ekNAbtDazu"${dz.abtDazu ? ' checked' : ''}> ${esc(t('einkauf.abtBleibt'))}</label>` : ''}</div>`;
 }
 const neuDialogAbt = () => { const e = $('#ekNAbt'); if (e && dz?.art === 'neu') e.innerHTML = abtBereichHtml(); };
 
@@ -936,14 +956,16 @@ function neuDialogAdd(text, abtWahl = '') {
   // Gewählte Abteilungen: die erste gilt für den Eintrag, weitere werden nur in der Vorgabe gemerkt (ein Eintrag auf der Liste)
   const abts = dz.abtAn && !abtWahl ? dz.abtWerte.filter(Boolean) : [];
   const kk = E.katalogSchluessel(Z.katalog, E.parseMenge(text).name), snap = Z.katalog[kk] ? JSON.stringify(Z.katalog[kk]) : null; // für „Rückgängig“
-  const r = legeAn(text, dz.block, abtWahl || abts[0] || dz.abt, { menge: $('#ekNMenge').value.trim(), notiz: $('#ekNNotiz').value.trim(), pruefen: $('#ekNPruefen').checked, weitere: abts.slice(1) });
+  // Für ein bekanntes Produkt eine andere Abteilung gewählt: es zieht um, außer die bisherige soll bleiben
+  if (abts.length && !einfach(aktuelleListe()) && Z.katalog[kk] && !$('#ekNAbtDazu')?.checked) { E.setzeAbteilung(Z, Z.katalog[kk].name, abts[0]); speichere(); neuListe(); }
+  const r = legeAn(text, dz.block, abtWahl || abts[0] || dz.abt, { menge: $('#ekNMenge').value.trim(), notiz: $('#ekNNotiz').value.trim(), pruefen: $('#ekNPruefen').checked, weitere: abts });
   dz.frage = null;
   dz.vorrat = r.art === 'neu' ? vorratText(r.eintrag.name) : '';
   if (r.art === 'schon') { dz.hinweis = t('einkauf.schonDa', { name: r.eintrag.name }); }
   else if (r.art === 'neu') {
     dz.neu.push(r.eintrag.name); dz.rueck.push({ id: r.eintrag.id, k: kk, snap }); dz.hinweis = '';
     feld.value = ''; dz.text = ''; $('#ekNMenge').value = ''; $('#ekNNotiz').value = ''; $('#ekNPruefen').checked = false;
-    dz.abtAn = false; dz.abtWerte = [];
+    dz.abtAn = false; dz.abtWerte = []; dz.abtDazu = false;
   }
   neuInfo(); neuZuKnopf(); neuDialogVorschlaege(); neuDialogAbt(); feld.focus();
 }
@@ -1108,17 +1130,33 @@ function klick(ev) {
       const wahl = $('#ekEAbt')?.value; // in einfachen Listen gibt es keine Abteilung
       const alt = e.name;
       const gross = name.charAt(0).toLocaleUpperCase('de') + name.slice(1);
+      let alterName = null; // nach dem Umbenennen: diesen Namen zum Entfernen anbieten
       if (E.normalform(name) === E.normalform(alt)) { // nur die Schreibweise geändert (Groß-/Kleinschreibung, Leerzeichen)
         if (einfach(liste)) e.name = gross; else E.setzeSchreibweise(Z, name);
-      } else e.name = einfach(liste) ? gross : E.katalogEintrag(Z, name).name;
+      } else if (einfach(liste)) e.name = gross;
+      else {
+        const altKey = E.katalogSchluessel(Z.katalog, alt), altVorgabe = Z.katalog[altKey], altAbt = E.abtDesEintrags(Z, e);
+        const gabEs = !!Z.katalog[E.katalogSchluessel(Z.katalog, name)];
+        const kat = E.katalogEintrag(Z, name);
+        e.name = kat.name;
+        if (!gabEs) { // meist ein berichtigter Tippfehler: Abteilung und Menge mitnehmen
+          if (altAbt) { kat.abt = altAbt; delete kat.neu; }
+          if (altVorgabe?.menge && !kat.menge) kat.menge = altVorgabe.menge;
+        }
+        if (wahl === dz.abtAlt) delete e.abt;
+        if (altVorgabe && altVorgabe !== kat && E.vergleich(altVorgabe.name) === E.vergleich(alt) && (altVorgabe.n ?? 0) <= 1 && !nochOffen(alt)) alterName = altKey;
+      }
       e.menge = $('#ekEMenge').value.trim(); e.notiz = $('#ekENotiz').value.trim(); e.block = gruppe;
       if ($('#ekEPruefen').checked) e.pruefen = true; else delete e.pruefen;
-      if (wahl !== undefined) {
-        const kat = Z.katalog[E.normalform(e.name)];
-        if (!kat?.abt || $('#ekEAbtAlle')?.checked) { E.setzeAbteilung(Z, e.name, wahl); delete e.abt; } // für alle (und wenn die Vorgabe noch keine Abteilung hat)
-        else E.setzeEintragAbt(Z, e, wahl); // nur für diesen Eintrag
+      if (wahl !== undefined && wahl !== dz.abtAlt) {
+        const kat = Z.katalog[E.katalogSchluessel(Z.katalog, e.name)];
+        if (!wahl) delete e.abt;
+        else if (kat?.abt && ($('#ekEAbtDazu')?.checked || kat.weitere?.includes(wahl))) E.setzeEintragAbt(Z, e, wahl); // nur dieser Eintrag, die bisherige Abteilung bleibt
+        else { E.setzeAbteilung(Z, e.name, wahl); delete e.abt; } // das Produkt zieht um
       }
-      schliesse(); speichere(); neuListe(); break;
+      schliesse(); speichere(); neuListe();
+      if (alterName) fragAltenNamen(alterName, e.name);
+      break;
     }
     case 'eintragAbhaken': {
       const e = E.abhaken(liste, dz.id);
@@ -1134,7 +1172,16 @@ function klick(ev) {
     case 'neuAnlegen': { const f = ui.frage; ui.frage = null; fuegeEin(f.text); break; }
     case 'andereAbt': ui.frage = { abtWahl: true, name: d.name, text: ui.text }; neuVorschlag(); break;
     case 'abtWahlNein': ui.frage = null; neuVorschlag(); break;
-    case 'abtWahlOk': { const f = ui.frage, a = $('#ekAbtWahl')?.value || null; ui.frage = null; fuegeEin(f.text, ui.block, a); break; }
+    case 'abtWahlOk': {
+      const f = ui.frage, a = $('#ekAbtWahl')?.value || null, dazu = !!$('#ekAbtDazu')?.checked;
+      ui.frage = null;
+      const bekannt = Z.katalog[E.katalogSchluessel(Z.katalog, E.parseMenge(f.text).name)];
+      if (a && bekannt) { // bekanntes Produkt: es zieht um, außer die bisherige Abteilung soll bleiben
+        if (dazu) E.merkeWeitereAbt(Z, bekannt.name, [a]); else E.setzeAbteilung(Z, bekannt.name, a);
+        speichere();
+      }
+      fuegeEin(f.text, ui.block, a); break;
+    }
     case 'ladenReihe': ladenDialog(false); break;
     case 'ladenHoch': case 'ladenRunter': {
       const i = +d.i, j = d.ek === 'ladenHoch' ? i - 1 : i + 1;
@@ -1203,9 +1250,13 @@ function klick(ev) {
       break;
     }
     case 'vorgabeSpeichern': {
-      const werte = { name: $('#ekVName').value, abt: $('#ekVAbt').value, menge: $('#ekVMenge').value };
+      const auch = ($('#ekVAuch')?.value ?? '').split(/[\n;]/).map(s => s.trim()).filter(Boolean);
+      const werte = { name: $('#ekVName').value, abt: $('#ekVAbt').value, menge: $('#ekVMenge').value, auch };
       if (!E.normalform(werte.name)) { $('#ekVName').focus(); break; }
-      const r = dz.key ? E.aendereVorgabe(Z, dz.key, werte) : E.neueVorgabe(Z, werte.name, werte.abt, werte.menge);
+      const konflikt = E.namenKonflikt(Z, dz.key, auch);
+      if (konflikt) { $('#ekVFehler').textContent = t('einkauf.vorgabeNameVergeben', konflikt); break; }
+      const altName = dz.key ? Z.katalog[dz.key]?.name : null;
+      const r = dz.key ? E.aendereVorgabe(Z, dz.key, werte) : E.neueVorgabe(Z, werte.name, werte.abt, werte.menge, auch);
       if (r.art === 'vorhanden') { $('#ekVFehler').textContent = t('einkauf.vorgabeSchonDa', { name: r.name }); break; }
       const nk = dz.key && Z.katalog[r.key];
       if (nk) { // weitere Abteilung dazu; die Hauptabteilung steht nie in „weitere“
@@ -1213,6 +1264,7 @@ function klick(ev) {
         nk.weitere = [...new Set([...(nk.weitere ?? []), ...(w ? [w] : [])])].filter(a => a !== nk.abt);
         if (!nk.weitere.length) delete nk.weitere;
       }
+      if (altName && !einkaufTest() && Z.katalog[r.key].name !== altName) vorratUmbenennen(dz.key, altName, r.key, Z.katalog[r.key].name);
       speichere(); neuListe(); vorgabenDialog(); break;
     }
     case 'vorgabeLoeschen': {
@@ -1477,12 +1529,12 @@ function wechsleAbteilung(id, name, abt) {
   const liste = aktuelleListe();
   const e = liste?.eintraege.find(x => x.id === id);
   if (!e) return;
-  const alt = Z.katalog[E.normalform(e.name)]?.abt ?? null, eigene = e.abt;
+  const k = E.katalogSchluessel(Z.katalog, e.name), vorher = Z.katalog[k] ? JSON.stringify(Z.katalog[k]) : null, eigene = e.abt;
   delete e.abt; // das Ziehen gilt für das Produkt insgesamt (Vorgabenliste)
   E.setzeAbteilung(Z, e.name, abt);
   speichere(); neuListe();
   toast(t('einkauf.abtGeaendert', { name: e.name, abt: abtName(abt) }), t('einkauf.zurueck'), () => {
-    E.setzeAbteilung(Z, e.name, alt); if (eigene) e.abt = eigene; speichere(); neuListe();
+    if (vorher) Z.katalog[k] = JSON.parse(vorher); else E.setzeAbteilung(Z, e.name, null); if (eigene) e.abt = eigene; speichere(); neuListe();
   });
 }
 

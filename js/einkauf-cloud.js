@@ -43,11 +43,11 @@ export function erzeugeEinkaufCloud({ fb, db, hausRef, ich, bei, meldeFehler }) 
   function sende(ops) {
     const schritte = [];
     const meta = {};
-    for (const { k, daten, weg } of ops) {
+    for (const { k, daten, weg, fehlt } of ops) {
       const id = k.slice(2);
       if (k.startsWith('l/')) schritte.push(b => (weg ? b.delete(fb.doc(listenRef, id)) : b.set(fb.doc(listenRef, id), daten)));
       else if (k.startsWith('e/')) schritte.push(b => (weg ? b.delete(fb.doc(eintraegeRef, id)) : b.set(fb.doc(eintraegeRef, id), daten)));
-      else if (k.startsWith('k/')) (meta.katalog ??= {})[id] = weg ? fb.deleteField() : daten;
+      else if (k.startsWith('k/')) (meta.katalog ??= {})[id] = weg ? fb.deleteField() : fehlt ? { ...daten, ...Object.fromEntries(fehlt.map(f => [f, fb.deleteField()])) } : daten;
       else if (k === 'laeden') meta.laeden = daten;
       else if (k === 'abtListe') meta.abtListe = weg ? fb.deleteField() : daten;
     }

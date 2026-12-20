@@ -50,6 +50,16 @@ const standardOrt = () => orte().find(o => alleFassungen('vorrat.standardOrt').s
 const ortAuswahl = () => [...new Set([standardOrt(), ...orte()])].sort((a, b) => a.localeCompare(b, locale()));
 const ortKnoepfe = () => ortAuswahl().map(o => `<button type="button" class="sek klein" data-aktion="vr-ort" data-wert="${esc(o)}">${esc(o)}</button>`).join('');
 
+// Eine Vorgabe wurde umbenannt oder ersetzt: verknüpfte und gleichnamige Artikel ziehen mit
+export function vorratUmbenennen(altKey, altName, neuKey, neuName) {
+  const v = speicher.vorrat;
+  for (const a of v?.daten() ?? []) {
+    const gleich = normalform(a.name) === normalform(altName);
+    if (a.vorgabe !== altKey && !(gleich && !a.vorgabe)) continue;
+    v.aendere(a.id, { vorgabe: neuKey, ...(gleich ? { name: neuName } : {}) });
+  }
+}
+
 // Für die Einkaufsliste: was von einem gerade eingetragenen Artikel noch im Vorrat liegt („“ = nichts oder noch nicht geladen)
 export function vorratHinweis(name) {
   const treffer = imVorrat(daten() ?? [], name, vorgabenListe());

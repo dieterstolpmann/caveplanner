@@ -101,7 +101,7 @@ export default {
       <h3>Abteilungen und Läden</h3>
       <p>In der Abteilungsauswahl legst du oben eine neue an. Mit dem Stift benennst du um, dort findest du auch den Mülleimer zum Löschen. Bei Supermarkt-Listen wählst du im Rundgang den Laden und änderst mit ⇅ die Reihenfolge der Abteilungen.</p>
       <h3>Mehr</h3>
-      <p>Unter <b>⋯</b> findest du zum Beispiel „Liste bearbeiten“, „Archiv“, „Liste einfügen (Text)“ und „Vorgaben bearbeiten“. Vorgaben sind die bekannten Produkte mit Abteilung und Menge. Vorgaben und Abteilungen erreichst du auch im Menü. Die Liste funktioniert auch ohne Netz und gleicht sich später ab.</p>`,
+      <p>Unter <b>⋯</b> findest du zum Beispiel „Liste bearbeiten“, „Archiv“, „Liste einfügen (Text)“ und „Vorgaben bearbeiten“. Vorgaben sind die bekannten Produkte mit Abteilung und Menge. Unter „Auch bekannt als“ gibst du ihnen weitere Namen: Tippst du „Garnelen“, kommt dann „Shrimps“ auf die Liste. Wählst du für ein Produkt eine andere Abteilung, zieht es um; mit dem Häkchen „Gibt es auch weiterhin in der bisherigen Abteilung“ bleibt es in beiden. Vorgaben und Abteilungen erreichst du auch im Menü. Die Liste funktioniert auch ohne Netz und gleicht sich später ab.</p>`,
   },
   en: {
     'hilfe.titel': 'Help',
@@ -162,7 +162,7 @@ export default {
       <h3>Departments and stores</h3>
       <p>In the department selection you create a new one at the top. With the pencil you rename, and there you also find the bin to delete. For supermarket lists you choose the store in the tour and change the order of departments with ⇅.</p>
       <h3>More</h3>
-      <p>Under <b>⋯</b> you find, for example, “Edit list”, “Archive”, “Paste a list (text)” and “Edit presets”. Presets are the known products with department and quantity. Presets and departments are also reachable in the menu. The list works without a network and catches up later.</p>`,
+      <p>Under <b>⋯</b> you find, for example, “Edit list”, “Archive”, “Paste a list (text)” and “Edit presets”. Presets are the known products with department and quantity. Under “Also known as” you give them further names: type “prawns” and “Shrimps” goes on the list. If you choose another department for a product, it moves there; tick “Still available in the previous department too” to keep both. Presets and departments are also reachable in the menu. The list works without a network and catches up later.</p>`,
     'hilfe.text.muell': `
       <h3>Ticking off</h3>
       <p>Tap the circle at <b>Put out</b> as soon as the bin or bag is outside. This works at the earliest three days before collection. After that the spot shows <b>Brought in</b>, which can be ticked from the collection day. If a collection is not worth it, choose <b>Not needed</b>. Tapped by mistake? The small arrow ↶ takes the tick back after a question, also other people’s.</p>

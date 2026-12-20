@@ -61,7 +61,15 @@ export function momentaufnahme(z) {
 // Was ist neu oder geändert (daten), was ist weg (weg: true)?
 export function unterschied(alt, neu) {
   const ops = [];
-  for (const [k, v] of neu) if (alt.get(k)?.s !== v.s) ops.push({ k, daten: v.daten });
+  for (const [k, v] of neu) {
+    const vorher = alt.get(k);
+    if (vorher?.s === v.s) continue;
+    const op = { k, daten: v.daten };
+    // Vorgaben werden in der Datenbank zusammengeführt („merge“): was weggefallen ist, muss ausdrücklich gelöscht werden
+    const fehlt = k.startsWith('k/') && vorher ? Object.keys(vorher.daten).filter(f => !(f in v.daten)) : [];
+    if (fehlt.length) op.fehlt = fehlt;
+    ops.push(op);
+  }
   for (const k of alt.keys()) if (!neu.has(k)) ops.push({ k, weg: true });
   return ops;
 }
