@@ -8,7 +8,7 @@ export const SORTEN = ['restmuell', 'papier', 'glas', 'gelb', 'bio', 'schrott', 
 export const MIT_HAKEN = new Set(['restmuell', 'papier', 'glas', 'gelb', 'bio']); // die anderen sind nur Termine
 export const RUECKBLICK = 5; // so viele Tage bleibt Vergangenes sichtbar
 export const RAUS_AB = 3; // frühestens so viele Tage vor der Leerung darf rausgestellt werden (so weit reichen auch die Karten)
-export const FERTIG_BIS = 1; // nach „Reingeholt“ bleibt die Karte bis zum Ende dieses Tages nach dem Abhaken
+export const FERTIG_BIS = 1; // so viele Tage bleibt Erledigtes noch stehen: nach „Reingeholt“ bzw. bei „Nicht nötig“ nach dem Termin
 export const INKLUSIVE = 6; // Restmüll-Leerungen je Jahr, die im Preis stecken (im Menü änderbar)
 
 export const schluessel = t => t.d + '_' + t.s;
@@ -74,8 +74,8 @@ export function mischeTermine(alt, neu) {
 
 // „raus, aber noch nicht rein“ bleibt stehen, egal wie alt
 const haengt = (t, h) => MIT_HAKEN.has(t.s) && !!h?.raus && !h.rein;
-// reingeholt: nur noch bis zum Ende des nächsten Tages nach dem Abhaken
-const abgelaufen = (h, heute) => !!h?.rein && heute > plusTage(h.rein.am.slice(0, 10), FERTIG_BIS);
+// Erledigtes verschwindet: reingeholt am Ende des Tages nach dem Abhaken, „nicht nötig“ am Ende des Tages nach dem Termin
+const erledigtAm = (t, h) => h?.rein ? h.rein.am.slice(0, 10) : h?.nicht && !h.raus ? t.d : null;
 
 export function aufteilen(termine, haken, heute) {
   const ab = plusTage(heute, -RUECKBLICK);
@@ -85,7 +85,7 @@ export function aufteilen(termine, haken, heute) {
   for (const t of ordne(termine)) {
     const h = haken[schluessel(t)];
     if (t.d > bis && !(h?.raus || h?.nicht)) spaeter.push(t); // ein schon gesetzter Haken bleibt erreichbar
-    else if (h?.rein ? !abgelaufen(h, heute) : t.d >= ab || haengt(t, h)) aktuell.push(t);
+    else if (erledigtAm(t, h) ? heute <= plusTage(erledigtAm(t, h), FERTIG_BIS) : t.d >= ab || haengt(t, h)) aktuell.push(t);
   }
   return { aktuell, spaeter };
 }
