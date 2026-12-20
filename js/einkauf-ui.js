@@ -390,14 +390,14 @@ const alles = () => { speichere(); H.neuZeichnen(); };
 
 // ---------- Hinweis unten mit „Rückgängig“ ----------
 
-function toast(text, aktionText, aktion) {
+function toast(text, aktionText, aktion, sek = 8) {
   let el = $('#ekToast');
   if (!el) { el = document.createElement('div'); el.id = 'ekToast'; el.className = 'ek-toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.innerHTML = `<span>${esc(text)}</span>${aktionText ? `<button type="button" data-ek="toastAktion">${esc(aktionText)}</button>` : ''}`;
   el._aktion = aktion;
   el.hidden = false;
   clearTimeout(ui.toastTimer);
-  ui.toastTimer = setTimeout(() => { el.hidden = true; }, 8000);
+  ui.toastTimer = setTimeout(() => { el.hidden = true; }, sek * 1000);
 }
 
 // ---------- Dialoge ----------
@@ -591,22 +591,22 @@ function abtLoeschenDialog(id) {
     <button type="button" class="gefahr" data-ek="abtLoeschenJa">${esc(t('einkauf.vorgabeLoeschen'))}</button></div>`);
 }
 
-function vorgabeDialog(key) {
+function vorgabeDialog(key, opt = {}) { // opt.ausNeu: aus dem Dialog „Neuer Eintrag“ geöffnet (danach geht es dorthin zurück, Speichern setzt den Artikel gleich auf die Liste)
   const v = key ? Z.katalog[key] : null;
   if (key && !v) return;
-  dz = { art: 'vorgabe', key, suche: dz?.suche ?? '', filter: dz?.filter ?? '', sort: dz?.sort ?? '' };
-  dialog(`<h2>${esc(v ? t('einkauf.vorgabeBearbeiten') : t('einkauf.vorgabeNeu'))}</h2>
-    <div class="feldzeile"><label for="ekVName">${esc(t('einkauf.name'))}</label><input id="ekVName" value="${esc(v?.name ?? '')}" autocomplete="off"></div>
+  dz = { art: 'vorgabe', key, suche: dz?.suche ?? '', filter: dz?.filter ?? '', sort: dz?.sort ?? '', ausNeu: opt.ausNeu ?? null };
+  dialog(`<h2>${esc(opt.ausNeu ? t(v ? 'einkauf.artikelAendern' : 'einkauf.artikelNeu') : v ? t('einkauf.vorgabeBearbeiten') : t('einkauf.vorgabeNeu'))}</h2>
+    <div class="feldzeile"><label for="ekVName">${esc(t('einkauf.name'))}</label><input id="ekVName" value="${esc(v?.name ?? opt.name ?? '')}" autocomplete="off"></div>
     <div class="feldzeile"><label for="ekVAbt">${esc(t('einkauf.abteilung'))}</label>${abtFeld('id="ekVAbt"', v?.abt ?? '', t('einkauf.abtUnbekannt'))}</div>
-    ${v ? `<div class="feldzeile"><label for="ekVWeitere">${esc(t('einkauf.abtWeitere'))}</label><span class="chips">${E.vorgabeVarianten(Z, key).filter(a => a !== v.abt).map(a => `<button type="button" class="chip" data-ek="vorgabeWeitereWeg" data-abt="${esc(a)}" title="${esc(t('einkauf.weitereWeg'))}">${esc(abtName(a))} ✕</button>`).join('')}
-      ${abtFeld('id="ekVWeitere"', '', '＋ ' + t('einkauf.weitereDazu'))}</span></div>` : ''}
+    <div class="feldzeile"><label for="ekVWeitere">${esc(t('einkauf.abtWeitere'))}</label><span class="chips">${v ? E.vorgabeVarianten(Z, key).filter(a => a !== v.abt).map(a => `<button type="button" class="chip" data-ek="vorgabeWeitereWeg" data-abt="${esc(a)}" title="${esc(t('einkauf.weitereWeg'))}">${esc(abtName(a))} ✕</button>`).join('') : ''}
+      ${abtFeld('id="ekVWeitere"', '', '＋ ' + t('einkauf.weitereDazu'))}</span></div>
     <div class="feldzeile"><label for="ekVAuch">${esc(t('einkauf.vorgabeAuch'))}</label><textarea id="ekVAuch" rows="2" placeholder="${esc(t('einkauf.vorgabeAuchBeispiel'))}" autocomplete="off">${esc((v?.auch ?? []).join('\n'))}</textarea></div>
-    <div class="feldzeile"><label for="ekVMenge">${esc(t('einkauf.vorgabeMenge'))}</label><input id="ekVMenge" value="${esc(v?.menge ?? '')}" placeholder="${esc(t('einkauf.mengeBeispiel'))}" autocomplete="off"></div>
+    <div class="feldzeile"><label for="ekVMenge">${esc(t('einkauf.vorgabeMenge'))}</label><input id="ekVMenge" value="${esc(v?.menge ?? opt.menge ?? '')}" placeholder="${esc(t('einkauf.mengeBeispiel'))}" autocomplete="off"></div>
     ${v ? `<p class="leise">${esc(t('einkauf.vorgabeBenutzt', { n: v.n ?? 0, wann: v.zuletzt ? new Date(v.zuletzt).toLocaleDateString(locale()) : '–' }))}</p>` : ''}
     <p id="ekVFehler" class="leise" role="alert"></p>
-    <div class="knoepfe">${v ? `<button type="button" class="gefahr" data-ek="vorgabeLoeschen">${esc(t('einkauf.vorgabeLoeschen'))}</button>` : ''}
-    <button type="button" class="sek" data-ek="vorgabenEditor">${esc(t('app.abbrechen'))}</button><button type="button" class="prim" data-ek="vorgabeSpeichern">${esc(t('einkauf.speichern'))}</button></div>`);
-  setTimeout(() => { if (!v) $('#ekVName')?.focus(); }, 50);
+    <div class="knoepfe">${v && !opt.ausNeu ? `<button type="button" class="gefahr" data-ek="vorgabeLoeschen">${esc(t('einkauf.vorgabeLoeschen'))}</button>` : ''}
+    <button type="button" class="sek" data-ek="vorgabeAbbruch">${esc(t('app.abbrechen'))}</button><button type="button" class="prim" data-ek="vorgabeSpeichern">${esc(t(opt.ausNeu ? 'einkauf.speichernHinzu' : 'einkauf.speichern'))}</button></div>`);
+  setTimeout(() => { if (!v && !opt.name) $('#ekVName')?.focus(); }, 50);
 }
 
 function eintragDialog(id) {
@@ -819,12 +819,20 @@ function fuegeEin(text, block = ui.block, abt = null) {
   ui.text = ''; ui.frage = null;
   const eingabe = $('#ekText'); if (eingabe) { eingabe.value = ''; eingabe.focus(); }
   speichere(); neuListe(); neuVorschlag();
-  vorratToast(r.eintrag.name);
+  const vorrat = vorratText(r.eintrag.name);
+  toast(`✓ ${hinzuText(hinzuInfo(r.eintrag))}${vorrat ? ' — ' + vorrat : ''}`, null, null, vorrat ? 8 : 4); // sofort sichtbar, ohne dass man etwas antippen muss
 }
 
 // Liegt davon noch etwas im Vorrat? Dann Bescheid sagen, damit der Vorrat rotiert (erst das Alte verbrauchen)
 const vorratText = name => { const was = vorratHinweis(name); return was ? t('einkauf.imVorrat', { was }) : ''; };
 const vorratToast = name => { const text = vorratText(name); if (text) toast(text); };
+
+// Kurze Bestätigung für einen gerade hinzugefügten Eintrag: was, wie viel, in welcher Abteilung
+function hinzuInfo(e) {
+  const a = einfach(aktuelleListe()) ? '' : E.abtDesEintrags(Z, e);
+  return { name: e.name, menge: e.menge || '', abt: a && E.abtIds(Z).includes(a) ? abtName(a) : '' };
+}
+const hinzuText = i => [i.name, i.menge, i.abt].filter(Boolean).join(' · ');
 
 // Eingabe abschicken: bei knapp daneben getipptem Namen erst nachfragen („Meintest du Käse?“), nie stillschweigend zusammenlegen
 function abschicken() {
@@ -895,25 +903,27 @@ const neuDialogAbt = () => { const e = $('#ekNAbt'); if (e && dz?.art === 'neu')
 
 // Dialog „Neuer Eintrag“ für eine Gruppe oder Abteilung: Vorschläge wie oben, mehrere Einträge nacheinander möglich
 function neuDialog(block, abt, wo) {
-  dz = { art: 'neu', wo: wo || 'unten', block: block || null, abt: abt || '', text: '', frage: null, neu: [], rueck: [], hinweis: '', vorrat: '', abtAn: false, abtWerte: [], ugOffen: false };
+  dz = { art: 'neu', wo: wo || 'unten', block: block || null, abt: abt || '', text: '', frage: null, neu: [], info: [], rueck: [], hinweis: '', vorrat: '', abtAn: false, abtWerte: [], ugOffen: false };
   dialog(`<div id="ekNKopf">${neuKopfHtml()}</div>
-    <form id="ekNForm" autocomplete="off"><div class="ek-pruefq"><input type="checkbox" id="ekNPruefen" aria-label="${esc(t('einkauf.pruefenFeld'))}"><button type="button" class="ek-fragezeichen" data-ek="nPruefHilfe" aria-label="${esc(t('einkauf.pruefenHilfe'))}" aria-expanded="false">?</button></div><p class="leise ek-pruefhinweis" id="ekNPruefHinweis" hidden>${esc(t('einkauf.pruefenFeld'))}</p><input id="ekNText" type="text" placeholder="${esc(t('einkauf.platzhalter'))}" enterkeyhint="next" autocapitalize="sentences" autocomplete="off" aria-label="${esc(t('einkauf.platzhalter'))}">
+    <form id="ekNForm" autocomplete="off"><div class="ek-pruefq"><input type="checkbox" id="ekNPruefen" aria-label="${esc(t('einkauf.pruefenFeld'))}"><button type="button" class="ek-fragezeichen" data-ek="nPruefHilfe" aria-label="${esc(t('einkauf.pruefenHilfe'))}" aria-expanded="false">?</button></div><p class="leise ek-pruefhinweis" id="ekNPruefHinweis" hidden>${esc(t('einkauf.pruefenFeld'))}</p><div class="reihe ek-ntext"><input id="ekNText" type="text" placeholder="${esc(t('einkauf.platzhalter'))}" enterkeyhint="next" autocapitalize="sentences" autocomplete="off" aria-label="${esc(t('einkauf.platzhalter'))}">${einfach(aktuelleListe()) ? '' : `<button type="button" class="sek ek-artikelbtn" data-ek="nArtikel" aria-label="${esc(t('einkauf.artikelBtn'))}" title="${esc(t('einkauf.artikelBtn'))}">＋</button>`}</div>
     <div class="reihe ek-nzusatz"><input id="ekNMenge" placeholder="${esc(t('einkauf.menge'))}" aria-label="${esc(t('einkauf.menge'))}" autocomplete="off" enterkeyhint="next"><input id="ekNNotiz" placeholder="${esc(t('einkauf.notiz'))}" aria-label="${esc(t('einkauf.notiz'))}" autocomplete="off" enterkeyhint="done"></div><button type="submit" hidden></button></form>
+    <div id="ekNNeu" class="leise" aria-live="polite"></div>
     <div id="ekNVorschlaege"></div>
     <div id="ekNAbt"></div>
-    <p id="ekNNeu" class="leise" aria-live="polite"></p>
     <div class="knoepfe"><button type="button" class="prim" data-ek="nHinzufuegen">＋ ${esc(t('einkauf.hinzufuegen'))}</button>
     <button type="button" class="sek ek-nzu" id="ekNZu" data-ek="schliessen">${esc(t('einkauf.fertig'))}</button></div>`);
   setTimeout(() => $('#ekNText')?.focus(), 50);
 }
 const neuDialogVorschlaege = () => { const e = $('#ekNVorschlaege'); if (e && dz?.art === 'neu') e.innerHTML = vorschlagHtml(dz.text, dz.frage, 'n'); };
 
-// Zeile unter den Vorschlägen: was schon hinzugefügt wurde (mit kleinem „↺ Rückgängig“) oder ein Hinweis
+// Auffällige Bestätigung im Dialog: Haken, Name, Menge und Abteilung des zuletzt hinzugefügten Eintrags (blinkt kurz auf), dazu „↺ Rückgängig“
+const hinzuHtml = i => `<div class="ek-hinzu" aria-label="${esc(t('einkauf.hinzugefuegt'))}"><span class="ek-haken" aria-hidden="true">✓</span><span class="ek-hinzutext"><b>${esc(i.name)}</b>${i.menge ? ` <span class="ek-menge">${esc(i.menge)}</span>` : ''}${i.abt ? `<small>${esc(i.abt)}</small>` : ''}</span><button type="button" class="ek-nlink" data-ek="nRueck">↺ ${esc(t('einkauf.rueckgaengig'))}</button></div>`;
+// Zeile über den Vorschlägen: was schon hinzugefügt wurde oder ein Hinweis
 function neuInfo() {
   const e = $('#ekNNeu');
   if (!e || dz?.art !== 'neu') return;
   e.innerHTML = (dz.hinweis ? esc(dz.hinweis)
-    : dz.neu.length ? `<span>✓ ${esc(t('einkauf.hinzugefuegt'))}: ${esc(dz.neu.join(', '))}</span> <button type="button" class="ek-nlink" data-ek="nRueck">↺ ${esc(t('einkauf.rueckgaengig'))}</button>` : '')
+    : dz.info.length ? hinzuHtml(dz.info.at(-1)) + (dz.info.length > 1 ? `<span class="ek-davor">${esc(t('einkauf.davor'))}: ${esc(dz.neu.slice(0, -1).join(', '))}</span>` : '') : '')
     + (dz.vorrat ? `<span class="ek-imvorrat">${esc(dz.vorrat)}</span>` : '');
 }
 // Schließen-Knopf: „Fertig“, solange nichts Ungespeichertes im Dialog steht; sobald etwas eingegeben ist, „Cancel“ (verwirft nur das Eingegebene)
@@ -933,7 +943,7 @@ function neuRueckgaengig() {
   const i = liste.eintraege.findIndex(e => e.id === u.id);
   if (i >= 0) liste.eintraege.splice(i, 1);
   if (u.snap == null) delete Z.katalog[u.k]; else Z.katalog[u.k] = JSON.parse(u.snap); // Vorgabe auf den Stand vor dem Hinzufügen zurück
-  dz.neu.pop(); dz.hinweis = ''; dz.vorrat = '';
+  dz.neu.pop(); dz.info.pop(); dz.hinweis = ''; dz.vorrat = '';
   speichere(); neuListe(); neuInfo(); neuDialogVorschlaege();
   $('#ekNText')?.focus();
 }
@@ -964,11 +974,29 @@ function neuDialogAdd(text, abtWahl = '') {
   dz.vorrat = r.art === 'neu' ? vorratText(r.eintrag.name) : '';
   if (r.art === 'schon') { dz.hinweis = t('einkauf.schonDa', { name: r.eintrag.name }); }
   else if (r.art === 'neu') {
-    dz.neu.push(r.eintrag.name); dz.rueck.push({ id: r.eintrag.id, k: kk, snap }); dz.hinweis = '';
+    dz.neu.push(r.eintrag.name); dz.info.push(hinzuInfo(r.eintrag)); dz.rueck.push({ id: r.eintrag.id, k: kk, snap }); dz.hinweis = '';
     feld.value = ''; dz.text = ''; $('#ekNMenge').value = ''; $('#ekNNotiz').value = ''; $('#ekNPruefen').checked = false;
     dz.abtAn = false; dz.abtWerte = []; dz.abtDazu = false;
   }
   neuInfo(); neuZuKnopf(); neuDialogVorschlaege(); neuDialogAbt(); feld.focus();
+}
+
+// „＋“ neben dem Namensfeld: den Artikel mit allen Eigenschaften anlegen (neu) oder ändern (bekannt, z. B. weitere Abteilung dazu)
+function neuArtikelDialog() {
+  if (dz?.art !== 'neu') return;
+  const text = $('#ekNText').value, menge = $('#ekNMenge').value.trim(), p = E.parseMenge(text), name = p.name.trim();
+  const k = name ? E.katalogSchluessel(Z.katalog, name) : null;
+  const felder = { text, menge: $('#ekNMenge').value, notiz: $('#ekNNotiz').value, pruefen: $('#ekNPruefen').checked };
+  vorgabeDialog(k && Z.katalog[k] ? k : null, { ausNeu: { ...dz, felder }, name, menge: menge || p.menge });
+}
+// Zurück in den Dialog „Neuer Eintrag“ (alles wie vorher); mit `neu` wird der gerade gespeicherte Artikel gleich hinzugefügt
+function neuDialogZurueck(alt, neu = null) {
+  neuDialog(alt.block, alt.abt, alt.wo);
+  Object.assign(dz, { neu: alt.neu, info: alt.info, rueck: alt.rueck });
+  const f = alt.felder;
+  $('#ekNText').value = f.text; $('#ekNMenge').value = f.menge; $('#ekNNotiz').value = f.notiz; $('#ekNPruefen').checked = f.pruefen; dz.text = f.text;
+  if (neu) neuDialogAdd([E.parseMenge(f.text).menge, neu.name].filter(Boolean).join(' ') || neu.name, neu.abt || '');
+  else { neuInfo(); neuZuKnopf(); neuDialogVorschlaege(); $('#ekNText')?.focus(); }
 }
 
 // Hinzufügen im Dialog: bei knapp daneben getipptem Namen erst nachfragen („Meintest du Käse?“), nie stillschweigend zusammenlegen
@@ -1052,6 +1080,8 @@ function klick(ev) {
     }
     case 'neuDialog': neuDialog(d.block, d.abt, d.wo); break;
     case 'nHinzufuegen': neuDialogAbschicken(); break;
+    case 'nArtikel': neuArtikelDialog(); break;
+    case 'vorgabeAbbruch': if (dz?.ausNeu) neuDialogZurueck(dz.ausNeu); else vorgabenDialog(); break;
     case 'nVorschlag': neuDialogAdd([E.parseMenge(dz.text).menge, d.name].filter(Boolean).join(' ') || d.name, d.abt); break;
     case 'nMeinteJa': { const f = dz.frage; neuDialogAdd([E.parseMenge(f.text).menge, f.vorschlag].filter(Boolean).join(' ') || f.vorschlag); break; }
     case 'nNeuAnlegen': { const f = dz.frage; neuDialogAdd(f.text); break; }
@@ -1259,14 +1289,17 @@ function klick(ev) {
       const altName = dz.key ? Z.katalog[dz.key]?.name : null;
       const r = dz.key ? E.aendereVorgabe(Z, dz.key, werte) : E.neueVorgabe(Z, werte.name, werte.abt, werte.menge, auch);
       if (r.art === 'vorhanden') { $('#ekVFehler').textContent = t('einkauf.vorgabeSchonDa', { name: r.name }); break; }
-      const nk = dz.key && Z.katalog[r.key];
+      const nk = Z.katalog[r.key], ausNeu = dz.ausNeu, hatteKey = !!dz.key, weitereAbt = $('#ekVWeitere')?.value ?? '';
       if (nk) { // weitere Abteilung dazu; die Hauptabteilung steht nie in „weitere“
         const w = $('#ekVWeitere')?.value;
         nk.weitere = [...new Set([...(nk.weitere ?? []), ...(w ? [w] : [])])].filter(a => a !== nk.abt);
         if (!nk.weitere.length) delete nk.weitere;
       }
       if (altName && !einkaufTest() && Z.katalog[r.key].name !== altName) vorratUmbenennen(dz.key, altName, r.key, Z.katalog[r.key].name);
-      speichere(); neuListe(); vorgabenDialog(); break;
+      speichere(); neuListe();
+      if (ausNeu) neuDialogZurueck(ausNeu, { name: Z.katalog[r.key].name, abt: (hatteKey && weitereAbt) || werte.abt }); // bekannter Artikel mit neuer Abteilung: der Eintrag landet dort
+      else vorgabenDialog();
+      break;
     }
     case 'vorgabeLoeschen': {
       const key = dz.key, v = Z.katalog[key];

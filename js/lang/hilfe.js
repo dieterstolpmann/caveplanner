@@ -79,6 +79,7 @@ export default {
       <h3>Eintragen und abhaken</h3>
       <ul>
         <li><b>„＋ Neuer Eintrag …“</b> steht oben in jeder Gruppe oder Abteilung. Was du dort einträgst, erscheint in der Gruppenansicht auch oben. Im Menü unter „Einkaufen“ wählst du je Gerät: oben, unten und/oder ein <b>Eingabefeld ganz oben</b> (dort die Gruppe antippen; das Feld sucht beim Tippen gleich mit).</li>
+        <li>Das kleine <b>＋</b> neben dem Namensfeld öffnet einen Dialog mit allen Eigenschaften des Artikels (Name, Abteilung, weitere Abteilungen, weitere Namen, Menge). So legst du einen neuen Artikel an oder ergänzt bei einem bekannten eine Abteilung. Mit „Speichern &amp; hinzufügen“ steht er gleich auf der Liste.</li>
         <li>Die Menge kannst du gleich mitschreiben, zum Beispiel „2 Käse“, „Hack 500 g“ oder „1 Kiste Bier“.</li>
         <li>Kreis antippen hakt ab. Gleich nochmal tippen nimmt es zurück, später findest du es unter „Zuletzt abgehakt“.</li>
         <li>Eintrag antippen, um ihn zu bearbeiten.</li>
@@ -140,6 +141,7 @@ export default {
       <h3>Adding and ticking off</h3>
       <ul>
         <li><b>“＋ New entry …”</b> is at the top of every group or department. What you add there also appears at the top in the group view. In the menu under “Shopping” you choose per device: top, bottom and/or an <b>input field at the very top</b> (tap the group there; the field also searches while you type).</li>
+        <li>The small <b>＋</b> next to the name field opens a dialog with all properties of the product (name, department, more departments, other names, quantity). Use it to create a new product or to add a department to a known one. “Save &amp; add” puts it on the list right away.</li>
         <li>You can type the quantity along with the name, such as “2 cheese” or “mince 500 g”. You can also write “2 bags of rice” or “a dozen eggs”. Quantities are recognised in the language of the app.</li>
         <li>Tap the circle to tick off. Tap again right away to take it back; later you find it under “Recently ticked off”.</li>
         <li>Tap an entry to edit it.</li>
