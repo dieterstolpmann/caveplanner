@@ -55,7 +55,7 @@ export default {
       <p>Ein <b>★ wichtiges</b> To-do steht ab dem Fälligkeitstag (auf Wunsch früher) oben auf allen anderen Seiten, ohne Datum sofort. Tippe darauf, um es abzuhaken oder zu verschieben. <b>Verschieben</b> gibt ihm einen neuen Termin, bei nicht privaten To-dos für alle; eine Wiederholung behält ihren Rhythmus. <b>Bis 18 Uhr</b> und <b>Bis auf Weiteres</b> blenden den Hinweis aus, ohne den Termin zu ändern, bei nicht privaten To-dos ebenfalls für alle. Mit ✕ löschst du ein To-do, das du doch nicht brauchst. Die App schickt keine Benachrichtigungen aufs Handy.</p>`,
     'hilfe.text.muell': `
       <h3>Abhaken</h3>
-      <p>Tippe auf den Kreis bei <b>Rausgestellt</b>, sobald die Tonne oder der Sack draußen ist. Das geht frühestens drei Tage vor der Leerung. Danach steht an der Stelle <b>Reingeholt</b>, abhakbar ab dem Tag der Leerung. Lohnt sich die Abholung nicht, wähle <b>Nicht nötig</b>. Versehentlich getippt? Mit dem kleinen Pfeil ↶ nimmst du den Haken nach einer Rückfrage zurück, auch den von anderen.</p>
+      <p>Tippe auf den Kreis bei <b>Rausgestellt</b>, sobald die Tonne oder der Sack draußen ist. Das geht frühestens am Tag vor der Leerung. Danach steht an der Stelle <b>Reingeholt</b>, abhakbar ab dem Tag der Leerung. Ist beides abgehakt, bleibt der Eintrag noch bis zum Ende des nächsten Tages stehen. Lohnt sich die Abholung nicht, wähle <b>Nicht nötig</b>. Versehentlich getippt? Mit dem kleinen Pfeil ↶ nimmst du den Haken nach einer Rückfrage zurück, auch den von anderen.</p>
       <h3>Restmüll-Zähler</h3>
       <p>Oben siehst du, wie oft die Restmülltonne in diesem Jahr draußen war. Grün: noch im Preis enthalten. Rot: kostet extra. Im Menü stellst du ein, wie viele Leerungen im Preis stecken, und kannst den Stand richtigstellen.</p>
       <h3>Hinweise</h3>
@@ -165,7 +165,7 @@ export default {
       <p>Under <b>⋯</b> you find, for example, “Edit list”, “Archive”, “Paste a list (text)” and “Edit presets”. Presets are the known products with department and quantity. Under “Also known as” you give them further names: type “prawns” and “Shrimps” goes on the list. If you choose another department for a product, it moves there; tick “Still available in the previous department too” to keep both. Presets and departments are also reachable in the menu. The list works without a network and catches up later.</p>`,
     'hilfe.text.muell': `
       <h3>Ticking off</h3>
-      <p>Tap the circle at <b>Put out</b> as soon as the bin or bag is outside. This works at the earliest three days before collection. After that the spot shows <b>Brought in</b>, which can be ticked from the collection day. If a collection is not worth it, choose <b>Not needed</b>. Tapped by mistake? The small arrow ↶ takes the tick back after a question, also other people’s.</p>
+      <p>Tap the circle at <b>Put out</b> as soon as the bin or bag is outside. This works at the earliest the day before collection. After that the spot shows <b>Brought in</b>, which can be ticked from the collection day. Once both are ticked, the entry stays until the end of the following day. If a collection is not worth it, choose <b>Not needed</b>. Tapped by mistake? The small arrow ↶ takes the tick back after a question, also other people’s.</p>
       <h3>General waste counter</h3>
       <p>At the top you see how often the general waste bin was out this year. Green: still included in the fee. Red: costs extra. In the menu you set how many collections are included and can correct the count.</p>
       <h3>Reminders</h3>
