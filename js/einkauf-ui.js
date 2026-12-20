@@ -333,8 +333,9 @@ function vorschlagHtml(text = ui.text, frage = ui.frage, praefix = '') {
   const hier = praefix ? dz?.abt ?? '' : '';
   let h = vs.map(n => {
     const va = E.vorgabeVarianten(Z, E.normalform(n));
+    const art = E.abtVonArt(Z, E.artVon(liste)), passend = va.filter(a => art.includes(a));
     return va.length > 1
-      ? va.map(a => vorschlagChip(ak('vorschlag'), n, { abt: a })).join('')
+      ? (passend.length ? passend : va).map(a => vorschlagChip(ak('vorschlag'), n, { abt: a })).join('')
       : vorschlagChip(ak('vorschlag'), n, { hier });
   }).join('');
   if (k && !vs.some(n => E.normalform(n) === k)) {
@@ -1671,6 +1672,9 @@ export function einkaufInit(helfer) {
     if (ev.target.id === 'ekASuche' && dz?.art === 'abtVerw') { abtFiltern(ev.target.value); return; }
     if (ev.target.id !== 'ekVSuche' || dz?.art !== 'vorgaben') return;
     dz.suche = ev.target.value; $('#ekVListe').innerHTML = vorgabenListeHtml();
+  });
+  document.addEventListener('change', ev => { // „bisherige Abteilung bleibt“ übersteht das Neuzeichnen beim Weitertippen
+    if (ev.target.id === 'ekNAbtDazu' && dz?.art === 'neu') dz.abtDazu = ev.target.checked;
   });
   document.addEventListener('change', ev => {
     if ((ev.target.id !== 'ekVFilter' && ev.target.id !== 'ekVSort') || dz?.art !== 'vorgaben') return;
