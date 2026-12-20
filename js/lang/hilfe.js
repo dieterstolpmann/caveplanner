@@ -81,6 +81,7 @@ export default {
         <li>Die Menge kannst du gleich mitschreiben, zum Beispiel „2 Käse“, „Hack 500 g“ oder „1 Kiste Bier“.</li>
         <li>Kreis antippen hakt ab. Gleich nochmal tippen nimmt es zurück, später findest du es unter „Zuletzt abgehakt“.</li>
         <li>Eintrag antippen, um ihn zu bearbeiten.</li>
+        <li><b>📦 Noch im Vorrat:</b> Trägst du etwas ein, das unter „Vorrat“ noch da ist (auch über „Zuletzt abgehakt“), sagt dir die App Menge und Haltbarkeit. So verbrauchst du zuerst das Alte. Verglichen wird nur der Name.</li>
       </ul>
       <h3>Gruppen, Rundgang oder A-Z</h3>
       <p><b>Gruppen</b> ist eure eigene Ordnung. Zieh an ⋮⋮, um Einträge frei zu verschieben, auch in eine andere Gruppe oder auf den Reiter einer anderen Liste. Die Reihenfolge der Gruppen änderst du über ⋯ an der Gruppe (Ganz nach oben, Höher, Tiefer); Einträge ohne Gruppe stehen immer ganz oben.</p>
@@ -140,6 +141,7 @@ export default {
         <li>You can type the quantity along with the name, such as “2 cheese” or “mince 500 g”. You can also write “2 bags of rice” or “a dozen eggs”. Quantities are recognised in the language of the app.</li>
         <li>Tap the circle to tick off. Tap again right away to take it back; later you find it under “Recently ticked off”.</li>
         <li>Tap an entry to edit it.</li>
+        <li><b>📦 Still in your pantry:</b> if you add something you still have under “Pantry” (also from “Recently ticked off”), the app tells you the quantity and best-before date, so you use the old stock first. Only the name is compared.</li>
       </ul>
       <h3>Groups, store tour or A-Z</h3>
       <p><b>Groups</b> is your own order. Drag at ⋮⋮ to move entries freely, also into another group or onto the tab of another list. Change the order of groups with ⋯ on the group (To the top, Up, Down); entries without a group are always at the very top.</p>

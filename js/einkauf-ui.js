@@ -7,6 +7,7 @@ import { startZustand, startCloud } from './einkauf-start.js';
 import { speicher } from './speicher.js';
 import { testStarten, testFortsetzen, testGemerkt, testBeenden } from './einkauf-test.js';
 import { abtWahlOeffnen } from './einkauf-abtwahl.js';
+import { vorratHinweis } from './vorrat-ui.js';
 import { ABTGRIFF } from './icons.js';
 
 E.setzeErkennung(sprache()); // Mengen und Abteilungen nach der Sprache der App erkennen (Sprachwechsel lädt neu)
@@ -697,7 +698,12 @@ function fuegeEin(text, block = ui.block, abt = null) {
   ui.text = ''; ui.frage = null;
   const eingabe = $('#ekText'); if (eingabe) { eingabe.value = ''; eingabe.focus(); }
   speichere(); neuListe(); neuVorschlag();
+  vorratToast(r.eintrag.name);
 }
+
+// Liegt davon noch etwas im Vorrat? Dann Bescheid sagen, damit der Vorrat rotiert (erst das Alte verbrauchen)
+const vorratText = name => { const was = vorratHinweis(name); return was ? t('einkauf.imVorrat', { was }) : ''; };
+const vorratToast = name => { const text = vorratText(name); if (text) toast(text); };
 
 // Eingabe abschicken: bei knapp daneben getipptem Namen erst nachfragen („Meintest du Käse?“), nie stillschweigend zusammenlegen
 function abschicken() {
@@ -766,7 +772,7 @@ const neuDialogAbt = () => { const e = $('#ekNAbt'); if (e && dz?.art === 'neu')
 
 // Dialog „Neuer Eintrag“ für eine Gruppe oder Abteilung: Vorschläge wie oben, mehrere Einträge nacheinander möglich
 function neuDialog(block, abt) {
-  dz = { art: 'neu', block: block || null, abt: abt || '', text: '', frage: null, neu: [], rueck: [], hinweis: '', abtAn: false, abtWerte: [], ugOffen: false };
+  dz = { art: 'neu', block: block || null, abt: abt || '', text: '', frage: null, neu: [], rueck: [], hinweis: '', vorrat: '', abtAn: false, abtWerte: [], ugOffen: false };
   dialog(`<div id="ekNKopf">${neuKopfHtml()}</div>
     <form id="ekNForm" autocomplete="off"><div class="ek-pruefq"><input type="checkbox" id="ekNPruefen" aria-label="${esc(t('einkauf.pruefenFeld'))}"><button type="button" class="ek-fragezeichen" data-ek="nPruefHilfe" aria-label="${esc(t('einkauf.pruefenHilfe'))}" aria-expanded="false">?</button></div><p class="leise ek-pruefhinweis" id="ekNPruefHinweis" hidden>${esc(t('einkauf.pruefenFeld'))}</p><input id="ekNText" type="text" placeholder="${esc(t('einkauf.platzhalter'))}" enterkeyhint="next" autocapitalize="sentences" autocomplete="off" aria-label="${esc(t('einkauf.platzhalter'))}">
     <div class="reihe ek-nzusatz"><input id="ekNMenge" placeholder="${esc(t('einkauf.menge'))}" aria-label="${esc(t('einkauf.menge'))}" autocomplete="off" enterkeyhint="next"><input id="ekNNotiz" placeholder="${esc(t('einkauf.notiz'))}" aria-label="${esc(t('einkauf.notiz'))}" autocomplete="off" enterkeyhint="done"></div><button type="submit" hidden></button></form>
@@ -783,8 +789,9 @@ const neuDialogVorschlaege = () => { const e = $('#ekNVorschlaege'); if (e && dz
 function neuInfo() {
   const e = $('#ekNNeu');
   if (!e || dz?.art !== 'neu') return;
-  e.innerHTML = dz.hinweis ? esc(dz.hinweis)
-    : dz.neu.length ? `<span>✓ ${esc(t('einkauf.hinzugefuegt'))}: ${esc(dz.neu.join(', '))}</span> <button type="button" class="ek-nlink" data-ek="nRueck">↺ ${esc(t('einkauf.rueckgaengig'))}</button>` : '';
+  e.innerHTML = (dz.hinweis ? esc(dz.hinweis)
+    : dz.neu.length ? `<span>✓ ${esc(t('einkauf.hinzugefuegt'))}: ${esc(dz.neu.join(', '))}</span> <button type="button" class="ek-nlink" data-ek="nRueck">↺ ${esc(t('einkauf.rueckgaengig'))}</button>` : '')
+    + (dz.vorrat ? `<span class="ek-imvorrat">${esc(dz.vorrat)}</span>` : '');
 }
 // Schließen-Knopf: „Fertig“, solange nichts Ungespeichertes im Dialog steht; sobald etwas eingegeben ist, „Cancel“ (verwirft nur das Eingegebene)
 function neuZuKnopf() {
@@ -803,7 +810,7 @@ function neuRueckgaengig() {
   const i = liste.eintraege.findIndex(e => e.id === u.id);
   if (i >= 0) liste.eintraege.splice(i, 1);
   if (u.snap == null) delete Z.katalog[u.k]; else Z.katalog[u.k] = JSON.parse(u.snap); // Vorgabe auf den Stand vor dem Hinzufügen zurück
-  dz.neu.pop(); dz.hinweis = '';
+  dz.neu.pop(); dz.hinweis = ''; dz.vorrat = '';
   speichere(); neuListe(); neuInfo(); neuDialogVorschlaege();
   $('#ekNText')?.focus();
 }
@@ -829,6 +836,7 @@ function neuDialogAdd(text, abtWahl = '') {
   const kk = E.katalogSchluessel(Z.katalog, E.parseMenge(text).name), snap = Z.katalog[kk] ? JSON.stringify(Z.katalog[kk]) : null; // für „Rückgängig“
   const r = legeAn(text, dz.block, abtWahl || abts[0] || dz.abt, { menge: $('#ekNMenge').value.trim(), notiz: $('#ekNNotiz').value.trim(), pruefen: $('#ekNPruefen').checked, weitere: abts.slice(1) });
   dz.frage = null;
+  dz.vorrat = r.art === 'neu' ? vorratText(r.eintrag.name) : '';
   if (r.art === 'schon') { dz.hinweis = t('einkauf.schonDa', { name: r.eintrag.name }); }
   else if (r.art === 'neu') {
     dz.neu.push(r.eintrag.name); dz.rueck.push({ id: r.eintrag.id, k: kk, snap }); dz.hinweis = '';
@@ -956,7 +964,7 @@ function klick(ev) {
       speichere(); neuListe();
       break;
     }
-    case 'zurueck': { const e = E.rueckgaengig(liste, d.id); if (e) delete e.pruefen; speichere(); neuListe(); break; } // neu gebraucht: nichts mehr zu prüfen
+    case 'zurueck': { const e = E.rueckgaengig(liste, d.id); if (e) delete e.pruefen; speichere(); neuListe(); if (e) vorratToast(e.name); break; } // neu gebraucht: nichts mehr zu prüfen
     case 'pruefenNoetig': { const e = liste.eintraege.find(x => x.id === d.id); if (e) delete e.pruefen; speichere(); neuListe(); break; }
     case 'pruefenGenug': { // wie Abhaken; die Markierung bleibt am erledigten Eintrag, damit ein zweiter Tipp auf den Haken alles zurückholt
       const e = E.abhaken(liste, d.id);

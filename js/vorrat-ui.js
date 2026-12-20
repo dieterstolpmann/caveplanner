@@ -2,7 +2,7 @@
 import { t, locale, alleFassungen } from './i18n.js';
 import { speicher } from './speicher.js';
 import {
-  zahl, runde, leseDatum, datumKurz, chargen, ist, fehlt, faktor, leseGroesse, groesseText, zustand, baldListe, gruppiert, ortUmbenennen, eineEntnehmen,
+  zahl, runde, leseDatum, datumKurz, chargen, ist, fehlt, faktor, leseGroesse, groesseText, zustand, baldListe, gruppiert, ortUmbenennen, eineEntnehmen, imVorrat,
 } from './vorrat.js';
 import { aufEinkaufsliste } from './einkauf-ui.js';
 import { normalform } from './einkauf.js';
@@ -47,6 +47,15 @@ const passenderOrt = text => ortAuswahl().find(o => gleichOrt(o, text)) ?? text;
 const standardOrt = () => orte().find(o => alleFassungen('vorrat.standardOrt').some(n => gleichOrt(o, n))) ?? t('vorrat.standardOrt');
 const ortAuswahl = () => [...new Set([standardOrt(), ...orte()])].sort((a, b) => a.localeCompare(b, locale()));
 const ortKnoepfe = () => ortAuswahl().map(o => `<button type="button" class="sek klein" data-aktion="vr-ort" data-wert="${esc(o)}">${esc(o)}</button>`).join('');
+
+// Für die Einkaufsliste: was von einem gerade eingetragenen Artikel noch im Vorrat liegt („“ = nichts oder noch nicht geladen)
+export function vorratHinweis(name) {
+  const treffer = imVorrat(daten() ?? [], name);
+  return treffer.slice(0, 3).map(a => {
+    const erste = chargen(a).find(c => c.mhd);
+    return [`${a.name}: ${menge(ist(a), a.einheit)}`, erste ? mhdText(erste.mhd) : ''].filter(Boolean).join(', ');
+  }).join(' · ') + (treffer.length > 3 ? ' · …' : '');
+}
 
 // ---------- Seite ----------
 

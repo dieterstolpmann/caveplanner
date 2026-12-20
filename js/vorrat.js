@@ -4,6 +4,8 @@
 //            packung: übliche Packungsgröße in g oder ml | null, packEh: 'g' | 'ml' | null,
 //            chargen: { [id]: { menge, mhd: 'JJJJ-MM-TT'|null, ort, groesse?: Packungsgröße in g/ml, wenn nicht die übliche } } }
 
+import { normalform } from './einkauf.js';
+
 export const BALD_TAGE = 60; // so viele Tage vor Ablauf steht etwas unter „Bald verbrauchen“
 
 export const norm = s => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -81,6 +83,20 @@ export function groesseText(wert, eh) {
   return gross ? `${zahlText(wert / 1000)} kg` : `${zahlText(wert)} g`;
 }
 export const fehlt = a => runde(Math.max(0, (a.soll ?? 0) - ist(a)));
+
+// Artikel mit Bestand, die zu einem Namen auf der Einkaufsliste passen: alle Wörter des Namens kommen als ganze Wörter im
+// Artikelnamen vor („Thunfisch“ → „Thunfisch in Öl“, „Milch“ → „H-Milch“, aber nicht „Salz“ → „Salzstangen“). Was nach
+// „in“, „im“ oder „mit“ steht, ist nur Zutat („Öl“ meint nicht „Thunfisch in Öl“). „Bio“ und „und“ zählen nicht mit.
+const worte = text => normalform(text).split(' ').filter(w => w && w !== 'bio' && w !== 'und');
+export function imVorrat(artikel, name) {
+  const gesucht = worte(name);
+  if (!gesucht.length) return [];
+  return artikel.filter(a => {
+    if (!ist(a)) return false;
+    const da = worte(String(a.name ?? '').replace(/\s(in|im|mit)\s.*$/i, ''));
+    return gesucht.every(w => da.includes(w));
+  });
+}
 
 // Eins entnehmen: immer aus der Zeile, die zuerst abläuft (ohne Datum zuletzt), so rotiert der Vorrat von selbst.
 // Ergebnis: { id: Zeilen-Id, vorher: die Zeile wie sie war, charge: neue Zeile | null (= Zeile entfällt) } oder null, wenn nichts da ist.
