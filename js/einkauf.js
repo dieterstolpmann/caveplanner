@@ -280,6 +280,19 @@ export function blockLage(liste, id) {
   const i = geschwister.indexOf(b);
   return { oben: i <= 0, unten: i < 0 || i >= geschwister.length - 1 };
 }
+// Gruppe durch Ziehen an eine andere Stelle unter ihren Geschwistern setzen: vor die Gruppe „vorId“, sonst ans Ende.
+export function setzeBlockVor(liste, id, vorId = null) {
+  const b = liste.bloecke.find(x => x.id === id);
+  if (!b || vorId === id) return false;
+  const geschwister = liste.bloecke.filter(x => !x.archiviert && (x.eltern ?? null) === (b.eltern ?? null));
+  const vor = vorId ? geschwister.find(x => x.id === vorId) : null;
+  if (vorId && !vor) return false;
+  const i = geschwister.indexOf(b);
+  if (vor ? geschwister[i + 1] === vor : i === geschwister.length - 1) return false; // steht schon da
+  liste.bloecke.splice(liste.bloecke.indexOf(b), 1);
+  liste.bloecke.splice(vor ? liste.bloecke.indexOf(vor) : liste.bloecke.length, 0, b);
+  return true;
+}
 // Kette vom obersten Block bis zu diesem Block (leer für „kein Block“)
 export function blockKette(liste, id) {
   const kette = [];
@@ -585,6 +598,16 @@ export function verschiebeEintrag(z, eintragId, zielListeId, zielBlock = null, v
   ziel.eintraege.splice(i, 0, e);
   setzeTsZwischen(ziel.eintraege, i);
   return alt;
+}
+
+// Einen gerade angelegten Eintrag an den Anfang seiner Gruppe setzen (angelegt wird er am Ende). Seine Zeitmarke liegt kurz vor
+// der des bisher ersten: So wird nur er gespeichert. Die Reihenfolge zählt ohnehin nur innerhalb einer Gruppe.
+export function anDenAnfang(liste, e) {
+  const erster = liste.eintraege.find(x => x !== e && (!x.erledigt || halten.has(x.id)) && (x.block ?? null) === (e.block ?? null));
+  if (!erster) return;
+  liste.eintraege.splice(liste.eintraege.indexOf(e), 1);
+  liste.eintraege.splice(liste.eintraege.indexOf(erster), 0, e);
+  if (typeof erster.ts === 'number') e.ts = erster.ts - 1000; else delete e.ts;
 }
 
 // Die Reihenfolge steckt in „ts“: das Element an Stelle i bekommt eine Zeitmarke zwischen seinen Nachbarn;

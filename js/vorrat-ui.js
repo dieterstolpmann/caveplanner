@@ -6,6 +6,7 @@ import {
 } from './vorrat.js';
 import { aufEinkaufsliste, vorgabenListe, vorgabeSichern } from './einkauf-ui.js';
 import { normalform, vorschlaege } from './einkauf.js';
+import { stabil } from './einkauf-sync.js';
 import { testStarten, testFortsetzen, testGemerkt, testBeenden } from './vorrat-ablage.js';
 import { $, esc, heute, neueId, dlg, zeichne, bestaetige } from './gemeinsam.js';
 
@@ -18,7 +19,7 @@ let neuMalen = () => {};
 let offenId = null; // Artikel, dessen Fenster gerade offen ist
 let dazu = { cid: null, nach: 'zu' }; // Formular: cid = Zeile, die geändert wird (sonst neu); nach = was danach kommt: 'zu' | 'artikel' | 'rundgang-weiter' | 'rundgang-bleib'
 let stammId = null; // Artikel, dessen Name/Soll gerade geändert wird (danach zurück zu seinem Fenster)
-let rot = null; // Rotieren von der Einkaufsliste aus: { ids, id, menge, fertig, zurueck, rausSelbst }
+let rot = null; // Rotieren von der Einkaufsliste aus: { ids, id, menge, fertig, rausSelbst }
 let rundgang = null; // { ids, pos, form }: die Artikel, die gerade der Reihe nach durchgegangen werden
 let toastZeit = 0;
 let suche = ''; // Suchtext oben auf der Seite (bleibt beim Neuzeichnen stehen)
@@ -389,8 +390,8 @@ function speichereEintrag() {
 
 // Unter dem Feld steht sofort, wie die Eingabe verstanden wird
 function zeigeDatum(text) {
-  const mhd = leseDatum(text);
-  $('#vrMhdText').textContent = mhd === undefined ? t('vorrat.datumFalsch') : mhd ? mhdText(mhd) : '';
+  const mhd = leseDatum(text), feld = $('#vrMhdText');
+  if (feld) feld.textContent = mhd === undefined ? t('vorrat.datumFalsch') : mhd ? mhdText(mhd) : '';
 }
 
 function mehr(id, cid) {
@@ -434,6 +435,38 @@ function weniger(id, cid) {
   ablage().setzeCharge(id, cid, rest > 0 ? { ...c, menge: rest } : null);
 }
 
+// ---------- Feld „Gruppe“ mit eigener Auswahlliste ----------
+
+// Statt der Liste des Handys (datalist): aufklappen mit ▾ oder beim Antippen, Tippen filtert, neue Namen bleiben erlaubt
+const klappfeld = (id, wert) => `<div class="vr-klapp"><div class="vr-klappkopf"><input type="text" id="${id}" maxlength="60" value="${esc(wert)}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="${id}Liste">
+    <button type="button" class="sek vr-klappknopf" data-aktion="vr-klapp" aria-label="${esc(t('vorrat.auswahlZeigen'))}">▾</button></div>
+    <ul class="vr-klappliste" id="${id}Liste" role="listbox" hidden></ul></div>`;
+
+function klappZeigen(filtern) {
+  const feld = $('#vrGruppe'), liste = $('#vrGruppeListe');
+  const k = filtern ? normalform(feld.value) : '';
+  const werte = verschiedene('gruppe').filter(w => !k || normalform(w).includes(k));
+  liste.innerHTML = werte.map(w => `<li><button type="button" role="option" data-aktion="vr-klappwahl" data-wert="${esc(w)}" aria-selected="${w === feld.value}">${esc(w)}</button></li>`).join('');
+  liste.hidden = !werte.length;
+  feld.setAttribute('aria-expanded', String(!liste.hidden));
+}
+
+function klappZu() {
+  const liste = $('#vrGruppeListe');
+  if (!liste) return;
+  liste.hidden = true;
+  $('#vrGruppe').setAttribute('aria-expanded', 'false');
+}
+
+function klappAnschliessen() {
+  const feld = $('#vrGruppe');
+  const auf = () => { klappZeigen(false); feld.scrollIntoView({ block: 'nearest' }); };
+  feld.addEventListener('focus', auf);
+  feld.addEventListener('click', () => { if ($('#vrGruppeListe').hidden) auf(); });
+  feld.addEventListener('blur', klappZu);
+  $('#vrForm').addEventListener('click', ev => { if (!ev.target.closest('.vr-klapp')) klappZu(); });
+}
+
 // ---------- Artikel anlegen und ändern ----------
 
 function formular(a, fokus = null) {
@@ -443,7 +476,7 @@ function formular(a, fokus = null) {
     <div class="vr-orte" id="vrNameChips"></div>
     <label for="vrVorgabe">${esc(t('vorrat.vorgabe'))}</label><input type="text" id="vrVorgabe" maxlength="60" placeholder="${esc(t('vorrat.vorgabeBeispiel'))}" value="${esc(vorgabenListe()[a?.vorgabe]?.name ?? '')}">
     <div class="vr-orte" id="vrVorgabeChips">${vorgabeChips(vorgabenListe()[a?.vorgabe]?.name ?? a?.name ?? '', 'vr-link-vorschlag')}</div>
-    <label for="vrGruppe">${esc(t('vorrat.gruppe'))}</label><input type="text" id="vrGruppe" list="vrGruppen" maxlength="60" value="${esc(a?.gruppe ?? '')}">${datalist('vrGruppen', verschiedene('gruppe'))}
+    <label for="vrGruppe">${esc(t('vorrat.gruppe'))}</label>${klappfeld('vrGruppe', a?.gruppe ?? '')}
     <div class="vr-felder"><div><label for="vrSoll">${esc(t('vorrat.soll'))}</label><input type="text" id="vrSoll" inputmode="decimal" value="${a ? esc(zahlText(a.soll)) : ''}"></div>
     <div><label for="vrEinheit">${esc(t('vorrat.einheit'))}</label><input type="text" id="vrEinheit" list="vrEinheiten" maxlength="30" value="${esc(a?.einheit ?? '')}">${datalist('vrEinheiten', verschiedene('einheit'))}</div></div>
     <label for="vrPackung">${esc(t('vorrat.packung'))}</label><input type="text" id="vrPackung" maxlength="12" placeholder="${esc(t('vorrat.packungBeispiel'))}" value="${esc(a ? packText(a) : '')}">
@@ -454,6 +487,7 @@ function formular(a, fokus = null) {
     <div class="knoepfe"><button type="button" class="sek" data-aktion="vr-form-zu">${esc(t('app.abbrechen'))}</button>
     <button type="submit" class="prim">${esc(t('vorrat.speichern'))}</button></div></form>`;
   $('#vrForm').addEventListener('submit', ev => { ev.preventDefault(); speichere(a?.id); });
+  klappAnschliessen();
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
   if (fokus) { const f = $('#' + fokus); f.focus(); f.scrollIntoView({ block: 'center' }); }
@@ -488,11 +522,12 @@ async function loesche(id) {
 
 // ---------- Rotieren: Gekauftes von der Einkaufsliste aus in den Vorrat tauschen ----------
 
-// fertig(): Eintrag ist erledigt und verschwindet aus dem Abschnitt; zurueck(): „Rückgängig“ holt ihn dorthin zurück
-export function rotierDialog(name, mengeText, fertig, zurueck) {
+// fertig(vorrat): Eintrag ist erledigt. vorrat = { text, zurueck() }, wenn der Bestand geändert wurde; zurueck() macht das
+// rückgängig und gibt false zurück, wenn inzwischen jemand an diesen Zeilen war (dann bleibt der Vorrat, wie er ist)
+export function rotierDialog(name, mengeText, fertig) {
   const treffer = vorratTreffer(name);
   if (!treffer.length) { fertig(); return; } // den Artikel gibt es nicht mehr
-  rot = { ids: treffer.map(a => a.id), id: treffer[0].id, menge: mengeText, fertig, zurueck, rausSelbst: false };
+  rot = { ids: treffer.map(a => a.id), id: treffer[0].id, menge: mengeText, fertig, rausSelbst: false };
   rotSeite();
 }
 
@@ -535,13 +570,17 @@ function rotSpeichern() {
   const weg = Math.min(raus, chargen(a).reduce((s, c) => s + c.menge, 0));
   const neu = rotiere(a, weg, { menge: z.n, mhd: z.mhd, ort: z.ort, ...(z.groesse ? { groesse: z.groesse } : {}) }, neueId());
   const vorher = Object.keys(neu).map(cid => [cid, a.chargen?.[cid] ?? null]);
-  const { fertig, zurueck } = rot;
-  for (const [cid, c] of Object.entries(neu)) ablage().setzeCharge(a.id, cid, c);
+  const { fertig } = rot, id = a.id;
+  for (const [cid, c] of Object.entries(neu)) ablage().setzeCharge(id, cid, c);
   dlg.close();
-  fertig();
-  hinweis(t('vorrat.rotErledigt', { name: a.name, neu: zahlText(z.n), raus: zahlText(weg) }), () => {
-    for (const [cid, c] of vorher) ablage().setzeCharge(a.id, cid, c);
-    zurueck();
+  fertig({
+    text: t('vorrat.rotErledigt', { name: a.name, neu: zahlText(z.n), raus: zahlText(weg) }),
+    zurueck() {
+      const jetzt = finde(id);
+      if (!jetzt || !Object.entries(neu).every(([cid, c]) => stabil(jetzt.chargen?.[cid] ?? null) === stabil(c ?? null))) return false;
+      for (const [cid, c] of vorher) ablage().setzeCharge(id, cid, c);
+      return true;
+    },
   });
 }
 
@@ -631,7 +670,9 @@ export const vorrat = {
     'vr-name-vorschlag': data => { $('#vrName').value = data.wert; $('#vrNameChips').innerHTML = ''; $('#vrVorgabeChips').innerHTML = vorgabeChips($('#vrVorgabe').value || data.wert, 'vr-link-vorschlag'); },
     'vr-link-vorschlag': data => { $('#vrVorgabe').value = data.wert; $('#vrVorgabeChips').innerHTML = ''; },
     'vr-rot-artikel': data => { rot.id = data.id; rotSeite(); },
-    'vr-rot-nur': () => { dlg.close(); rot.fertig(); },
+    'vr-rot-nur': () => { const { fertig } = rot; dlg.close(); fertig(); },
+    'vr-klapp': () => { if ($('#vrGruppeListe').hidden) klappZeigen(false); else klappZu(); },
+    'vr-klappwahl': data => { $('#vrGruppe').value = data.wert; klappZu(); $('#vrGruppe').blur(); },
     'vr-rundgang': rundgangStart,
     'vr-rg-weiter': rundgangWeiter,
     'vr-weniger': data => weniger(data.id, data.charge),
@@ -649,6 +690,7 @@ export const vorrat = {
   eingabe(el) {
     if (el.id === 'vrSuche') { suche = el.value; const e = $('#vrListe'), d = daten(); if (e && d) e.innerHTML = listeHtml(d); return; }
     if (el.id === 'vrMhd') { $('#vrFehler').textContent = ''; zeigeDatum(el.value); knopfText(el.value); }
+    if (el.id === 'vrGruppe') klappZeigen(true);
     if (el.id === 'vrName') $('#vrNameChips').innerHTML = vorgabeChips(el.value, 'vr-name-vorschlag');
     if (el.id === 'vrVorgabe') $('#vrVorgabeChips').innerHTML = vorgabeChips(el.value || $('#vrName').value, 'vr-link-vorschlag');
     if (el.id === 'vrRaus' && rot) rot.rausSelbst = true;

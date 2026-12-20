@@ -27,11 +27,22 @@ const speichere = () => S.speichere(Z); // schreibt nur, was sich geändert hat,
 export const einkaufTest = () => S !== echt;
 let H = null; // Helfer aus app.js: { neuZeichnen, bestaetige, meldung }
 const HAKEN_SEKUNDEN = 5; // so lange bleibt ein abgehakter Eintrag mit grünem Haken stehen
-const ui = { nachklang: new Map(), text: '', suche: '', notiz: new Map(),block: null, frage: null, zu: new Set(), zeigeZuletzt: false, toastTimer: 0, kopfSig: '', erst: false, frisch: null, frischTimer: 0, keinKlick: false };
+const ui = { rotiert: [], nachklang: new Map(), text: '', suche: '', notiz: new Map(),block: null, frage: null, zu: new Set(), zeigeZuletzt: false, toastTimer: 0, kopfSig: '', erst: false, frisch: null, frischTimer: 0, keinKlick: false };
 
-// Eingabefeld oben (mit Vorschlägen und Gruppen-Chips): seit Version 0.19 standardmäßig weg (Dieters Wunsch, „wir probieren mal ohne“).
-// Neue Einträge kommen über „＋ Neuer Eintrag …“ in jeder Gruppe/Abteilung. ?eingabe=an holt das Feld zurück (die Browser-Tests nutzen das).
-const EINGABE_OBEN = new URLSearchParams(location.search).get('eingabe') === 'an';
+// Wie man Neues einträgt (Menü → Einkaufen, je Gerät): „＋ Neuer Eintrag“ oben und/oder unten in jeder Gruppe/Abteilung,
+// und/oder ein Eingabefeld ganz oben (mit Vorschlägen und Gruppen-Chips). Mehreres geht, gar nichts nicht.
+// ?eingabe=an schaltet das Feld zusätzlich ein (die Browser-Tests nutzen das).
+const NEU_KEY = 'cave.ek.neu';
+const NEU_WO = ['oben', 'unten', 'feld'];
+function neuWo() {
+  let w = null;
+  try { w = JSON.parse(localStorage.getItem(NEU_KEY)); } catch { /* unlesbar: Standard */ }
+  w = Array.isArray(w) ? NEU_WO.filter(x => w.includes(x)) : [];
+  return w.length ? w : ['oben'];
+}
+const FELD_PER_ADRESSE = new URLSearchParams(location.search).get('eingabe') === 'an';
+const eingabeOben = () => FELD_PER_ADRESSE || neuWo().includes('feld');
+const ROT_KEY = 'cave.ek.rotAuf'; // „In den Vorrat rotieren“ aufgeklappt? (sonst nur die Kopfzeile)
 
 const aktuelleListe = () => {
   if (!Z) return null;
@@ -62,8 +73,8 @@ export function einkaufTabs() {
 
 // Suchtext: mit dem Eingabefeld oben (?eingabe=an) filtert dessen Text, sonst das kleine Suchfeld über der Liste.
 // Durchsucht werden nur die Einträge, die wirklich auf der Liste stehen, nicht die Vorgaben.
-const suchtext = () => (EINGABE_OBEN ? ui.text : ui.suche).trim();
-const filterSchluessel = () => (suchtext() ? E.normalform(EINGABE_OBEN ? E.parseMenge(ui.text).name : ui.suche) : '');
+const suchtext = () => (eingabeOben() ? ui.text : ui.suche).trim();
+const filterSchluessel = () => (suchtext() ? E.normalform(eingabeOben() ? E.parseMenge(ui.text).name : ui.suche) : '');
 
 // Notiz-Filter: je Notiz „ausblenden“ (ohne) oder „nur diese“ (nur). Gilt in allen Ansichten, bis die Liste gewechselt oder die App
 // neu gestartet wird. Es zählen die Notiz des Eintrags und die seiner Gruppen; „Bio, später“ sind zwei Notizen.
@@ -99,17 +110,23 @@ function zeile(e, liste, mitPfad) {
     ${gehakt || az ? '' : griff}</li>`;
 }
 
-// „＋ Neuer Eintrag …“ am Ende einer Abteilung oder Gruppe: öffnet einen kleinen Dialog mit Vorschlägen aus der Vorgabenliste
-function neuZeile(ort, block, abt) {
+// Die Zeilen einer Abteilung oder Gruppe mit „＋ Neuer Eintrag …“ davor und/oder danach (ohne Zeilen nur einmal)
+function mitNeu(zeilen, ort, block, abt) {
+  const w = neuWo(), oben = w.includes('oben'), unten = w.includes('unten') && !(oben && !zeilen);
+  return (oben ? neuZeile(ort, block, abt, 'oben') : '') + zeilen + (unten ? neuZeile(ort, block, abt, 'unten') : '');
+}
+
+// „＋ Neuer Eintrag …“: öffnet einen kleinen Dialog mit Vorschlägen aus der Vorgabenliste
+function neuZeile(ort, block, abt, wo) {
   if (filterSchluessel() || notizModus().has('nur')) return ''; // bei „nur …“ wäre ein neuer Eintrag sofort wieder unsichtbar
-  return `<li class="ek-neu"><button type="button" class="ek-neubtn" data-ek="neuDialog" data-block="${esc(block ?? '')}" data-abt="${esc(abt ?? '')}" data-ort="${esc(ort ?? '')}" aria-label="${esc(ort ? t('einkauf.neuZeileIn', { name: ort }) : t('einkauf.neuZeile'))}">＋ ${esc(t('einkauf.neuZeile'))}</button></li>`;
+  return `<li class="ek-neu"><button type="button" class="ek-neubtn" data-ek="neuDialog" data-wo="${wo}" data-block="${esc(block ?? '')}" data-abt="${esc(abt ?? '')}" data-ort="${esc(ort ?? '')}" aria-label="${esc(ort ? t('einkauf.neuZeileIn', { name: ort }) : t('einkauf.neuZeile'))}">＋ ${esc(t('einkauf.neuZeile'))}</button></li>`;
 }
 
 function rundgangHtml(liste) {
   const gruppen = E.rundgang(Z, liste).map(g => ({ ...g, eintraege: g.eintraege.filter(e => passt(e, liste)) })).filter(g => g.eintraege.length);
   if (!gruppen.length) return '';
   return `<section class="karte ek-alle">${gruppen.map(g => `<div class="ek-abt" data-abt="${esc(g.abt)}"><h3>${esc(abtName(g.abt))} <span class="leise">(${g.eintraege.length})</span></h3>
-    <ul class="ek-zeilen">${g.eintraege.map(e => zeile(e, liste, true)).join('')}${neuZeile(abtName(g.abt), null, g.abt)}</ul></div>`).join('')}</section>`;
+    <ul class="ek-zeilen">${mitNeu(g.eintraege.map(e => zeile(e, liste, true)).join(''), abtName(g.abt), null, g.abt)}</ul></div>`).join('')}</section>`;
 }
 
 // Alle Einträge alphabetisch in einer Liste, „za“ rückwärts
@@ -117,7 +134,7 @@ function azHtml(liste) {
   const eintr = E.offene(liste).filter(e => passt(e, liste)).sort((a, b) => a.name.localeCompare(b.name, locale(), { sensitivity: 'base', numeric: true }));
   if (!eintr.length) return '';
   if (ansichtVon(liste) === 'za') eintr.reverse();
-  return `<section class="karte ek-az"><ul class="ek-zeilen">${eintr.map(e => zeile(e, liste, false)).join('')}${neuZeile('', null, null)}</ul></section>`;
+  return `<section class="karte ek-az"><ul class="ek-zeilen">${mitNeu(eintr.map(e => zeile(e, liste, false)).join(''), '', null, null)}</ul></section>`;
 }
 
 // Die Knöpfe zum Notiz-Filter: nur Notizen, die mehr als einmal auf der Liste stehen (eine Gruppennotiz zählt einmal, nicht je
@@ -150,16 +167,20 @@ function blockHtml(knoten, liste, tiefe) {
   const kinder = knoten.kinder.map(k => blockHtml(k, liste, tiefe + 1)).join('');
   if (!knoten.block) {
     const kopfLos = eintr.length || (!filter && !nur);
-    return (kopfLos ? `<section class="karte ek-ohne"><ul class="ek-zeilen">${eintr.map(e => zeile(e, liste, false)).join('')}${neuZeile(t('einkauf.ohneGruppe'), null, null)}</ul></section>` : '') + kinder;
+    const inhalt = kopfLos ? mitNeu(eintr.map(e => zeile(e, liste, false)).join(''), t('einkauf.ohneGruppe'), null, null) : '';
+    return (inhalt ? `<section class="karte ek-ohne"><ul class="ek-zeilen">${inhalt}</ul></section>` : '') + kinder;
   }
   // Beim Suchen und bei „nur …“ fallen leere Gruppen weg, bei „ohne …“ nur die, die der Filter geleert hat
   if ((filter || nur || (ui.notiz.size && alleZahl(knoten))) && !zaehle(knoten, liste)) return '';
   const zu = !filter && ui.zu.has(knoten.block.id);
+  const eltern = knoten.block.eltern ?? null; // Griff zum Verschieben nur, wenn es etwas zu tauschen gibt
+  const griff = !filter && liste.bloecke.filter(b => !b.archiviert && (b.eltern ?? null) === eltern).length > 1;
   return `<section class="karte ek-block" style="--tiefe:${tiefe}" data-block="${esc(knoten.block.id)}">
     <div class="ek-blockkopf"><button type="button" class="ek-falt" data-ek="falten" data-id="${esc(knoten.block.id)}" aria-expanded="${!zu}">${zu ? '▸' : '▾'} <b>${esc(knoten.block.name)}</b> <span class="leise">(${zaehle(knoten, liste)})</span></button>
-    <button type="button" class="sek klein" data-ek="blockMenue" data-id="${esc(knoten.block.id)}" aria-label="${esc(t('einkauf.gruppeVerwalten'))}">⋯</button></div>
+    <button type="button" class="sek klein" data-ek="blockMenue" data-id="${esc(knoten.block.id)}" aria-label="${esc(t('einkauf.gruppeVerwalten'))}">⋯</button>
+    ${griff ? `<span class="ek-bgriff" data-bgriff="${esc(knoten.block.id)}" role="img" aria-label="${esc(t('einkauf.griffGruppe', { name: knoten.block.name }))}">⋮⋮</span>` : ''}</div>
     ${knoten.block.notiz ? `<p class="ek-gruppennotiz">${esc(knoten.block.notiz)}</p>` : ''}
-    ${zu ? '' :`<ul class="ek-zeilen">${eintr.map(e => zeile(e, liste, false)).join('')}${neuZeile(E.blockPfad(liste, knoten.block.id).join(' › '), knoten.block.id, null)}</ul>${kinder}`}</section>`;
+    ${zu ? '' :`<ul class="ek-zeilen">${mitNeu(eintr.map(e => zeile(e, liste, false)).join(''), E.blockPfad(liste, knoten.block.id).join(' › '), knoten.block.id, null)}</ul>${kinder}`}</section>`;
 }
 
 // Kasten über der Liste: Kühlbox-Hinweis bei Tiefkühlware und die Artikel, bei denen erst zu Hause nachzusehen ist
@@ -177,22 +198,50 @@ function vorherHtml(liste) {
     ${pruefen.length ? `<section class="karte ek-pruefen"><h3>${esc(t('einkauf.vorher'))}</h3><p class="ek-pkopf">${esc(t('einkauf.pruefenKopf'))}</p><ul class="ek-pliste">${pruefen.map(pruefZeile).join('')}</ul></section>` : ''}</div>`;
 }
 
-// Gekauft, gehört in den Vorrat: bleibt stehen, bis es dort als rotiert abgehakt ist
+// Gekauft, gehört in den Vorrat: ganz oben, zugeklappt nur eine Zeile. Was man in dieser Sitzung als rotiert abgehakt hat,
+// steht aufgeklappt noch darunter (durchgestrichen) und lässt sich zurückholen.
 function rotierHtml(liste) {
   const l = E.zumRotieren(liste);
-  if (!l.length) return '';
-  return `<section class="karte ek-rotieren"><h3>📦 ${esc(t('einkauf.rotTitel'))} <span class="leise">(${l.length})</span></h3>
-    <ul class="ek-zeilen">${l.map(e => `<li class="ek-zeile"><span class="ek-text"><span class="ek-name">${esc(e.name)}</span>${e.menge ? `<span class="ek-menge">${esc(e.menge)}</span>` : ''}</span>
-      <button type="button" class="sek klein" data-ek="rotZurueck" data-id="${esc(e.id)}" aria-label="${esc(t('einkauf.rotZurueck', { name: e.name }))}" title="${esc(t('einkauf.rotZurueck', { name: e.name }))}">↺</button>
-      <button type="button" class="prim klein" data-ek="rotiert" data-id="${esc(e.id)}">${esc(t('einkauf.rotiert'))}</button></li>`).join('')}</ul></section>`;
+  const fertig = ui.rotiert.filter(r => r.listeId === liste.id && liste.eintraege.some(e => e.id === r.id && e.erledigt && !e.rotieren));
+  if (!l.length && !fertig.length) return '';
+  const auf = localStorage.getItem(ROT_KEY) === '1';
+  const text = (name, menge, durch) => `<span class="ek-text"><span class="ek-name${durch ? ' ek-durch' : ''}">${esc(name)}</span>${menge ? `<span class="ek-menge">${esc(menge)}</span>` : ''}</span>`;
+  const offen = l.map(e => `<li class="ek-zeile">${text(e.name, e.menge)}
+      <button type="button" class="sek klein" data-ek="rotZurueck" data-id="${esc(e.id)}" aria-label="${esc(t('einkauf.rotZurueck', { name: e.name }))}">↺ ${esc(t('einkauf.rotAufListe'))}</button>
+      <button type="button" class="prim klein" data-ek="rotiert" data-id="${esc(e.id)}">${esc(t('einkauf.rotiert'))}</button></li>`);
+  const erledigt = fertig.map(r => `<li class="ek-zeile ek-rotfertig">${text(r.name, r.menge, true)}
+      <button type="button" class="sek klein" data-ek="rotHolen" data-id="${esc(r.id)}">↺ ${esc(t('einkauf.rueckgaengig'))}</button></li>`);
+  return `<section class="karte ek-rotieren"><button type="button" class="ek-falt" data-ek="rotFalten" aria-expanded="${auf}">${auf ? '▾' : '▸'} 📦 <b>${esc(t('einkauf.rotTitel'))}</b> <span class="leise">(${l.length})</span></button>
+    ${auf ? `<ul class="ek-zeilen">${[...offen, ...erledigt].join('')}</ul>` : ''}</section>`;
 }
+
+const findeEintrag = (listeId, id) => E.findeListe(Z, listeId)?.eintraege.find(x => x.id === id);
 
 // Die Kennzeichnung „noch zu rotieren“ setzen oder wegnehmen; über die Kennungen, weil die Listen inzwischen neu geladen sein können
 function setzeRotieren(listeId, id, an) {
-  const e = E.findeListe(Z, listeId)?.eintraege.find(x => x.id === id);
+  const e = findeEintrag(listeId, id);
   if (!e) return;
   if (an) e.rotieren = true; else delete e.rotieren;
   speichere(); neuListe();
+}
+
+// Als rotiert abhaken und das Zurückholen merken. vorrat = { text, zurueck() } aus dem Vorrat, fehlt bei „Nur abhaken“.
+function rotErledigt(listeId, id, vorrat) {
+  const e = findeEintrag(listeId, id);
+  if (!e) return;
+  const merker = {
+    listeId, id, name: e.name, menge: e.menge,
+    zurueck() {
+      if (!ui.rotiert.includes(merker)) return; // schon zurückgeholt
+      ui.rotiert = ui.rotiert.filter(r => r !== merker);
+      const vorratPasst = vorrat?.zurueck() ?? true;
+      setzeRotieren(listeId, id, true);
+      if (!vorratPasst) toast(t('einkauf.rotVorratGeaendert'));
+    },
+  };
+  ui.rotiert.push(merker);
+  setzeRotieren(listeId, id, false);
+  toast(vorrat?.text ?? t('einkauf.rotAbgehakt', { name: merker.name }), t('einkauf.rueckgaengig'), () => merker.zurueck());
 }
 
 // Für den Vorrat: die gemeinsame Vorgabenliste lesen und eine Vorgabe anlegen, falls es sie noch nicht gibt
@@ -216,28 +265,28 @@ function listeHtml() {
   if (ansichtVon(liste) === 'rundgang') h = rundgangHtml(liste);
   else if (abisz(liste)) h = azHtml(liste);
   else { const w = E.nachBlock(liste); h = blockHtml(w, liste, 0); }
-  if (!h) h = `<section class="karte"><p class="leise">${esc(filterSchluessel() ? t('einkauf.nichtsGefunden', { text: suchtext() }) : ui.notiz.size && E.offene(liste).length ? t('einkauf.notizFilter.leer') : t('einkauf.leer'))}</p>${filterSchluessel() ? '' : `<ul class="ek-zeilen">${neuZeile('', null, null)}</ul>`}</section>`;
-  if (!EINGABE_OBEN && ansichtVon(liste) === 'block') h += `<p class="ek-gruppeneu"><button type="button" class="sek klein" data-ek="neueGruppe">＋ ${esc(t('einkauf.neueGruppe'))}</button></p>`;
-  if (!filterSchluessel()) h += rotierHtml(liste);
+  if (!h) h = `<section class="karte"><p class="leise">${esc(filterSchluessel() ? t('einkauf.nichtsGefunden', { text: suchtext() }) : ui.notiz.size && E.offene(liste).length ? t('einkauf.notizFilter.leer') : t('einkauf.leer'))}</p>${filterSchluessel() ? '' : `<ul class="ek-zeilen">${mitNeu('', '', null, null)}</ul>`}</section>`;
+  if (!eingabeOben() && ansichtVon(liste) === 'block') h += `<p class="ek-gruppeneu"><button type="button" class="sek klein" data-ek="neueGruppe">＋ ${esc(t('einkauf.neueGruppe'))}</button></p>`;
   const zuletzt = E.zuletztAbgehakt(liste);
   if (zuletzt.length && !filterSchluessel()) {
     h += `<section class="karte ek-zuletzt"><button type="button" class="ek-falt" data-ek="zuletzt" aria-expanded="${ui.zeigeZuletzt}">${ui.zeigeZuletzt ? '▾' : '▸'} <b>${esc(t('einkauf.zuletzt'))}</b> <span class="leise">(${zuletzt.length})</span></button>
       ${ui.zeigeZuletzt ? `<ul class="ek-zeilen">${zuletzt.map(e => `<li class="ek-zeile"><span class="ek-text"><span class="ek-name ek-durch">${esc(e.name)}</span>${e.menge ? `<span class="ek-menge">${esc(e.menge)}</span>` : ''}</span>
         <button type="button" class="sek klein" data-ek="zurueck" data-id="${esc(e.id)}">↺ ${esc(t('einkauf.zurueck'))}</button></li>`).join('')}</ul>` : ''}</section>`;
   }
-  return vorherHtml(liste) + notizLeisteHtml(liste) + h;
+  return (filterSchluessel() ? '' : rotierHtml(liste)) + vorherHtml(liste) + notizLeisteHtml(liste) + h;
 }
 
 function gruppenWahl(liste) {
   const sichtbar = liste.bloecke.filter(b => E.blockSichtbar(liste, b.id));
-  const oben = sichtbar.filter(b => (b.eltern ?? null) === null);
-  // Nur Gruppen der ersten Ebene; ist eine tiefere Gruppe gewählt, steht sie zusätzlich (gedrückt) dahinter
-  const tiefer = ui.block && !oben.some(b => b.id === ui.block) ? sichtbar.find(b => b.id === ui.block) : null;
+  // Gruppen der ersten Ebene; ist eine gewählt, dahinter auch ihre Untergruppen (so ist jede erreichbar)
+  const kette = ui.block ? E.blockKette(liste, ui.block).map(b => b.id) : [];
+  const alle = gruppenOptionen(liste).slice(1).map(([id]) => sichtbar.find(b => b.id === id))
+    .filter(b => b && ((b.eltern ?? null) === null || b.id === ui.block || kette.includes(b.eltern)));
   const chip = (b, name) => `<button type="button" class="chip" data-ek="gruppe" data-id="${esc(b.id)}" aria-pressed="${ui.block === b.id}">${esc(name)}</button>`;
   return `<div class="chips ek-gruppen" role="group" aria-label="${esc(t('einkauf.gruppeWahl'))}">
     <button type="button" class="chip" data-ek="gruppe" data-id="" aria-pressed="${!ui.block}">${esc(t('einkauf.ohneGruppe'))}</button>
     <button type="button" class="chip" data-ek="neueGruppe">＋ ${esc(t('einkauf.neueGruppe'))}</button>
-    ${oben.map(b => chip(b, b.name)).join('')}${tiefer ? chip(tiefer, E.blockPfad(liste, tiefer.id).join(' › ')) : ''}</div>`;
+    ${alle.map(b => chip(b, E.blockPfad(liste, b.id).join(' › '))).join('')}</div>`;
 }
 
 // Platzhalter der Eingabe: zeigt, wohin der neue Eintrag kommt
@@ -309,13 +358,13 @@ export function zeichneEinkaufen() {
   if (!liste) return `<section class="karte"><p>${esc(t('einkauf.keineListe'))}</p><button class="prim breit" data-ek="neueListe">${esc(t('einkauf.neueListe'))}</button></section>`;
   const rund = ansichtVon(liste) === 'rundgang', za = ansichtVon(liste) === 'za';
   const laden = liste.schema === 'supermarkt' && rund;
-  return `${EINGABE_OBEN ? `<section class="karte ek-eingabe" style="--lf:${esc(liste.farbe)}">
+  return `${eingabeOben() ? `<section class="karte ek-eingabe" style="--lf:${esc(liste.farbe)}">
       <form id="ekForm" autocomplete="off"><div class="reihe"><input id="ekText" type="text" value="${esc(ui.text)}" placeholder="${esc(eingabeText(liste))}" enterkeyhint="done" autocapitalize="sentences" autocomplete="off" aria-label="${esc(t('einkauf.platzhalter'))}">
       <button type="submit" class="prim" aria-label="${esc(t('einkauf.hinzufuegen'))}">＋</button></div></form>
       <div id="ekVorschlaege">${vorschlagHtml()}</div>
       <div id="ekGruppen">${gruppenWahl(liste)}</div>
     </section>` : ''}
-    ${EINGABE_OBEN ? '' : `<input id="ekSuche" class="ek-suche" type="search" value="${esc(ui.suche)}" placeholder="${esc(t('einkauf.suche'))}" aria-label="${esc(t('einkauf.suche'))}" autocomplete="off" enterkeyhint="search">`}
+    ${eingabeOben() ? '' : `<input id="ekSuche" class="ek-suche" type="search" value="${esc(ui.suche)}" placeholder="${esc(t('einkauf.suche'))}" aria-label="${esc(t('einkauf.suche'))}" autocomplete="off" enterkeyhint="search">`}
     <div class="ek-leiste">
       ${einfach(liste) ? '' : `<div class="segment" role="group"><button type="button" data-ek="ansicht" data-wert="block" aria-pressed="${ansichtVon(liste) === 'block'}">${esc(t('einkauf.ansichtGruppen'))}</button>
       <button type="button" data-ek="ansicht" data-wert="rundgang" aria-pressed="${rund}">${esc(t(E.artVon(liste) === 'supermarkt' ? 'einkauf.ansichtRundgang' : 'einkauf.ansichtAbt'))}</button>
@@ -489,11 +538,14 @@ function artChips(id, arten) {
 let abtVonMenue = false; // aus dem Menü geöffnet: „Abbrechen“ und „Speichern“ schließen, statt zur Vorgabenliste zu gehen
 function abtVerwaltung(liste, neuArten) {
   dz = { art: 'abtVerw', liste: liste ?? E.abteilungenListe(Z).map(a => ({ ...a, name: abtName(a.id) })), neuArten: neuArten ?? ['supermarkt'] };
-  dialog(`<h2>${esc(t('einkauf.abtVerwalten'))}</h2><p class="leise">${esc(t('einkauf.abtVerwaltenHinweis'))}</p>
-    <label for="ekANeu">${esc(t('einkauf.abtNeu'))}</label>
+  dialog(`<h2 tabindex="-1" autofocus>${esc(t('einkauf.abtVerwalten'))}</h2><p class="leise">${esc(t('einkauf.abtVerwaltenHinweis'))}</p>
+    <input id="ekASuche" class="ek-suche" type="search" placeholder="${esc(t('einkauf.abtSuche'))}" aria-label="${esc(t('einkauf.abtSuche'))}" autocomplete="off" enterkeyhint="search">
+    <div class="ek-abtneu"><label for="ekANeu">＋ ${esc(t('einkauf.abtNeu'))}</label>
     <div class="reihe"><input id="ekANeu" placeholder="${esc(t('einkauf.abtNeuBeispiel'))}" autocomplete="off" style="flex:1">
-    <button type="button" class="sek" data-ek="abtNeu">＋</button></div>
-    ${artChips('__neu', dz.neuArten)}
+    <button type="button" class="prim" data-ek="abtNeu" aria-label="${esc(t('einkauf.anlegen'))}">＋</button></div>
+    ${artChips('__neu', dz.neuArten)}</div>
+    <h3 class="ek-abtkopf">${esc(t('einkauf.abtVorhanden'))}</h3>
+    <p class="leise" id="ekANichts" hidden>${esc(t('einkauf.abtNichts'))}</p>
     <ul class="ek-abtliste">${[...dz.liste].sort((a, b) => (a.id === 'sonstiges') - (b.id === 'sonstiges') || a.name.localeCompare(b.name, locale())).map(a => `<li><input class="ek-abtname" data-id="${esc(a.id)}" value="${esc(a.name)}" aria-label="${esc(t('einkauf.name'))}" autocomplete="off">
       ${a.id === 'sonstiges' ? '<span class="ek-abtplatz"></span>' : `<button type="button" class="gefahr klein" data-ek="abtLoeschenFrage" data-id="${esc(a.id)}" aria-label="${esc(t('einkauf.abtLoeschen', { name: a.name }))}">✕</button>`}
       ${a.id === 'sonstiges' ? '' : artChips(a.id, artenVon(a))}</li>`).join('')}</ul>
@@ -501,6 +553,17 @@ function abtVerwaltung(liste, neuArten) {
     <button type="button" class="prim" data-ek="abtSpeichern">${esc(t('einkauf.speichern'))}</button></div>`);
 }
 const artenVon = a => E.artenVon(a);
+// Suche im Abteilungen-Dialog: nur aus- und einblenden, sonst ginge Umgetipptes verloren. Beim Suchen weicht „Neue Abteilung“.
+function abtFiltern(text) {
+  const k = E.normalform(text);
+  let n = 0;
+  for (const li of dlgEl().querySelectorAll('.ek-abtliste li')) {
+    li.hidden = !!k && !E.normalform(li.querySelector('.ek-abtname').value).includes(k);
+    if (!li.hidden) n++;
+  }
+  $('#ekANichts').hidden = n > 0;
+  dlgEl().querySelector('.ek-abtneu').hidden = !!k;
+}
 // Eingaben (geänderte Namen) in die Arbeitskopie übernehmen
 function abtEingabenLesen() {
   for (const el of dlgEl().querySelectorAll('.ek-abtname')) {
@@ -674,7 +737,11 @@ function ladenDialog(neu) {
 // Menü → Einkaufen: die Einstellungen dieses Teilbereichs (Vorgaben, Abteilungen)
 export function einkaufEinstellungen() {
   if (!Z) return `<section class="karte"><p id="ekEinstLaedt" class="leise">${esc(t('einkauf.laedt'))}</p></section>`;
-  return `<section class="karte"><div class="ek-menue">
+  const wo = neuWo();
+  return `<section class="karte"><fieldset class="ek-neuwo"><legend>${esc(t('einkauf.neuWo'))}</legend>
+    ${NEU_WO.map(x => `<label class="schalter"><input type="checkbox" data-ek-neuwo="${x}"${wo.includes(x) ? ' checked' : ''}> <span>${esc(t('einkauf.neuWo.' + x))}</span></label>`).join('')}
+    <p class="leise" id="ekNeuWoHinweis" role="status">${esc(t('einkauf.neuWoHinweis'))}</p></fieldset></section>
+    <section class="karte"><div class="ek-menue">
     <button type="button" class="sek" data-ek="vorgabenEditor">${esc(t('einkauf.vorgabenEditor', { n: Object.keys(Z.katalog).length }))}</button>
     <button type="button" class="sek" data-ek="abtVerwaltenMenue">${esc(t('einkauf.abtVerwalten'))}</button></div><p class="leise">${esc(t('einkauf.einstHinweis'))}</p></section>`;
 }
@@ -684,7 +751,7 @@ function mehrDialog() {
   dz = { art: 'mehr' };
   dialog(`<h2>${esc(t('einkauf.mehr'))}</h2>
     <div class="ek-menue">
-      ${EINGABE_OBEN ? '' : `<button type="button" class="sek" data-ek="neueGruppe">＋ ${esc(t('einkauf.neueGruppe'))}</button>`}
+      ${eingabeOben() ? '' : `<button type="button" class="sek" data-ek="neueGruppe">＋ ${esc(t('einkauf.neueGruppe'))}</button>`}
       <button type="button" class="sek" data-ek="listeBearb">${esc(t('einkauf.listeBearbeiten'))}</button>
       <button type="button" class="sek" data-ek="archivZeigen">${esc(t('einkauf.archiv'))}</button>
       <button type="button" class="sek" data-ek="textEinfuegen">${esc(t('einkauf.textEinfuegen'))}</button>
@@ -728,6 +795,7 @@ function fuegeEin(text, block = ui.block, abt = null) {
   const r = E.fuegeHinzu(Z, liste, text, block, abt);
   if (r.art === 'schon') { toast(t('einkauf.schonDa', { name: r.eintrag.name })); return; }
   if (r.art !== 'neu') return;
+  E.anDenAnfang(liste, r.eintrag); // das Feld steht oben, also erscheint Neues auch oben
   ui.text = ''; ui.frage = null;
   const eingabe = $('#ekText'); if (eingabe) { eingabe.value = ''; eingabe.focus(); }
   speichere(); neuListe(); neuVorschlag();
@@ -759,6 +827,7 @@ function legeAn(text, block, abt, extra = {}) {
   if (extra.notiz) r.eintrag.notiz = extra.notiz;
   if (extra.pruefen) r.eintrag.pruefen = true;
   if (extra.weitere?.length) E.merkeWeitereAbt(Z, r.eintrag.name, extra.weitere); // zweite/dritte Abteilung: nur in der Vorgabe merken
+  if (dz?.art === 'neu' && dz.wo === 'oben') E.anDenAnfang(liste, r.eintrag); // oben angetippt: oben einreihen
   ui.frisch = r.eintrag.id;
   clearTimeout(ui.frischTimer);
   ui.frischTimer = setTimeout(() => { ui.frisch = null; document.querySelector('#ekListe .ek-frisch')?.classList.remove('ek-frisch'); }, 2500);
@@ -804,8 +873,8 @@ function abtBereichHtml() {
 const neuDialogAbt = () => { const e = $('#ekNAbt'); if (e && dz?.art === 'neu') e.innerHTML = abtBereichHtml(); };
 
 // Dialog „Neuer Eintrag“ für eine Gruppe oder Abteilung: Vorschläge wie oben, mehrere Einträge nacheinander möglich
-function neuDialog(block, abt) {
-  dz = { art: 'neu', block: block || null, abt: abt || '', text: '', frage: null, neu: [], rueck: [], hinweis: '', vorrat: '', abtAn: false, abtWerte: [], ugOffen: false };
+function neuDialog(block, abt, wo) {
+  dz = { art: 'neu', wo: wo || 'unten', block: block || null, abt: abt || '', text: '', frage: null, neu: [], rueck: [], hinweis: '', vorrat: '', abtAn: false, abtWerte: [], ugOffen: false };
   dialog(`<div id="ekNKopf">${neuKopfHtml()}</div>
     <form id="ekNForm" autocomplete="off"><div class="ek-pruefq"><input type="checkbox" id="ekNPruefen" aria-label="${esc(t('einkauf.pruefenFeld'))}"><button type="button" class="ek-fragezeichen" data-ek="nPruefHilfe" aria-label="${esc(t('einkauf.pruefenHilfe'))}" aria-expanded="false">?</button></div><p class="leise ek-pruefhinweis" id="ekNPruefHinweis" hidden>${esc(t('einkauf.pruefenFeld'))}</p><input id="ekNText" type="text" placeholder="${esc(t('einkauf.platzhalter'))}" enterkeyhint="next" autocapitalize="sentences" autocomplete="off" aria-label="${esc(t('einkauf.platzhalter'))}">
     <div class="reihe ek-nzusatz"><input id="ekNMenge" placeholder="${esc(t('einkauf.menge'))}" aria-label="${esc(t('einkauf.menge'))}" autocomplete="off" enterkeyhint="next"><input id="ekNNotiz" placeholder="${esc(t('einkauf.notiz'))}" aria-label="${esc(t('einkauf.notiz'))}" autocomplete="off" enterkeyhint="done"></div><button type="submit" hidden></button></form>
@@ -950,7 +1019,7 @@ function klick(ev) {
     }
     case 'ansicht': liste.ansicht = d.wert; alles(); break;
     case 'gruppe': ui.block = d.id || null; neuGruppen(); break;
-    case 'neueGruppe': gruppeDialog(null, EINGABE_OBEN ? ui.block : null); break;
+    case 'neueGruppe': gruppeDialog(null, eingabeOben() ? ui.block : null); break;
     case 'untergruppe': gruppeDialog(null, d.id); break;
     case 'blockMenue': gruppeDialog(d.id); break;
     case 'gruppeOben': case 'gruppeHoch': case 'gruppeRunter': { // Reihenfolge der Gruppen: sofort speichern, das Fenster bleibt offen
@@ -958,7 +1027,7 @@ function klick(ev) {
       const v = $('#ekGVerschieben'); if (v) v.innerHTML = verschiebeHtml(liste, dz.id);
       break;
     }
-    case 'neuDialog': neuDialog(d.block, d.abt); break;
+    case 'neuDialog': neuDialog(d.block, d.abt, d.wo); break;
     case 'nHinzufuegen': neuDialogAbschicken(); break;
     case 'nVorschlag': neuDialogAdd([E.parseMenge(dz.text).menge, d.name].filter(Boolean).join(' ') || d.name, d.abt); break;
     case 'nMeinteJa': { const f = dz.frage; neuDialogAdd([E.parseMenge(f.text).menge, f.vorschlag].filter(Boolean).join(' ') || f.vorschlag); break; }
@@ -975,7 +1044,7 @@ function klick(ev) {
       if (!name) { $('#ekGName').focus(); break; }
       const notiz = $('#ekGNotiz').value.trim();
       if (dz.id) { const b = liste.bloecke.find(x => x.id === dz.id); if (b) { b.name = name; if (notiz) b.notiz = notiz; else delete b.notiz; } }
-      else { const b = E.neuerBlock(liste, name, $('#ekGEltern').value || null); if (notiz) b.notiz = notiz; if (EINGABE_OBEN) ui.block = b.id; ui.zu.delete(b.id); }
+      else { const b = E.neuerBlock(liste, name, $('#ekGEltern').value || null); if (notiz) b.notiz = notiz; if (eingabeOben()) ui.block = b.id; ui.zu.delete(b.id); }
       schliesse(); speichere(); neuGruppen(); neuListe(); break;
     }
     case 'gruppeArchivieren': {
@@ -998,10 +1067,23 @@ function klick(ev) {
       speichere(); neuListe();
       break;
     }
-    case 'rotZurueck': E.rueckgaengig(liste, d.id); speichere(); neuListe(); break;
+    case 'rotFalten': localStorage.setItem(ROT_KEY, localStorage.getItem(ROT_KEY) === '1' ? '' : '1'); neuListe(); break;
+    case 'rotZurueck': { // doch noch nicht gekauft: wieder auf die Einkaufsliste
+      const e = liste.eintraege.find(x => x.id === d.id), lid = liste.id;
+      if (!e) break;
+      const wann = e.erledigt, name = e.name;
+      E.rueckgaengig(liste, d.id); speichere(); neuListe();
+      toast(t('einkauf.rotWiederDrauf', { name }), t('einkauf.rueckgaengig'), () => {
+        const x = findeEintrag(lid, d.id);
+        if (!x || x.erledigt) return;
+        x.erledigt = wann; x.rotieren = true; speichere(); neuListe();
+      });
+      break;
+    }
+    case 'rotHolen': ui.rotiert.find(r => r.id === d.id)?.zurueck(); break;
     case 'rotiert': {
       const e = liste.eintraege.find(x => x.id === d.id), lid = liste.id;
-      if (e) rotierDialog(e.name, e.menge, () => setzeRotieren(lid, e.id, false), () => setzeRotieren(lid, e.id, true));
+      if (e) rotierDialog(e.name, e.menge, vorrat => rotErledigt(lid, e.id, vorrat));
       break;
     }
     case 'zurueck': { const e = E.rueckgaengig(liste, d.id); if (e) delete e.pruefen; speichere(); neuListe(); if (e) vorratToast(e.name); break; } // neu gebraucht: nichts mehr zu prüfen
@@ -1171,7 +1253,7 @@ function klick(ev) {
 
 // ---------- Testmodus ----------
 
-const testAufraeumen = () => { ui.text = ''; ui.suche = ''; ui.notiz.clear(); ui.block = null; ui.frage = null; ui.nachklang.forEach(clearTimeout); ui.nachklang.clear(); E.halten.clear(); };
+const testAufraeumen = () => { ui.rotiert = []; ui.text = ''; ui.suche = ''; ui.notiz.clear(); ui.block = null; ui.frage = null; ui.nachklang.forEach(clearTimeout); ui.nachklang.clear(); E.halten.clear(); };
 // Alte Meldung („Rückgängig“) gehört zum bisherigen Datenbestand
 const testWechsel = () => { testAufraeumen(); document.querySelector('#ekToast')?.remove(); };
 function testEin() {
@@ -1231,15 +1313,16 @@ function nachAenderung() {
 let zieh = null;
 
 function ziehStart(ev) {
-  const griff = ev.target.closest?.('.ek-griff');
+  const griff = ev.target.closest?.('.ek-griff, .ek-bgriff');
   if (!griff || !Z || zieh || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
-  const zeil = griff.closest('li[data-eid]');
+  const gruppe = griff.classList.contains('ek-bgriff'); // ganze Gruppe statt eines Eintrags
+  const zeil = griff.closest(gruppe ? '.ek-block' : 'li[data-eid]');
   const liste = aktuelleListe();
-  const e = liste?.eintraege.find(x => x.id === griff.dataset.griff);
+  const e = gruppe ? liste?.bloecke.find(x => x.id === griff.dataset.bgriff) : liste?.eintraege.find(x => x.id === griff.dataset.griff);
   if (!zeil || !e) return;
   ev.preventDefault();
   ui.griffGezogen = false;
-  zieh = { id: e.id, name: e.name, pointer: ev.pointerId, zeil, geist: null, ziel: null, x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, lauf: 0 };
+  zieh = { gruppe, id: e.id, name: e.name, pointer: ev.pointerId, zeil, geist: null, ziel: null, x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, lauf: 0 };
   window.addEventListener('pointermove', ziehBewegt);
   window.addEventListener('pointerup', ziehEnde);
   window.addEventListener('pointercancel', ziehAbbruch);
@@ -1255,7 +1338,7 @@ function ziehAktivieren() {
   zieh.geist = geist;
   ui.griffGezogen = true;
   zieh.zeil.classList.add('ek-zieht');
-  if (ansichtVon(liste) === 'rundgang') zeigeLeereAbt(liste);
+  if (!zieh.gruppe && ansichtVon(liste) === 'rundgang') zeigeLeereAbt(liste);
   ziehScroll();
 }
 
@@ -1283,6 +1366,7 @@ function zielAn(x, y) {
   const liste = aktuelleListe();
   const el = document.elementFromPoint(x, y);
   if (!el || !liste) return null;
+  if (zieh.gruppe) return gruppenZielAn(liste, el, y);
   const tab = el.closest('[data-ek="liste"]');
   if (tab) return tab.dataset.id === liste.id ? null : { el: tab, liste: tab.dataset.id, block: null, vor: null };
   const chip = el.closest('[data-ek="gruppe"]');
@@ -1306,6 +1390,31 @@ function zielAn(x, y) {
   const flaeche = el.closest('.ek-block');
   if (flaeche) return { el: flaeche.querySelector('.ek-blockkopf') ?? flaeche, liste: liste.id, block, vor: null };
   return null;
+}
+
+// Ziel beim Ziehen einer Gruppe: eine Gruppe derselben Ebene, obere Hälfte = davor, untere = dahinter
+function gruppenZielAn(liste, el, y) {
+  const eltern = id => liste.bloecke.find(b => b.id === id)?.eltern ?? null;
+  const gezogen = eltern(zieh.id);
+  let ziel = el.closest('.ek-block');
+  while (ziel && eltern(ziel.dataset.block) !== gezogen) ziel = ziel.parentElement.closest('.ek-block');
+  if (!ziel || ziel.dataset.block === zieh.id) return null;
+  const geschwister = liste.bloecke.filter(b => !b.archiviert && (b.eltern ?? null) === gezogen).map(b => b.id);
+  const r = ziel.getBoundingClientRect(), oben = y < r.top + r.height / 2;
+  const vor = oben ? ziel.dataset.block : geschwister[geschwister.indexOf(ziel.dataset.block) + 1] ?? null;
+  if (vor === zieh.id || vor === (geschwister[geschwister.indexOf(zieh.id) + 1] ?? null)) return null; // bliebe, wo sie ist
+  return { el: ziel, vor, klasse: oben ? 'ek-vor' : 'ek-nach' };
+}
+
+function verschiebeGruppe(id, name, vor) {
+  const liste = aktuelleListe(), lid = liste.id;
+  const reihe = liste.bloecke.map(b => b.id); // für „Zurück“
+  if (!E.setzeBlockVor(liste, id, vor)) return;
+  speichere(); neuListe();
+  toast(t('einkauf.gruppeVerschoben', { name }), t('einkauf.zurueck'), () => {
+    E.findeListe(Z, lid)?.bloecke.sort((a, b) => reihe.indexOf(a.id) - reihe.indexOf(b.id));
+    speichere(); neuListe();
+  });
 }
 
 function ziehAktualisiere() {
@@ -1356,8 +1465,9 @@ function ziehAbbruch(ev) { if (zieh && ev.pointerId === zieh.pointer) ziehBeende
 function ziehEnde(ev) {
   if (!zieh || ev.pointerId !== zieh.pointer) return;
   const z = zieh.ziel ?? null;
-  const { id, name } = ziehBeenden();
+  const { id, name, gruppe } = ziehBeenden();
   if (!z || !Z) return;
+  if (gruppe) { verschiebeGruppe(id, name, z.vor); return; }
   if (z.abt) { wechsleAbteilung(id, name, z.abt); return; }
   verschiebe(id, name, z.liste, z.block, z.vor);
 }
@@ -1466,6 +1576,7 @@ export function aufEinkaufsliste(name, menge = '') {
   if (r.art === 'schon') return { liste: liste.name, art: 'schon' };
   if (r.art !== 'neu') return null;
   if (menge) r.eintrag.menge = menge;
+  if (neuWo().some(w => w !== 'unten')) E.anDenAnfang(liste, r.eintrag);
   speichere(); neuListe();
   return {
     liste: liste.name,
@@ -1501,10 +1612,11 @@ export function einkaufInit(helfer) {
   for (const d of fensterAlle()) d.addEventListener('close', dlgLage);
   document.addEventListener('pointerdown', ziehStart);
   document.addEventListener('pointerdown', tabStart);
-  document.addEventListener('contextmenu', ev => { if (ev.target.closest?.('.ek-griff')) ev.preventDefault(); });
+  document.addEventListener('contextmenu', ev => { if (ev.target.closest?.('.ek-griff, .ek-bgriff')) ev.preventDefault(); });
   document.addEventListener('input', ev => {
     if (dz?.art === 'neu' && ['ekNMenge', 'ekNNotiz', 'ekNPruefen'].includes(ev.target.id)) { neuZuKnopf(); return; }
     if (ev.target.id === 'ekNText' && dz?.art === 'neu') { dz.text = ev.target.value; dz.frage = null; dz.hinweis = ''; neuInfo(); neuDialogVorschlaege(); if (dz.abtAn) neuDialogAbt(); neuZuKnopf(); return; }
+    if (ev.target.id === 'ekASuche' && dz?.art === 'abtVerw') { abtFiltern(ev.target.value); return; }
     if (ev.target.id !== 'ekVSuche' || dz?.art !== 'vorgaben') return;
     dz.suche = ev.target.value; $('#ekVListe').innerHTML = vorgabenListeHtml();
   });
@@ -1514,6 +1626,13 @@ export function einkaufInit(helfer) {
     $('#ekVListe').innerHTML = vorgabenListeHtml();
   });
   document.addEventListener('change', ev => {
+    if (ev.target.matches('[data-ek-neuwo]')) { // Einstellung „Neuer Eintrag“: eines muss angehakt bleiben
+      const wahl = [...document.querySelectorAll('[data-ek-neuwo]')].filter(c => c.checked).map(c => c.dataset.ekNeuwo);
+      if (!wahl.length) ev.target.checked = true;
+      else { localStorage.setItem(NEU_KEY, JSON.stringify(wahl)); ui.text = ''; ui.suche = ''; ui.block = null; ui.frage = null; }
+      $('#ekNeuWoHinweis').textContent = t(wahl.length ? 'einkauf.neuWoHinweis' : 'einkauf.neuWoEines');
+      return;
+    }
     if (ev.target.id === 'ekEGruppe') { // „＋ Neue Gruppe …“: Namensfeld einblenden
       const neu = ev.target.value === '__neu';
       $('#ekENeuGruppeZeile').hidden = !neu;

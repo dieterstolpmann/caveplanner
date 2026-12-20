@@ -78,15 +78,15 @@ export default {
       <p>Jede Liste hat oben einen Reiter, mit ＋ legst du eine neue an. „Einfach – ohne Vorgaben“ passt zum Beispiel für eine Mitbringliste. Eine private Liste wird bei den anderen nur ausgeblendet, sie ist nicht geschützt.</p>
       <h3>Eintragen und abhaken</h3>
       <ul>
-        <li><b>„＋ Neuer Eintrag …“</b> steht am Ende jeder Gruppe oder Abteilung.</li>
+        <li><b>„＋ Neuer Eintrag …“</b> steht oben in jeder Gruppe oder Abteilung. Was du dort einträgst, erscheint in der Gruppenansicht auch oben. Im Menü unter „Einkaufen“ wählst du je Gerät: oben, unten und/oder ein <b>Eingabefeld ganz oben</b> (dort die Gruppe antippen; das Feld sucht beim Tippen gleich mit).</li>
         <li>Die Menge kannst du gleich mitschreiben, zum Beispiel „2 Käse“, „Hack 500 g“ oder „1 Kiste Bier“.</li>
         <li>Kreis antippen hakt ab. Gleich nochmal tippen nimmt es zurück, später findest du es unter „Zuletzt abgehakt“.</li>
         <li>Eintrag antippen, um ihn zu bearbeiten.</li>
         <li><b>📦 Noch im Vorrat:</b> Trägst du etwas ein, das unter „Vorrat“ noch da ist (auch über „Zuletzt abgehakt“), sagt dir die App Menge und Haltbarkeit. So verbrauchst du zuerst das Alte.</li>
-        <li><b>📦 In den Vorrat rotieren:</b> Hakst du etwas ab, das ein Artikel im Vorrat ist (gleicher Name oder dort unter „Auf der Einkaufsliste als“ verknüpft), bleibt es unten in diesem Abschnitt stehen. <b>✓ Rotiert</b> fragt nach Menge und Haltbarkeit, legt das Neue in den Vorrat und nimmt Altes heraus, soweit es über das Soll hinausgeht. „Nur abhaken“ lässt den Vorrat, wie er ist. ↺ setzt den Eintrag zurück auf die Liste.</li>
+        <li><b>📦 In den Vorrat rotieren:</b> Hakst du etwas ab, das ein Artikel im Vorrat ist (gleicher Name oder dort unter „Auf der Einkaufsliste als“ verknüpft), steht es ganz oben in diesem Abschnitt (zum Aufklappen antippen). <b>✓ Rotiert</b> fragt nach Menge und Haltbarkeit, legt das Neue in den Vorrat und nimmt Altes heraus, soweit es über das Soll hinausgeht. „Nur abhaken“ lässt den Vorrat, wie er ist. <b>↺ Auf Liste</b> setzt den Eintrag zurück auf die Einkaufsliste. Versehentlich abgehakt? Solange die App offen war, steht der Eintrag aufgeklappt noch durchgestrichen da, mit „↺ Rückgängig“.</li>
       </ul>
       <h3>Gruppen, Rundgang oder A-Z</h3>
-      <p><b>Gruppen</b> ist eure eigene Ordnung. Zieh an ⋮⋮, um Einträge frei zu verschieben, auch in eine andere Gruppe oder auf den Reiter einer anderen Liste. Die Reihenfolge der Gruppen änderst du über ⋯ an der Gruppe (Ganz nach oben, Höher, Tiefer); Einträge ohne Gruppe stehen immer ganz oben.</p>
+      <p><b>Gruppen</b> ist eure eigene Ordnung. Zieh an ⋮⋮, um Einträge frei zu verschieben, auch in eine andere Gruppe oder auf den Reiter einer anderen Liste. Ganze Gruppen verschiebst du am ⋮⋮ neben dem Gruppennamen oder über ⋯ (Ganz nach oben, Höher, Tiefer); Einträge ohne Gruppe stehen immer vor allen Gruppen.</p>
       <p><b>Rundgang</b> sortiert nach Abteilungen in Ladenreihenfolge, darin von A bis Z. Deshalb verschiebst du hier nur zwischen Abteilungen: Tippe oder zieh am Ordner-Symbol mit den Pfeilen. Bei anderen Läden als dem Supermarkt heißt die Ansicht „Abteilungen“.</p>
       <p><b>A-Z</b> zeigt alle Einträge in einer einzigen Liste nach dem Alphabet; rechts stehen klein die Abteilung und darunter die Gruppe. Ein weiterer Tipp dreht die Reihenfolge um (<b>Z-A</b>).</p>
       <h3>Nach Notiz filtern</h3>
@@ -139,15 +139,15 @@ export default {
       <p>Each list has a tab at the top; ＋ creates a new one. “Simple – no presets” suits a bring-along list, for example. A private list is only hidden from the others, not protected.</p>
       <h3>Adding and ticking off</h3>
       <ul>
-        <li><b>“＋ New entry …”</b> is at the end of every group or department.</li>
+        <li><b>“＋ New entry …”</b> is at the top of every group or department. What you add there also appears at the top in the group view. In the menu under “Shopping” you choose per device: top, bottom and/or an <b>input field at the very top</b> (tap the group there; the field also searches while you type).</li>
         <li>You can type the quantity along with the name, such as “2 cheese” or “mince 500 g”. You can also write “2 bags of rice” or “a dozen eggs”. Quantities are recognised in the language of the app.</li>
         <li>Tap the circle to tick off. Tap again right away to take it back; later you find it under “Recently ticked off”.</li>
         <li>Tap an entry to edit it.</li>
         <li><b>📦 Still in your pantry:</b> if you add something you still have under “Pantry” (also from “Recently ticked off”), the app tells you the quantity and best-before date, so you use the old stock first.</li>
-        <li><b>📦 Rotate into the pantry:</b> when you tick off something that is an item in “Pantry” (same name, or linked there under “On the shopping list as”), it stays in this section at the bottom. <b>✓ Rotated</b> asks for quantity and best-before date, puts the new one into the pantry and takes old ones out as far as you are above the target. “Just tick off” leaves the pantry unchanged. ↺ puts the entry back on the list.</li>
+        <li><b>📦 Rotate into the pantry:</b> when you tick off something that is an item in “Pantry” (same name, or linked there under “On the shopping list as”), it appears in this section at the very top (tap to open). <b>✓ Rotated</b> asks for quantity and best-before date, puts the new one into the pantry and takes old ones out as far as you are above the target. “Just tick off” leaves the pantry unchanged. <b>↺ To list</b> puts the entry back on the shopping list. Ticked off by mistake? Until you restart the app, the opened section still shows it crossed out, with “↺ Undo”.</li>
       </ul>
       <h3>Groups, store tour or A-Z</h3>
-      <p><b>Groups</b> is your own order. Drag at ⋮⋮ to move entries freely, also into another group or onto the tab of another list. Change the order of groups with ⋯ on the group (To the top, Up, Down); entries without a group are always at the very top.</p>
+      <p><b>Groups</b> is your own order. Drag at ⋮⋮ to move entries freely, also into another group or onto the tab of another list. Move whole groups at the ⋮⋮ next to the group name, or with ⋯ (To the top, Up, Down); entries without a group always come before all groups.</p>
       <p><b>Store tour</b> sorts by departments in the order of the store, and A to Z within them. So here you only move between departments: tap or drag the folder icon with the arrows. For shops other than a supermarket the view is called “Departments”.</p>
       <p><b>A-Z</b> shows all entries in one alphabetical list; on the right, in small print, the department and below it the group. Tap again to reverse the order (<b>Z-A</b>).</p>
       <h3>Filtering by note</h3>
