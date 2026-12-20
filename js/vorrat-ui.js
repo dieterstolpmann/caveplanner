@@ -2,10 +2,10 @@
 import { t, locale, alleFassungen } from './i18n.js';
 import { speicher } from './speicher.js';
 import {
-  zahl, runde, leseDatum, datumKurz, chargen, ist, fehlt, faktor, leseGroesse, groesseText, zustand, baldListe, gruppiert, ortUmbenennen, eineEntnehmen, imVorrat,
+  zahl, runde, leseDatum, datumKurz, chargen, ist, fehlt, faktor, leseGroesse, groesseText, zustand, baldListe, gruppiert, ortUmbenennen, eineEntnehmen, imVorrat, zuName, anzahlAus, altesRaus, rotiere,
 } from './vorrat.js';
-import { aufEinkaufsliste } from './einkauf-ui.js';
-import { normalform } from './einkauf.js';
+import { aufEinkaufsliste, vorgabenListe, vorgabeSichern } from './einkauf-ui.js';
+import { normalform, vorschlaege } from './einkauf.js';
 import { testStarten, testFortsetzen, testGemerkt, testBeenden } from './vorrat-ablage.js';
 import { $, esc, heute, neueId, dlg, zeichne, bestaetige } from './gemeinsam.js';
 
@@ -18,6 +18,7 @@ let neuMalen = () => {};
 let offenId = null; // Artikel, dessen Fenster gerade offen ist
 let dazu = { cid: null, nach: 'zu' }; // Formular: cid = Zeile, die geändert wird (sonst neu); nach = was danach kommt: 'zu' | 'artikel' | 'rundgang-weiter' | 'rundgang-bleib'
 let stammId = null; // Artikel, dessen Name/Soll gerade geändert wird (danach zurück zu seinem Fenster)
+let rot = null; // Rotieren von der Einkaufsliste aus: { ids, id, menge, fertig, zurueck, rausSelbst }
 let rundgang = null; // { ids, pos, form }: die Artikel, die gerade der Reihe nach durchgegangen werden
 let toastZeit = 0;
 let suche = ''; // Suchtext oben auf der Seite (bleibt beim Neuzeichnen stehen)
@@ -25,7 +26,7 @@ let jahr = ''; // Filter nach Ablaufjahr („2027“), leer = aus; gilt bis zum 
 
 // Knöpfe in den Vorrat-Fenstern nehmen dem Eingabefeld beim Drücken nicht den Fokus. Sonst schreibt das Datumsfeld seinen Text um,
 // das Fenster wird höher (Tastatur weg) und der Knopf springt unter dem Finger weg: der erste Tipp ginge ins Leere.
-dlg.addEventListener('mousedown', ev => { if (ev.target.closest?.('button') && dlg.querySelector('#vrDazu, #vrForm, #vrOrtForm, #vrEinkaufForm')) ev.preventDefault(); });
+dlg.addEventListener('mousedown', ev => { if (ev.target.closest?.('button') && dlg.querySelector('#vrDazu, #vrForm, #vrOrtForm, #vrEinkaufForm, #vrRotForm')) ev.preventDefault(); });
 
 const ablage = () => test ?? speicher.vorrat;
 const daten = () => ablage().daten(); // null, solange die Datenbank noch lädt
@@ -50,12 +51,20 @@ const ortKnoepfe = () => ortAuswahl().map(o => `<button type="button" class="sek
 
 // Für die Einkaufsliste: was von einem gerade eingetragenen Artikel noch im Vorrat liegt („“ = nichts oder noch nicht geladen)
 export function vorratHinweis(name) {
-  const treffer = imVorrat(daten() ?? [], name);
+  const treffer = imVorrat(daten() ?? [], name, vorgabenListe());
   return treffer.slice(0, 3).map(a => {
     const erste = chargen(a).find(c => c.mhd);
     return [`${a.name}: ${menge(ist(a), a.einheit)}`, erste ? mhdText(erste.mhd) : ''].filter(Boolean).join(', ');
   }).join(' · ') + (treffer.length > 3 ? ' · …' : '');
 }
+
+// Für die Einkaufsliste: die Vorrats-Artikel, in die ein gekaufter Eintrag gehört (verknüpft oder gleicher Name)
+export const vorratTreffer = name => zuName(daten() ?? [], vorgabenListe(), name);
+// So heißt der Artikel auf der Einkaufsliste (verknüpfte Vorgabe, sonst der eigene Name)
+const einkaufName = a => vorgabenListe()[a.vorgabe]?.name ?? a.name;
+// Antippbare Vorschläge aus der Vorgabenliste (ohne den, der schon genau so im Feld steht)
+const vorgabeChips = (text, aktion) => vorschlaege(vorgabenListe(), text, 6).filter(n => normalform(n) !== normalform(text))
+  .map(n => `<button type="button" class="sek klein" data-aktion="${aktion}" data-wert="${esc(n)}">${esc(n)}</button>`).join('');
 
 // ---------- Seite ----------
 
@@ -145,7 +154,7 @@ function listeHtml(d) {
 // ---------- Fenster zu einem Artikel: der Bestand zuerst ----------
 
 const packText = a => (a.packung ? groesseText(a.packung, a.packEh ?? 'g') : '');
-const kopfText = a => [t('vorrat.istVonSoll', { ist: zahlText(ist(a)), soll: menge(a.soll, a.einheit) }), a.packung ? t('vorrat.packungKopf', { text: packText(a) }) : '', a.notiz].filter(Boolean).join(' · ');
+const kopfText = a => [t('vorrat.istVonSoll', { ist: zahlText(ist(a)), soll: menge(a.soll, a.einheit) }), a.packung ? t('vorrat.packungKopf', { text: packText(a) }) : '', normalform(einkaufName(a)) !== normalform(a.name) ? t('vorrat.aufListeAls', { name: einkaufName(a) }) : '', a.notiz].filter(Boolean).join(' · ');
 // Eine Bestandszeile als Text, z. B. „2 Pack à 1 kg“ (die Größe steht nur, wenn sie von der üblichen abweicht)
 const eintragText = (a, c) => menge(c.menge, a.einheit) + (c.groesse && c.groesse !== a.packung ? ' ' + t('vorrat.aGroesse', { groesse: groesseText(c.groesse, a.packEh ?? 'g') }) : '');
 
@@ -267,14 +276,15 @@ function aufListe(id) {
   const n = zahl($('#vrMenge').value);
   if (!n) { $('#vrFehler').textContent = t('vorrat.mengeFehlt'); return; }
   const text = menge(n, a.einheit);
-  const r = aufEinkaufsliste(a.name, text);
+  const name = einkaufName(a);
+  const r = aufEinkaufsliste(name, text);
   einkaufZurueck = r?.zurueck ?? null;
   nachEinkauf(id);
   const info = $('#vrInfo');
   if (!info) return;
   info.innerHTML = !r ? esc(t('vorrat.einkaufNichts'))
     : r.art === 'schon' ? esc(t('vorrat.einkaufSchon', { liste: r.liste }))
-      : `${esc(t('vorrat.einkaufDrauf', { liste: r.liste, text: `${text} ${a.name}` }))} <button type="button" class="sek klein" data-aktion="vr-einkauf-zurueck">${esc(t('vorrat.rueckgaengig'))}</button>`;
+      : `${esc(t('vorrat.einkaufDrauf', { liste: r.liste, text: `${text} ${name}` }))} <button type="button" class="sek klein" data-aktion="vr-einkauf-zurueck">${esc(t('vorrat.rueckgaengig'))}</button>`;
 }
 
 function aufListeZurueck() {
@@ -346,18 +356,26 @@ function aktualisiereDialog() {
   if ($('#vrOrte')) $('#vrOrte').innerHTML = ortKnoepfe();
 }
 
-function speichereEintrag() {
-  const a = finde(offenId);
-  if (!a) return;
+// Die Eingaben aus dazuFelder lesen; bei Unverständlichem steht der Fehler im Fenster und es kommt null
+function leseDazu(a) {
   const n = zahl($('#vrMenge').value);
   const mhd = leseDatum($('#vrMhd').value);
   const gl = $('#vrGroesse') ? leseGroesse($('#vrGroesse').value) : null;
   const fehler = !n ? 'vorrat.mengeFehlt' : mhd === undefined ? 'vorrat.datumFalsch' : gl === undefined ? 'vorrat.groesseFalsch' : gl && gl.eh !== a.packEh ? 'vorrat.groesseEinheit' : '';
   $('#vrFehler').textContent = fehler ? t(fehler, { packung: packText(a) }) : '';
-  if (fehler) return;
+  if (fehler) return null;
   const ort = passenderOrt($('#vrOrt').value.trim());
   localStorage.setItem(ORT_KEY, ort);
   const groesse = gl && gl.wert !== a.packung ? gl.wert : null; // nur speichern, wenn sie von der üblichen abweicht
+  return { n, mhd, ort, groesse };
+}
+
+function speichereEintrag() {
+  const a = finde(offenId);
+  if (!a) return;
+  const z = leseDazu(a);
+  if (!z) return;
+  const { n, mhd, ort, groesse } = z;
   const warLeer = !chargen(a).length;
   const zeile = (menge_) => ({ menge: menge_, mhd, ort, ...(groesse ? { groesse } : {}) });
   // Gleiches Datum, gleicher Ort, gleiche Größe: zusammenzählen statt eine zweite Zeile anzulegen
@@ -385,6 +403,7 @@ function mengeAendern(schritt) {
   const f = $('#vrMenge');
   const neu = runde((zahl(f.value) ?? 0) + schritt);
   if (neu > 0) f.value = zahlText(neu);
+  rausVorschlag();
 }
 
 // „Rückgängig“-Hinweis unten
@@ -421,6 +440,9 @@ function formular(a, fokus = null) {
   offenId = null; stammId = a?.id ?? null;
   dlg.innerHTML = `<h2${a ? ' tabindex="-1" autofocus' : ''}>${esc(t(a ? 'vorrat.artikelAendern' : 'vorrat.neu'))}</h2><form id="vrForm" autocomplete="off">
     <label for="vrName">${esc(t('vorrat.name'))}</label><input type="text" id="vrName" maxlength="60" value="${esc(a?.name ?? '')}">
+    <div class="vr-orte" id="vrNameChips"></div>
+    <label for="vrVorgabe">${esc(t('vorrat.vorgabe'))}</label><input type="text" id="vrVorgabe" maxlength="60" placeholder="${esc(t('vorrat.vorgabeBeispiel'))}" value="${esc(vorgabenListe()[a?.vorgabe]?.name ?? '')}">
+    <div class="vr-orte" id="vrVorgabeChips">${vorgabeChips(vorgabenListe()[a?.vorgabe]?.name ?? a?.name ?? '', 'vr-link-vorschlag')}</div>
     <label for="vrGruppe">${esc(t('vorrat.gruppe'))}</label><input type="text" id="vrGruppe" list="vrGruppen" maxlength="60" value="${esc(a?.gruppe ?? '')}">${datalist('vrGruppen', verschiedene('gruppe'))}
     <div class="vr-felder"><div><label for="vrSoll">${esc(t('vorrat.soll'))}</label><input type="text" id="vrSoll" inputmode="decimal" value="${a ? esc(zahlText(a.soll)) : ''}"></div>
     <div><label for="vrEinheit">${esc(t('vorrat.einheit'))}</label><input type="text" id="vrEinheit" list="vrEinheiten" maxlength="30" value="${esc(a?.einheit ?? '')}">${datalist('vrEinheiten', verschiedene('einheit'))}</div></div>
@@ -447,6 +469,9 @@ function speichere(id) {
     name, soll, gruppe: $('#vrGruppe').value.trim(), einheit: $('#vrEinheit').value.trim(), notiz: $('#vrNotiz').value.trim(), ohneKochen: $('#vrOhneKochen').checked,
     packung: pk?.wert ?? null, packEh: pk?.eh ?? null,
   };
+  // Nur eine geänderte Verknüpfung speichern (leer = keine). Unberührt bleibt sie, auch wenn die Einkaufsliste noch lädt.
+  const linkFeld = $('#vrVorgabe'), link = linkFeld.value.trim();
+  if (linkFeld.value !== linkFeld.defaultValue) felder.vorgabe = link ? vorgabeSichern(link) ?? finde(id)?.vorgabe ?? null : null;
   if (id && finde(id)) ablage().aendere(id, felder);
   else ablage().neu([{ id: neueId(), nr: Math.max(0, ...daten().map(a => a.nr ?? 0)) + 1, ...felder, chargen: {} }]);
   if (id && finde(id)) artikelDialog(id); else dlg.close(); // geänderten Artikel: zurück zu seinem Fenster
@@ -459,6 +484,65 @@ async function loesche(id) {
   if (dlg.open) dlg.close();
   ablage().loesche(id);
   zeichne();
+}
+
+// ---------- Rotieren: Gekauftes von der Einkaufsliste aus in den Vorrat tauschen ----------
+
+// fertig(): Eintrag ist erledigt und verschwindet aus dem Abschnitt; zurueck(): „Rückgängig“ holt ihn dorthin zurück
+export function rotierDialog(name, mengeText, fertig, zurueck) {
+  const treffer = vorratTreffer(name);
+  if (!treffer.length) { fertig(); return; } // den Artikel gibt es nicht mehr
+  rot = { ids: treffer.map(a => a.id), id: treffer[0].id, menge: mengeText, fertig, zurueck, rausSelbst: false };
+  rotSeite();
+}
+
+function rotSeite() {
+  const a = finde(rot.id);
+  if (!a) return;
+  offenId = null; rundgang = null;
+  const neu = anzahlAus(rot.menge, a.einheit);
+  rot.rausSelbst = false;
+  const wahl = rot.ids.length < 2 ? '' : `<p class="leise">${esc(t('vorrat.rotWelcher'))}</p><div class="vr-orte">${rot.ids.map(finde).filter(Boolean)
+    .map(x => `<button type="button" class="${x.id === a.id ? 'prim' : 'sek'} klein" data-aktion="vr-rot-artikel" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>`;
+  const bestand = chargen(a).map(c => `<li>${esc([eintragText(a, c), mhdText(c.mhd), c.ort].filter(Boolean).join(' · '))}</li>`).join('');
+  dlg.innerHTML = `<h2 tabindex="-1" autofocus>${esc(t('vorrat.rotTitel', { name: a.name }))}</h2>${wahl}<p class="leise">${esc(kopfText(a))}</p>
+    ${bestand ? `<ul class="leise vr-rotbestand">${bestand}</ul>` : ''}
+    <form id="vrRotForm" autocomplete="off">${dazuFelder(a, null, neu)}
+    <label for="vrRaus">${esc(t('vorrat.rotRaus'))}</label><input type="text" id="vrRaus" inputmode="decimal" value="${esc(zahlText(altesRaus(a, neu)))}">
+    <p class="leise vr-hinweis">${esc(t('vorrat.rotRausHinweis'))}</p>
+    <div class="knoepfe"><button type="button" class="sek" data-aktion="vr-zu">${esc(t('app.abbrechen'))}</button>
+    <button type="button" class="sek" data-aktion="vr-rot-nur">${esc(t('vorrat.rotNur'))}</button>
+    <button type="submit" class="prim">${esc(t('vorrat.rotFertig'))}</button></div></form>`;
+  $('#vrRotForm').addEventListener('submit', ev => { ev.preventDefault(); rotSpeichern(); });
+  zeigeDialog();
+}
+
+// „Altes herausnehmen“ folgt der neuen Menge, solange man es nicht selbst geändert hat
+function rausVorschlag() {
+  const f = $('#vrRaus'), a = rot && finde(rot.id);
+  if (!f || !a || rot.rausSelbst) return;
+  const gl = $('#vrGroesse') ? leseGroesse($('#vrGroesse').value) : null;
+  f.value = zahlText(altesRaus(a, zahl($('#vrMenge').value) ?? 0, gl && a.packung ? gl.wert / a.packung : 1));
+}
+
+function rotSpeichern() {
+  const a = finde(rot.id);
+  if (!a) return;
+  const z = leseDazu(a);
+  if (!z) return;
+  const raus = zahl($('#vrRaus').value);
+  if (raus === null) { $('#vrFehler').textContent = t('vorrat.mengeFehlt'); return; }
+  const weg = Math.min(raus, chargen(a).reduce((s, c) => s + c.menge, 0));
+  const neu = rotiere(a, weg, { menge: z.n, mhd: z.mhd, ort: z.ort, ...(z.groesse ? { groesse: z.groesse } : {}) }, neueId());
+  const vorher = Object.keys(neu).map(cid => [cid, a.chargen?.[cid] ?? null]);
+  const { fertig, zurueck } = rot;
+  for (const [cid, c] of Object.entries(neu)) ablage().setzeCharge(a.id, cid, c);
+  dlg.close();
+  fertig();
+  hinweis(t('vorrat.rotErledigt', { name: a.name, neu: zahlText(z.n), raus: zahlText(weg) }), () => {
+    for (const [cid, c] of vorher) ablage().setzeCharge(a.id, cid, c);
+    zurueck();
+  });
 }
 
 // ---------- Menü: Lagerorte umbenennen, Soll-Liste importieren ----------
@@ -541,9 +625,13 @@ export const vorrat = {
     'vr-dazu': data => eintragDialog(data.id, { nach: rundgang ? 'rundgang-bleib' : 'artikel', menge: fehlt(finde(data.id) ?? {}) || 1 }),
     'vr-dazu-zu': zurueckZu,
     'vr-eintrag': data => eintragDialog(data.id, { cid: data.charge, nach: rundgang ? 'rundgang-bleib' : 'artikel' }),
-    'vr-groesse': data => { $('#vrGroesse').value = data.wert; },
+    'vr-groesse': data => { $('#vrGroesse').value = data.wert; rausVorschlag(); },
     'vr-form-zu': () => (stammId && finde(stammId) ? artikelDialog(stammId) : dlg.close()),
     'vr-toast': () => { const el = $('#vrToast'); el.hidden = true; el._rueckgaengig?.(); },
+    'vr-name-vorschlag': data => { $('#vrName').value = data.wert; $('#vrNameChips').innerHTML = ''; $('#vrVorgabeChips').innerHTML = vorgabeChips($('#vrVorgabe').value || data.wert, 'vr-link-vorschlag'); },
+    'vr-link-vorschlag': data => { $('#vrVorgabe').value = data.wert; $('#vrVorgabeChips').innerHTML = ''; },
+    'vr-rot-artikel': data => { rot.id = data.id; rotSeite(); },
+    'vr-rot-nur': () => { dlg.close(); rot.fertig(); },
     'vr-rundgang': rundgangStart,
     'vr-rg-weiter': rundgangWeiter,
     'vr-weniger': data => weniger(data.id, data.charge),
@@ -560,7 +648,11 @@ export const vorrat = {
   },
   eingabe(el) {
     if (el.id === 'vrSuche') { suche = el.value; const e = $('#vrListe'), d = daten(); if (e && d) e.innerHTML = listeHtml(d); return; }
-    if (el.id === 'vrMhd') { $('#vrFehler').textContent = ''; zeigeDatum(el.value); knopfText(el.value); } },
+    if (el.id === 'vrMhd') { $('#vrFehler').textContent = ''; zeigeDatum(el.value); knopfText(el.value); }
+    if (el.id === 'vrName') $('#vrNameChips').innerHTML = vorgabeChips(el.value, 'vr-name-vorschlag');
+    if (el.id === 'vrVorgabe') $('#vrVorgabeChips').innerHTML = vorgabeChips(el.value || $('#vrName').value, 'vr-link-vorschlag');
+    if (el.id === 'vrRaus' && rot) rot.rausSelbst = true;
+    if (el.id === 'vrMenge' || el.id === 'vrGroesse') rausVorschlag(); },
   async aenderung(el) {
     // Beim Verlassen des Datumsfelds: „12-27“ oder „2027“ wird zu „12-2027“ umgeschrieben
     if (el.id === 'vrMhd') { const mhd = leseDatum(el.value); if (mhd) { el.value = datumKurz(mhd); zeigeDatum(el.value); } return; }

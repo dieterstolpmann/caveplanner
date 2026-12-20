@@ -409,18 +409,21 @@ export function abhaken(liste, id) {
   const e = liste.eintraege.find(x => x.id === id);
   if (!e || e.erledigt) return null;
   e.erledigt = Date.now() * 1000 + (uhr++ % 1000);
-  const erledigte = liste.eintraege.filter(x => x.erledigt).sort((a, b) => b.erledigt - a.erledigt);
+  // Was noch in den Vorrat soll („rotieren“), zählt nicht mit und wird nie verworfen
+  const erledigte = liste.eintraege.filter(x => x.erledigt && !x.rotieren).sort((a, b) => b.erledigt - a.erledigt);
   for (const alt of erledigte.slice(MAX_ABGEHAKT)) liste.eintraege.splice(liste.eintraege.indexOf(alt), 1);
   return e;
 }
 export function rueckgaengig(liste, id) {
   const e = liste.eintraege.find(x => x.id === id && x.erledigt);
-  if (e) e.erledigt = null;
+  if (e) { e.erledigt = null; delete e.rotieren; }
   return e ?? null;
 }
 // Gerade abgehakte Einträge, die noch ein paar Sekunden mit grünem Haken stehen bleiben (nur Anzeige; gespeichert sind sie schon als erledigt)
 export const halten = new Set();
-export const zuletztAbgehakt = liste => liste.eintraege.filter(e => e.erledigt && !halten.has(e.id)).sort((a, b) => b.erledigt - a.erledigt).slice(0, MAX_ABGEHAKT);
+export const zuletztAbgehakt = liste => liste.eintraege.filter(e => e.erledigt && !e.rotieren && !halten.has(e.id)).sort((a, b) => b.erledigt - a.erledigt).slice(0, MAX_ABGEHAKT);
+// Gekauft und noch in den Vorrat zu tauschen, der zuerst abgehakte oben
+export const zumRotieren = liste => liste.eintraege.filter(e => e.erledigt && e.rotieren && !halten.has(e.id)).sort((a, b) => a.erledigt - b.erledigt);
 // Offene Einträge; die Einträge eines archivierten Blocks zählen nicht mit
 export const offene = liste => liste.eintraege.filter(e => (!e.erledigt || halten.has(e.id)) && blockSichtbar(liste, e.block));
 

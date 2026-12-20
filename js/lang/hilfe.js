@@ -23,6 +23,7 @@ export default {
     'hilfe.text.vorrat': `
       <h3>Soll und Bestand</h3>
       <p>Jeder Artikel hat eine Soll-Menge. Rechts in jeder Zeile stehen <b>−</b> und <b>+</b>: Mit − nimmst du eins aus dem Vorrat (es kommt zuerst das weg, was am frühesten abläuft; „Rückgängig“ steht kurz unten), mit + legst du etwas dazu. Ein Tipp auf den Namen öffnet den Artikel: oben steht, was da ist. Eine Zeile antippen ändert sie (Menge, Datum, Lagerort, Packungsgröße), <b>+ Dazulegen</b> legt Neues dazu, <b>Auf die Einkaufsliste</b> fragt, wie viel du brauchst (vorgeschlagen ist das Fehlende), und setzt es auf deine Einkaufsliste. Ware mit anderem Datum bekommt eine eigene Zeile. Mit dem Plus unten legst du neue Artikel an. Das Feld ganz oben sucht auf der Liste nach dem Namen und filtert alle drei Ansichten.</p>
+      <p><b>Auf der Einkaufsliste als:</b> Unter „Name, Soll … ändern“ verknüpfst du den Artikel mit einer Vorgabe der Einkaufsliste, zum Beispiel „Tomaten“ im Vorrat mit „Dosentomaten“. Dann setzt „Auf die Einkaufsliste“ diesen Namen ein, und beim Einkaufen wird nur er diesem Artikel zugeordnet. Leer gelassen gilt der gleiche Name.</p>
       <h3>Nach Ablaufjahr filtern</h3>
       <p>Unter dem Suchfeld stehen die Jahre, in denen etwas abläuft. Ein Tipp auf ein Jahr zeigt nur diese Artikel, das früheste Datum zuerst (nur „2027“ zählt als Ende 2027). Angezeigt wird das Datum aus diesem Jahr. Nochmal tippen zeigt wieder alles.</p>
       <h3>Erfassen und Inventur</h3>
@@ -81,7 +82,8 @@ export default {
         <li>Die Menge kannst du gleich mitschreiben, zum Beispiel „2 Käse“, „Hack 500 g“ oder „1 Kiste Bier“.</li>
         <li>Kreis antippen hakt ab. Gleich nochmal tippen nimmt es zurück, später findest du es unter „Zuletzt abgehakt“.</li>
         <li>Eintrag antippen, um ihn zu bearbeiten.</li>
-        <li><b>📦 Noch im Vorrat:</b> Trägst du etwas ein, das unter „Vorrat“ noch da ist (auch über „Zuletzt abgehakt“), sagt dir die App Menge und Haltbarkeit. So verbrauchst du zuerst das Alte. Verglichen wird nur der Name.</li>
+        <li><b>📦 Noch im Vorrat:</b> Trägst du etwas ein, das unter „Vorrat“ noch da ist (auch über „Zuletzt abgehakt“), sagt dir die App Menge und Haltbarkeit. So verbrauchst du zuerst das Alte.</li>
+        <li><b>📦 In den Vorrat rotieren:</b> Hakst du etwas ab, das ein Artikel im Vorrat ist (gleicher Name oder dort unter „Auf der Einkaufsliste als“ verknüpft), bleibt es unten in diesem Abschnitt stehen. <b>✓ Rotiert</b> fragt nach Menge und Haltbarkeit, legt das Neue in den Vorrat und nimmt Altes heraus, soweit es über das Soll hinausgeht. „Nur abhaken“ lässt den Vorrat, wie er ist. ↺ setzt den Eintrag zurück auf die Liste.</li>
       </ul>
       <h3>Gruppen, Rundgang oder A-Z</h3>
       <p><b>Gruppen</b> ist eure eigene Ordnung. Zieh an ⋮⋮, um Einträge frei zu verschieben, auch in eine andere Gruppe oder auf den Reiter einer anderen Liste. Die Reihenfolge der Gruppen änderst du über ⋯ an der Gruppe (Ganz nach oben, Höher, Tiefer); Einträge ohne Gruppe stehen immer ganz oben.</p>
@@ -141,7 +143,8 @@ export default {
         <li>You can type the quantity along with the name, such as “2 cheese” or “mince 500 g”. You can also write “2 bags of rice” or “a dozen eggs”. Quantities are recognised in the language of the app.</li>
         <li>Tap the circle to tick off. Tap again right away to take it back; later you find it under “Recently ticked off”.</li>
         <li>Tap an entry to edit it.</li>
-        <li><b>📦 Still in your pantry:</b> if you add something you still have under “Pantry” (also from “Recently ticked off”), the app tells you the quantity and best-before date, so you use the old stock first. Only the name is compared.</li>
+        <li><b>📦 Still in your pantry:</b> if you add something you still have under “Pantry” (also from “Recently ticked off”), the app tells you the quantity and best-before date, so you use the old stock first.</li>
+        <li><b>📦 Rotate into the pantry:</b> when you tick off something that is an item in “Pantry” (same name, or linked there under “On the shopping list as”), it stays in this section at the bottom. <b>✓ Rotated</b> asks for quantity and best-before date, puts the new one into the pantry and takes old ones out as far as you are above the target. “Just tick off” leaves the pantry unchanged. ↺ puts the entry back on the list.</li>
       </ul>
       <h3>Groups, store tour or A-Z</h3>
       <p><b>Groups</b> is your own order. Drag at ⋮⋮ to move entries freely, also into another group or onto the tab of another list. Change the order of groups with ⋯ on the group (To the top, Up, Down); entries without a group are always at the very top.</p>
@@ -181,6 +184,7 @@ export default {
     'hilfe.text.vorrat': `
       <h3>Target and stock</h3>
       <p>Every item has a target quantity. On the right of each line are <b>−</b> and <b>+</b>: − takes one out of the pantry (what expires first goes first; “Undo” appears briefly at the bottom), + adds something. Tapping the name opens the item: at the top you see what is there. Tap a line to change it (quantity, date, storage place, pack size), <b>+ Add stock</b> adds new goods, <b>Add to shopping list</b> asks how much you need (the missing amount is suggested) and puts it on your shopping list. Goods with a different date get their own line. The plus at the bottom creates new items. The field at the very top searches by name and filters all three views.</p>
+      <p><b>On the shopping list as:</b> under “Change name, target quantity …” you link the item to a preset of the shopping list, for example “Tomatoes” in the pantry to “Tinned tomatoes”. “Add to shopping list” then uses that name, and while shopping only that name belongs to this item. Left empty, the same name counts.</p>
       <h3>Filtering by year of expiry</h3>
       <p>Below the search field are the years in which something expires. Tapping a year shows only those items, earliest date first (just “2027” counts as the end of 2027). Tap again to show everything.</p>
       <h3>Recording and stocktaking</h3>

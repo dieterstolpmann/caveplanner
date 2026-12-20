@@ -2,9 +2,10 @@
 //
 // Artikel: { id, nr (Reihenfolge), gruppe, name, soll, einheit, notiz, ohneKochen,
 //            packung: übliche Packungsgröße in g oder ml | null, packEh: 'g' | 'ml' | null,
+//            vorgabe: Schlüssel in der Vorgabenliste der Einkaufsliste („heißt dort …“) | null,
 //            chargen: { [id]: { menge, mhd: 'JJJJ-MM-TT'|null, ort, groesse?: Packungsgröße in g/ml, wenn nicht die übliche } } }
 
-import { normalform } from './einkauf.js';
+import { normalform, katalogSchluessel } from './einkauf.js';
 
 export const BALD_TAGE = 60; // so viele Tage vor Ablauf steht etwas unter „Bald verbrauchen“
 
@@ -84,18 +85,74 @@ export function groesseText(wert, eh) {
 }
 export const fehlt = a => runde(Math.max(0, (a.soll ?? 0) - ist(a)));
 
-// Artikel mit Bestand, die zu einem Namen auf der Einkaufsliste passen: alle Wörter des Namens kommen als ganze Wörter im
-// Artikelnamen vor („Thunfisch“ → „Thunfisch in Öl“, „Milch“ → „H-Milch“, aber nicht „Salz“ → „Salzstangen“). Was nach
-// „in“, „im“ oder „mit“ steht, ist nur Zutat („Öl“ meint nicht „Thunfisch in Öl“). „Bio“ und „und“ zählen nicht mit.
 const worte = text => normalform(text).split(' ').filter(w => w && w !== 'bio' && w !== 'und');
-export function imVorrat(artikel, name) {
+// Artikel, die zu einem Namen auf der Einkaufsliste passen. Ein mit einer Vorgabe verknüpfter Artikel passt nur zu dieser
+// („Tomaten“ im Vorrat = „Dosentomaten“: frische Tomaten gehen ihn nichts an). Ohne Verknüpfung zählt der gleiche Name;
+// „grob“ (für den kurzen Hinweis) nimmt außerdem Artikel, in deren Name alle Wörter vorkommen.
+export function zuName(artikel, katalog, name, { grob = false } = {}) {
   const gesucht = worte(name);
-  if (!gesucht.length) return [];
+  const key = katalogSchluessel(katalog, name);
+  if (!gesucht.length || !key) return [];
   return artikel.filter(a => {
-    if (!ist(a)) return false;
+    if (a.vorgabe && katalog[a.vorgabe]) return a.vorgabe === key;
+    if (katalogSchluessel(katalog, a.name) === key) return true;
     const da = worte(String(a.name ?? '').replace(/\s(in|im|mit)\s.*$/i, ''));
-    return gesucht.every(w => da.includes(w));
+    if (da.join(' ') === gesucht.join(' ')) return true;
+    return grob && gesucht.every(w => da.includes(w));
   });
+}
+
+// Davon die mit Bestand (für den Hinweis beim Eintragen): „Thunfisch“ → „Thunfisch in Öl“, „Milch“ → „H-Milch“, aber nicht
+// „Salz“ → „Salzstangen“. Was nach „in“, „im“ oder „mit“ steht, ist nur Zutat. „Bio“ und „und“ zählen nicht mit.
+export const imVorrat = (artikel, name, katalog = {}) => zuName(artikel, katalog, name, { grob: true }).filter(a => ist(a));
+
+// Stückzahl aus der Menge eines Listeneintrags („4“, „2 Pack“, „500 g“ bei Einheit kg → 0,5); im Zweifel 1
+const GEWICHT = { g: ['g', 1], gramm: ['g', 1], kg: ['g', 1000], kilo: ['g', 1000], pfund: ['g', 500], ml: ['ml', 1], cl: ['ml', 10], l: ['ml', 1000], liter: ['ml', 1000] };
+export function anzahlAus(text, einheit) {
+  const m = String(text ?? '').trim().toLowerCase().match(/^(\d+(?:[.,]\d+)?)\s*[x×]?\s*(.*?)\.?$/);
+  const n = m ? Number(m[1].replace(',', '.')) : 0;
+  if (!n) return 1;
+  const von = GEWICHT[m[2]];
+  if (!von) return runde(n);
+  const zu = GEWICHT[String(einheit ?? '').trim().toLowerCase()];
+  return zu && zu[0] === von[0] ? runde(n * von[1] / zu[1]) || 1 : 1;
+}
+
+// Wie viele alte Packungen beim Einräumen herausgehören: nur, was über das Soll hinausgeht, und höchstens so viel wie neu
+// dazukommt (Fehlt noch etwas, bleibt das Alte drin). Gezählt werden echte Packungen wie in „rotiere“, die ältesten zuerst:
+// eine 1-kg-Packung bei üblichen 500 g wiegt dabei doppelt. neuFaktor = Größe der neuen Packung im Verhältnis zur üblichen.
+export function altesRaus(a, neu, neuFaktor = 1) {
+  let frei = Math.min(neu * neuFaktor, ist(a) + neu * neuFaktor - (a.soll ?? 0));
+  let raus = 0;
+  for (const c of chargen(a)) {
+    const f = faktor(a, c);
+    const weg = Math.min(c.menge, f === 1 ? runde(frei) : Math.floor(frei / f + 1e-9));
+    if (weg > 0) { raus = runde(raus + weg); frei -= weg * f; }
+    if (weg < c.menge) break;
+  }
+  return raus;
+}
+
+// Rotieren: „raus“ Stück aus den ältesten Zeilen nehmen und die neue Zeile dazulegen (gleiches Datum, Ort und Größe wird
+// zusammengezählt). Ergebnis: die Änderungen als { [Zeilen-Id]: neue Zeile | null (= Zeile entfällt) }.
+export function rotiere(a, raus, zeile, neueZeilenId) {
+  const stand = { ...a.chargen };
+  const aenderung = {};
+  let rest = raus;
+  for (const c of chargen(a)) {
+    if (rest <= 0) break;
+    const weg = Math.min(c.menge, rest);
+    rest = runde(rest - weg);
+    const bleibt = runde(c.menge - weg);
+    if (bleibt > 0) stand[c.id] = aenderung[c.id] = { ...a.chargen[c.id], menge: bleibt };
+    else { delete stand[c.id]; aenderung[c.id] = null; }
+  }
+  if (zeile) {
+    const gleich = Object.entries(stand).find(([, c]) => c.mhd === zeile.mhd && c.ort === zeile.ort && (c.groesse ?? null) === (zeile.groesse ?? null));
+    if (gleich) aenderung[gleich[0]] = { ...gleich[1], menge: runde(gleich[1].menge + zeile.menge) };
+    else aenderung[neueZeilenId] = zeile;
+  }
+  return aenderung;
 }
 
 // Eins entnehmen: immer aus der Zeile, die zuerst abläuft (ohne Datum zuletzt), so rotiert der Vorrat von selbst.

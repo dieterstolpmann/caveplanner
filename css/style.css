@@ -294,6 +294,10 @@ dialog { overscroll-behavior: contain; }
 .ek-nlink { background: none; border: 0; padding: 4px 2px; margin: 0 0 4px; color: var(--haupt-text); font: inherit; font-size: .88rem; text-decoration: underline; cursor: pointer; }
 .ek-nzu { min-width: 6.2rem; text-align: center; } /* „Fertig“ und „Cancel“: gleiche Größe */
 #ekNNeu .ek-nlink { margin: 0 0 0 4px; }
+.ek-rotieren h3 { margin-top: 0; }
+.ek-rotieren .ek-zeile button { flex: none; }
+.vr-rotbestand { margin: 0 0 8px; padding-left: 18px; }
+#vrNameChips:empty, #vrVorgabeChips:empty { display: none; }
 .ek-imvorrat { display: block; margin-top: 6px; background: var(--grund); border-left: 3px solid var(--akzent); border-radius: 8px; padding: 6px 10px; color: var(--text); }
 .ek-nug { margin: 2px 0 6px; align-items: center; }
 .ek-nug input { flex: 1; min-width: 0; }

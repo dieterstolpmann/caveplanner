@@ -7,7 +7,7 @@ import { startZustand, startCloud } from './einkauf-start.js';
 import { speicher } from './speicher.js';
 import { testStarten, testFortsetzen, testGemerkt, testBeenden } from './einkauf-test.js';
 import { abtWahlOeffnen } from './einkauf-abtwahl.js';
-import { vorratHinweis } from './vorrat-ui.js';
+import { vorratHinweis, vorratTreffer, rotierDialog } from './vorrat-ui.js';
 import { ABTGRIFF } from './icons.js';
 
 E.setzeErkennung(sprache()); // Mengen und Abteilungen nach der Sprache der App erkennen (Sprachwechsel lädt neu)
@@ -177,6 +177,38 @@ function vorherHtml(liste) {
     ${pruefen.length ? `<section class="karte ek-pruefen"><h3>${esc(t('einkauf.vorher'))}</h3><p class="ek-pkopf">${esc(t('einkauf.pruefenKopf'))}</p><ul class="ek-pliste">${pruefen.map(pruefZeile).join('')}</ul></section>` : ''}</div>`;
 }
 
+// Gekauft, gehört in den Vorrat: bleibt stehen, bis es dort als rotiert abgehakt ist
+function rotierHtml(liste) {
+  const l = E.zumRotieren(liste);
+  if (!l.length) return '';
+  return `<section class="karte ek-rotieren"><h3>📦 ${esc(t('einkauf.rotTitel'))} <span class="leise">(${l.length})</span></h3>
+    <ul class="ek-zeilen">${l.map(e => `<li class="ek-zeile"><span class="ek-text"><span class="ek-name">${esc(e.name)}</span>${e.menge ? `<span class="ek-menge">${esc(e.menge)}</span>` : ''}</span>
+      <button type="button" class="sek klein" data-ek="rotZurueck" data-id="${esc(e.id)}" aria-label="${esc(t('einkauf.rotZurueck', { name: e.name }))}" title="${esc(t('einkauf.rotZurueck', { name: e.name }))}">↺</button>
+      <button type="button" class="prim klein" data-ek="rotiert" data-id="${esc(e.id)}">${esc(t('einkauf.rotiert'))}</button></li>`).join('')}</ul></section>`;
+}
+
+// Die Kennzeichnung „noch zu rotieren“ setzen oder wegnehmen; über die Kennungen, weil die Listen inzwischen neu geladen sein können
+function setzeRotieren(listeId, id, an) {
+  const e = E.findeListe(Z, listeId)?.eintraege.find(x => x.id === id);
+  if (!e) return;
+  if (an) e.rotieren = true; else delete e.rotieren;
+  speichere(); neuListe();
+}
+
+// Für den Vorrat: die gemeinsame Vorgabenliste lesen und eine Vorgabe anlegen, falls es sie noch nicht gibt
+export const vorgabenListe = () => Z?.katalog ?? {};
+export function vorgabeSichern(name) {
+  if (!Z) return undefined;
+  const k = E.katalogSchluessel(Z.katalog, name);
+  if (!k) return undefined;
+  if (!Z.katalog[k]) {
+    const v = E.abteilungVorschlag(name);
+    E.neueVorgabe(Z, name, E.abtIds(Z).includes(v) ? v : null, '');
+    speichere();
+  }
+  return k;
+}
+
 function listeHtml() {
   const liste = aktuelleListe();
   if (!liste) return `<section class="karte"><p>${esc(t('einkauf.keineListe'))}</p></section>`;
@@ -186,6 +218,7 @@ function listeHtml() {
   else { const w = E.nachBlock(liste); h = blockHtml(w, liste, 0); }
   if (!h) h = `<section class="karte"><p class="leise">${esc(filterSchluessel() ? t('einkauf.nichtsGefunden', { text: suchtext() }) : ui.notiz.size && E.offene(liste).length ? t('einkauf.notizFilter.leer') : t('einkauf.leer'))}</p>${filterSchluessel() ? '' : `<ul class="ek-zeilen">${neuZeile('', null, null)}</ul>`}</section>`;
   if (!EINGABE_OBEN && ansichtVon(liste) === 'block') h += `<p class="ek-gruppeneu"><button type="button" class="sek klein" data-ek="neueGruppe">＋ ${esc(t('einkauf.neueGruppe'))}</button></p>`;
+  if (!filterSchluessel()) h += rotierHtml(liste);
   const zuletzt = E.zuletztAbgehakt(liste);
   if (zuletzt.length && !filterSchluessel()) {
     h += `<section class="karte ek-zuletzt"><button type="button" class="ek-falt" data-ek="zuletzt" aria-expanded="${ui.zeigeZuletzt}">${ui.zeigeZuletzt ? '▾' : '▸'} <b>${esc(t('einkauf.zuletzt'))}</b> <span class="leise">(${zuletzt.length})</span></button>
@@ -960,15 +993,22 @@ function klick(ev) {
       }
       const e = E.abhaken(liste, d.id);
       if (!e) break;
+      if (vorratTreffer(e.name).length) e.rotieren = true; else delete e.rotieren; // gehört in den Vorrat: bleibt, bis dort rotiert
       haltenStarten(e.id); // gespeichert ist er schon erledigt; angezeigt bleibt er noch ein paar Sekunden mit grünem Haken
       speichere(); neuListe();
+      break;
+    }
+    case 'rotZurueck': E.rueckgaengig(liste, d.id); speichere(); neuListe(); break;
+    case 'rotiert': {
+      const e = liste.eintraege.find(x => x.id === d.id), lid = liste.id;
+      if (e) rotierDialog(e.name, e.menge, () => setzeRotieren(lid, e.id, false), () => setzeRotieren(lid, e.id, true));
       break;
     }
     case 'zurueck': { const e = E.rueckgaengig(liste, d.id); if (e) delete e.pruefen; speichere(); neuListe(); if (e) vorratToast(e.name); break; } // neu gebraucht: nichts mehr zu prüfen
     case 'pruefenNoetig': { const e = liste.eintraege.find(x => x.id === d.id); if (e) delete e.pruefen; speichere(); neuListe(); break; }
     case 'pruefenGenug': { // wie Abhaken; die Markierung bleibt am erledigten Eintrag, damit ein zweiter Tipp auf den Haken alles zurückholt
       const e = E.abhaken(liste, d.id);
-      if (e) haltenStarten(e.id);
+      if (e) { delete e.rotieren; haltenStarten(e.id); } // nicht gekauft: nichts einzuräumen
       speichere(); neuListe(); break;
     }
     case 'toastAktion': { const el = $('#ekToast'), aktion = el._aktion; el.hidden = true; aktion?.(); break; } // erst schließen: die Aktion kann den Hinweis gleich wieder zeigen (nächster Eintrag zum Zurückholen)
