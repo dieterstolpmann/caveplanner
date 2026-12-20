@@ -7,8 +7,7 @@
 export const SORTEN = ['restmuell', 'papier', 'glas', 'gelb', 'bio', 'schrott', 'schadstoff'];
 export const MIT_HAKEN = new Set(['restmuell', 'papier', 'glas', 'gelb', 'bio']); // die anderen sind nur Termine
 export const RUECKBLICK = 5; // so viele Tage bleibt Vergangenes sichtbar
-export const RAUS_AB = 1; // frühestens so viele Tage vor der Leerung darf rausgestellt werden (am Vortag)
-export const KARTEN_VOR = 3; // so viele Tage voraus steht ein Termin schon als Karte da
+export const RAUS_AB = 3; // frühestens so viele Tage vor der Leerung darf rausgestellt werden (so weit reichen auch die Karten)
 export const FERTIG_BIS = 1; // nach „Reingeholt“ bleibt die Karte bis zum Ende dieses Tages nach dem Abhaken
 export const INKLUSIVE = 6; // Restmüll-Leerungen je Jahr, die im Preis stecken (im Menü änderbar)
 
@@ -80,7 +79,7 @@ const abgelaufen = (h, heute) => !!h?.rein && heute > plusTage(h.rein.am.slice(0
 
 export function aufteilen(termine, haken, heute) {
   const ab = plusTage(heute, -RUECKBLICK);
-  const bis = plusTage(heute, KARTEN_VOR);
+  const bis = plusTage(heute, RAUS_AB);
   const aktuell = [];
   const spaeter = [];
   for (const t of ordne(termine)) {
