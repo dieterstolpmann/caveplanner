@@ -2,7 +2,6 @@
 
 **Deutsch** · [English](#english)
 
-> **⚠️ Entwicklungsversion:** Die App wird noch gebaut, einzelnes kann sich ändern.
 > Die Daten liegen in einer gemeinsamen Datenbank (Firebase, Google-Anmeldung); wer nicht eingeladen ist, kommt nicht hinein.
 
 CAVEplanner ist eine kleine Haushalts-App für Wohngemeinschaften, Paare und Familien:
@@ -62,8 +61,6 @@ Lokal starten: Ordner mit einem beliebigen Webserver ausliefern (zum Beispiel `p
 
 <a id="english"></a>
 ## English
-
-> **⚠️ Development version:** the app is still being built; details may change.
 
 CAVEplanner is a small household app for flat shares, couples and families: shopping lists, shared expenses, waste collection calendar, to-do list and emergency pantry. It runs as a web app (PWA) and can be added to your phone’s home screen. The interface is available in **German and English**.
 

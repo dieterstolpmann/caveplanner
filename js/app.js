@@ -68,7 +68,8 @@ function zeichne() {
   const art = !speicher.debug() ? '' : testAn() ? 'test' : b?.marke?.() ?? '';
   const marke = $('.titelblock .mockup');
   if (marke) {
-    marke.textContent = t(art === 'test' ? 'app.testmarke' : art === 'produktiv' ? 'app.produktiv' : 'app.mockup');
+    marke.hidden = art !== 'test' && art !== 'produktiv';
+    marke.textContent = marke.hidden ? '' : t(art === 'test' ? 'app.testmarke' : 'app.produktiv');
     marke.classList.toggle('test', art === 'test');
     marke.classList.toggle('produktiv', art === 'produktiv');
   }
@@ -191,7 +192,7 @@ document.addEventListener('visibilitychange', () => {
 
 async function start() {
   uebersetzeSeite();
-  $('#kopfVersion').textContent = 'v' + (self.APP_VERSION ?? ''); // nur in der Entwicklungsphase: Version neben der Plakette (später wieder entfernen)
+  $('#fussVersion').textContent = 'v' + (self.APP_VERSION ?? '');
   baueLeiste();
   speicher.beiFehler(err => meldung(t('app.cloud.fehlerTitel'), `<p>${esc(t('app.cloud.fehlerText', { code: err?.code ?? '?' }))}</p>`));
   await anleitungBeimStart();

@@ -14,7 +14,7 @@ export default {
       <p>Quelltext und Lizenz (MIT):<br>${link(REPO, 'github.com/dieterstolpmann/caveplanner')}</p>
       <p>MIT heißt: Du darfst die App kostenlos benutzen, kopieren, ändern und weitergeben, solange der Copyright-Hinweis stehen bleibt. Eine Gewährleistung gibt es nicht.</p>
       <p>Voller Lizenztext: ${link(REPO + '/blob/main/LICENSE', 'LICENSE')}</p>
-      <p class="leise">Entwicklungsversion: Die App wird noch gebaut. Alle Rechnungen ohne Gewähr.</p>`,
+      <p class="leise">Alle Rechnungen ohne Gewähr.</p>`,
 
     'info.quellen.titel': 'Quellen und Lizenzen',
     'info.quellen.text': `
@@ -67,7 +67,7 @@ export default {
       <p>Source code and licence (MIT):<br>${link(REPO, 'github.com/dieterstolpmann/caveplanner')}</p>
       <p>MIT means: you may use, copy, change and pass on the app free of charge, as long as the copyright notice stays. There is no warranty.</p>
       <p>Full licence text: ${link(REPO + '/blob/main/LICENSE', 'LICENSE')}</p>
-      <p class="leise">Development version: the app is still being built. All calculations without guarantee.</p>`,
+      <p class="leise">All calculations without guarantee.</p>`,
 
     'info.quellen.titel': 'Sources and licences',
     'info.quellen.text': `

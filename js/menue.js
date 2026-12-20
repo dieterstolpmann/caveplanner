@@ -47,8 +47,7 @@ function datenKarte() {
 }
 
 export function zeichneEinstellungen() {
-  let html = `<section class="karte menuekopf"><img src="icon-192.png" alt="" width="64" height="64"><div><b>${esc(t('app.name'))} <span class="mockup">${esc(t('app.mockup'))}</span></b><span class="leise">${esc(t('app.slogan'))}</span></div></section>`;
-  html += `<p class="hinweis">${esc(t(modus === 'cloud' ? 'app.mockupHinweisCloud' : 'app.mockupHinweis'))}</p>`;
+  let html = `<section class="karte menuekopf"><img src="icon-192.png" alt="" width="64" height="64"><div><b>${esc(t('app.name'))}</b><span class="leise">${esc(t('app.slogan'))}</span></div></section>`;
   // Sprache ganz oben: wer die App nicht lesen kann, findet sie so sofort
   if (SPRACHEN.length > 1) {
     html += `<label class="menuezeile mz-sprache"><span class="mz-symbol" aria-hidden="true">🌐</span><span class="mz-text"><b>${esc(t('app.es.sprache'))}</b></span><select id="sprachWahl">${SPRACHEN.map(s => `<option value="${s.code}" ${s.code === sprache() ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>`;
@@ -71,7 +70,6 @@ export function zeichneEinstellungen() {
 
   html += '<div class="mz-abstand"></div>' + zeile('info', 'ℹ️', t('info.block'), t('app.menu.info'), infoKarte());
 
-  html += `<p class="leise mitte">${esc(t('app.es.version', { version: self.APP_VERSION ?? '?' }))} · ${esc(t(modus === 'cloud' ? 'app.es.prototypCloud' : 'app.es.prototyp'))}</p>`;
   if (speicher.testkonto()) {
     const an = speicher.debug();
     html += `<section class="karte debugkarte"><label class="schalter"><input type="checkbox" id="debugModus" ${an ? 'checked' : ''}> ${esc(t('app.debug.titel'))}</label>
