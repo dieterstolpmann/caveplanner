@@ -458,11 +458,14 @@ function klappZu() {
   $('#vrGruppe').setAttribute('aria-expanded', 'false');
 }
 
+// Feld nach oben rücken, damit die Liste über den Knöpfen Platz hat. Erst nach dem Antippen: schon beim Fokus verrutschte das
+// Feld unter dem Finger, und die Liste ging sofort wieder zu.
+const klappRuecken = () => $('label[for="vrGruppe"]').scrollIntoView({ block: 'start' });
+
 function klappAnschliessen() {
   const feld = $('#vrGruppe');
-  const auf = () => { klappZeigen(false); feld.scrollIntoView({ block: 'nearest' }); };
-  feld.addEventListener('focus', auf);
-  feld.addEventListener('click', () => { if ($('#vrGruppeListe').hidden) auf(); });
+  feld.addEventListener('focus', () => klappZeigen(false));
+  feld.addEventListener('click', () => { if ($('#vrGruppeListe').hidden) klappZeigen(false); klappRuecken(); });
   feld.addEventListener('blur', klappZu);
   $('#vrForm').addEventListener('click', ev => { if (!ev.target.closest('.vr-klapp')) klappZu(); });
 }
@@ -671,7 +674,7 @@ export const vorrat = {
     'vr-link-vorschlag': data => { $('#vrVorgabe').value = data.wert; $('#vrVorgabeChips').innerHTML = ''; },
     'vr-rot-artikel': data => { rot.id = data.id; rotSeite(); },
     'vr-rot-nur': () => { const { fertig } = rot; dlg.close(); fertig(); },
-    'vr-klapp': () => { if ($('#vrGruppeListe').hidden) klappZeigen(false); else klappZu(); },
+    'vr-klapp': () => { if ($('#vrGruppeListe').hidden) { klappZeigen(false); klappRuecken(); } else klappZu(); },
     'vr-klappwahl': data => { $('#vrGruppe').value = data.wert; klappZu(); $('#vrGruppe').blur(); },
     'vr-rundgang': rundgangStart,
     'vr-rg-weiter': rundgangWeiter,
