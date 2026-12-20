@@ -32,9 +32,9 @@ const seitenwechsel = () => { for (const b of BAUSTEINE) b.seitenwechsel?.(); };
 
 // ---------- Zeichnen ----------
 
-// Hinweise der Bausteine (z. B. „morgen Gelber Sack“) über allen anderen Seiten
+// Hinweise der Bausteine (z. B. „morgen Gelber Sack“) über allen Seiten, auch über der eigenen
 function zeichneHinweise() {
-  $('#hinweise').innerHTML = BAUSTEINE.filter(b => b.id !== bereich).map(b => b.hinweis?.() ?? '').join('');
+  $('#hinweise').innerHTML = BAUSTEINE.map(b => b.hinweis?.() ?? '').join('');
 }
 
 function zeichne() {

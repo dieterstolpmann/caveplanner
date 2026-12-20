@@ -9,7 +9,7 @@
 //   aktionen                { name: (dataset, knopf) => … } für Knöpfe mit data-aktion="name"
 //   eingabe(el), aenderung(el)                    Tippen bzw. Ändern in einem Feld
 //   seitenwechsel(), datenGeaendert()             Seite gewechselt / Daten haben sich geändert
-//   hinweis()               HTML, das über allen anderen Seiten steht (oder '')
+//   hinweis()               HTML, das über allen Seiten steht, auch über der eigenen (oder '')
 //   abonniere(neuMalen)     eigene Datenquelle: neuMalen() aufrufen, wenn sich dort etwas ändert
 //   zeichnetSelbst          true: bei Datenänderungen zeichnet der Baustein selbst neu
 //   Testmodus (gesteuert von testmodus.js, gilt immer für alle Bereiche zusammen):
