@@ -9,6 +9,7 @@ export default {
     'hilfe.kopf.todo': 'To-do',
     'hilfe.kopf.vorrat': 'Vorrat',
     'hilfe.kopf.eigen': 'Eigener Haushalt & Updates',
+    'hilfe.kopf.android': 'Android-App',
     'hilfe.text.allgemein': `
       <h3>Zurechtfinden</h3>
       <p>Unten wechselst du zwischen <b>Einkaufen</b>, <b>Finanzen</b>, <b>Müllkalender</b>, <b>To-do</b>, <b>Vorrat</b> und <b>Menü</b>. Das <b>?</b> oben erklärt die Seite, auf der du gerade bist. Die Zurück-Taste des Handys geht eine Seite zurück oder schließt ein Fenster.</p>
@@ -36,6 +37,22 @@ export default {
       <p><b>Fehlt</b> zeigt, was unter der Soll-Menge liegt. <b>Bald</b> zeigt, was in den nächsten zwei Monaten abläuft oder schon über dem Datum ist. Das Mindesthaltbarkeitsdatum heißt nicht „verdorben“: erst prüfen, dann wegwerfen. <b>1 verbraucht</b> nimmt in der Bald-Liste ein Stück heraus.</p>
       <h3>Im Menü</h3>
       <p>Sobald ein Lagerort benutzt wird, kannst du ihn dort für alle Einträge auf einmal umbenennen.</p>`,
+    'hilfe.text.android': `
+      <h3>CAVEplanner als App für Android</h3>
+      <p>Die Android-App zeigt dieselben Daten wie die Webseite. Zusätzlich <b>benachrichtigt</b> sie dich: am Abend vor der Leerung „Tonnen rausstellen“, am Abholtag „Tonnen reinholen“ und morgens an wichtige To-dos.</p>
+      <h3>Installieren</h3>
+      <p><b>1.</b> Tippe auf den Link unten. Die Datei <b>CAVEplanner.apk</b> landet in „Downloads“.</p>
+      <a class="linkknopf" href="https://github.com/dieterstolpmann/caveplanner/releases/latest/download/CAVEplanner.apk" rel="noopener">CAVEplanner-App herunterladen</a>
+      <p><b>2.</b> Öffne die Datei. Android fragt, ob dein Browser Apps installieren darf: erlaube das für diesen Schritt. Dass die App nicht aus dem Play Store kommt, ist der Grund für die Warnung.</p>
+      <p><b>3.</b> Tippe auf „Installieren“, öffne die App und melde dich mit deinem Google-Konto an. Danach schaltest du im <b>Menü unter Benachrichtigungen</b> die Meldungen ein.</p>
+      <h3>Gut zu wissen</h3>
+      <p>Die App lädt immer die aktuelle Seite, neue Versionen kommen also von selbst. Nur wenn die Android-Hülle selbst etwas Neues kann, lädst du die Datei oben noch einmal herunter und installierst sie über die alte. Die Web-App auf dem Startbildschirm kannst du danach löschen oder behalten.</p>
+      <p>Wird dein Handy von einer Firma oder Schule verwaltet, kann Android die Installation sperren. Dann bleibt es bei der Web-App.</p>`,
+    'hilfe.text.androidApp': `
+      <h3>Du nutzt die Android-App</h3>
+      <p>Benachrichtigungen schaltest du im <b>Menü unter 🔔 Benachrichtigungen</b> ein und stellst dort die Uhrzeiten ein. „Test-Meldung“ zeigt, wie sie aussehen.</p>
+      <p>Die Seite aktualisiert sich selbst. Eine neue Android-Hülle (neue Funktionen von Android) holst du hier und installierst sie über die alte:</p>
+      <a class="linkknopf" href="https://github.com/dieterstolpmann/caveplanner/releases/latest/download/CAVEplanner.apk" rel="noopener">CAVEplanner-App herunterladen</a>`,
     'hilfe.text.eigen': `
       <h3>Mit eigenem Konto einrichten</h3>
       <p>Für einen anderen Haushalt braucht es eine eigene Kopie der App (GitHub-Konto) und eine eigene Datenbank (Google-Konto, Firebase). Die Anleitung führt Schritt für Schritt hindurch.</p>
@@ -113,6 +130,7 @@ export default {
     'hilfe.kopf.todo': 'To-do',
     'hilfe.kopf.vorrat': 'Pantry',
     'hilfe.kopf.eigen': 'Your own household & updates',
+    'hilfe.kopf.android': 'Android app',
     'hilfe.text.allgemein': `
       <h3>Finding your way</h3>
       <p>At the bottom you switch between <b>Shopping</b>, <b>Money</b>, <b>Waste</b>, <b>To-do</b>, <b>Pantry</b> and <b>Menu</b>. The <b>?</b> at the top explains the page you are on. The back button of your phone goes one page back or closes a window.</p>
@@ -199,6 +217,22 @@ export default {
       <p><b>Missing</b> shows what is below the target. <b>Soon</b> shows what expires within the next two months or is already past its date. A best-before date does not mean “gone off”: check first, then throw away. <b>1 used up</b> removes one piece in the “Soon” list.</p>
       <h3>In the menu</h3>
       <p>Once a storage place is in use, you can rename it there for all entries at once.</p>`,
+    'hilfe.text.android': `
+      <h3>CAVEplanner as an app for Android</h3>
+      <p>The Android app shows the same data as the website. In addition it <b>notifies</b> you: the evening before collection “put the bins out”, on collection day “bring the bins in”, and important to-dos in the morning.</p>
+      <h3>Installing</h3>
+      <p><b>1.</b> Tap the link below. The file <b>CAVEplanner.apk</b> ends up in “Downloads”.</p>
+      <a class="linkknopf" href="https://github.com/dieterstolpmann/caveplanner/releases/latest/download/CAVEplanner.apk" rel="noopener">Download the CAVEplanner app</a>
+      <p><b>2.</b> Open the file. Android asks whether your browser may install apps: allow it for this step. The warning appears because the app does not come from the Play Store.</p>
+      <p><b>3.</b> Tap “Install”, open the app and sign in with your Google account. Then turn the notifications on in the <b>menu under Notifications</b>.</p>
+      <h3>Good to know</h3>
+      <p>The app always loads the current page, so new versions arrive by themselves. Only when the Android shell itself gains something new, download the file above again and install it over the old one. You can delete or keep the web app on your home screen.</p>
+      <p>If your phone is managed by a company or school, Android may block the installation. Then stay with the web app.</p>`,
+    'hilfe.text.androidApp': `
+      <h3>You are using the Android app</h3>
+      <p>Turn notifications on in the <b>menu under 🔔 Notifications</b> and set the times there. “Test notification” shows what they look like.</p>
+      <p>The page updates itself. A new Android shell (new Android features) you get here and install over the old one:</p>
+      <a class="linkknopf" href="https://github.com/dieterstolpmann/caveplanner/releases/latest/download/CAVEplanner.apk" rel="noopener">Download the CAVEplanner app</a>`,
     'hilfe.text.eigen': `
       <h3>Setting up with your own account</h3>
       <p>Another household needs its own copy of the app (GitHub account) and its own database (Google account, Firebase). The guide takes you through it step by step.</p>

@@ -13,13 +13,17 @@ import { einrichtung, verbindePerson } from './anmeldung.js';
 import { BAUSTEINE } from './bausteine.js';
 import { testGemerkt, testVerwerfen } from './testmodus.js';
 import { infoKarte } from './info.js';
+import { nativ, meldungenKarte, meldungenAenderung, meldungenTest } from './meldungen.js';
 
 const blockTitel = schluessel => `<h2 class="menueblock">${esc(t(schluessel))}</h2>`;
 
 // Hilfe: ein Abschnitt je Teilbereich (Texte in js/lang/hilfe.js, dort mit einfachem HTML)
-const HILFE = ['allgemein', 'finanzen', 'einkaufen', 'muell', 'todo', 'vorrat', 'eigen'];
-const hilfeKarte = () => `<section class="karte hilfe">${HILFE.map(x =>
-  `<details data-auf="hilfe-${x}"${aufgeklappt.has('hilfe-' + x) ? ' open' : ''}><summary>${esc(t('hilfe.kopf.' + x))}</summary><div class="hilfetext">${t('hilfe.text.' + x)}</div></details>`).join('')}</section>`;
+const HILFE = ['allgemein', 'finanzen', 'einkaufen', 'muell', 'todo', 'vorrat', 'android', 'eigen'];
+// Der Abschnitt „Android-App“ erscheint nur auf Android-Geräten (im Browser mit Download, in der App selbst mit den Hinweisen zur App)
+const hilfeSichtbar = x => x !== 'android' || nativ() || /Android/i.test(navigator.userAgent);
+const hilfeTextSchluessel = x => 'hilfe.text.' + x + (x === 'android' && nativ() ? 'App' : '');
+const hilfeKarte = () => `<section class="karte hilfe">${HILFE.filter(hilfeSichtbar).map(x =>
+  `<details data-auf="hilfe-${x}"${aufgeklappt.has('hilfe-' + x) ? ' open' : ''}><summary>${esc(t('hilfe.kopf.' + x))}</summary><div class="hilfetext">${t(hilfeTextSchluessel(x))}</div></details>`).join('')}</section>`;
 
 // Eine Menüzeile: Symbol, Titel, kurze Erklärung; der Inhalt klappt beim Antippen auf (und bleibt beim Neuzeichnen offen).
 const zeile = (id, symbol, titel, unter, inhalt) => `<details class="menuezeile" data-zeile="${id}" data-auf="menue-${id}"${aufgeklappt.has('menue-' + id) ? ' open' : ''}>
@@ -61,6 +65,7 @@ export function zeichneEinstellungen() {
     haushaltKarte() + (ichWaehlen && !ichUnten ? ichKarte() : ''));
   html += zeile('konto', '🔑', t('app.konto.titel'), modus === 'cloud' ? speicher.benutzer()?.email ?? '?' : t('app.menu.nurGeraet'), kontoKarte());
   html += zeile('daten', '💾', t('app.es.daten'), t('app.menu.daten'), datenKarte());
+  if (nativ()) html += zeile('meldungen', '🔔', t('meldungen.block'), t('meldungen.unter'), meldungenKarte());
 
   html += blockTitel('app.menu.bereiche');
   for (const b of BAUSTEINE) {
@@ -92,6 +97,7 @@ export const menueAktionen = {
   ...haushaltAktionen,
   'sicherung-import': () => { if (modus !== 'cloud') $('#dateiSicherung').click(); },
   'sicherung-export': () => sicherungExportieren(),
+  'meld-test': () => meldungenTest(),
   'alles-loeschen': async () => {
     if (FT || modus === 'cloud') return;
     if (await bestaetige(t('app.es.allesLoeschenTitel'), `<p>${esc(t('app.es.allesLoeschenText'))}</p>`, t('app.es.allesLoeschenOk'), true)) { await speicher.ersetzeAlles(null); einrichtung(); }
@@ -105,6 +111,7 @@ export async function menueAenderung(el) {
     verbindePerson(ich);
     zeichne();
   }
+  else if (el.id?.startsWith('meld')) await meldungenAenderung(el);
   else if (el.id === 'debugModus') await debugSchalten(el.checked);
   else if (el.id === 'testmodus') await speicher.setzeEinstellungen({ testmodus: el.checked });
   else if (el.id === 'sprachWahl') setzeSprache(el.value);

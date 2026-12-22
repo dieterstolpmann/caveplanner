@@ -14,7 +14,7 @@
 //
 // Das Firebase-Paket wird beim ersten Start direkt von Google geladen (kein Build-Schritt nötig).
 
-import { FIREBASE_CONFIG } from './firebase-config.js';
+import { FIREBASE_CONFIG, GOOGLE_WEB_CLIENT_ID } from './firebase-config.js';
 import { t } from './i18n.js';
 import { erzeugeEinkaufCloud } from './einkauf-cloud.js';
 import { erzeugeMuellCloud } from './muell-cloud.js';
@@ -211,13 +211,21 @@ export const speicher = {
 
   // Muss direkt aus einem Klick aufgerufen werden (sonst blockiert der Browser das Anmelde-Fenster).
   async anmelden() {
+    // In der Android-App lässt Google kein Anmelde-Fenster zu: dort fragt die Hülle das Konto des Geräts und gibt das Zeichen weiter
+    const nativ = !!(window.Capacitor?.isNativePlatform?.() && window.Capacitor?.nativePromise);
     try {
-      const anbieter = new fb.GoogleAuthProvider();
-      anbieter.setCustomParameters({ prompt: 'select_account' });
-      await fb.signInWithPopup(auth, anbieter);
+      if (nativ) {
+        const r = await window.Capacitor.nativePromise('CaveLogin', 'anmelden', { clientId: GOOGLE_WEB_CLIENT_ID });
+        await fb.signInWithCredential(auth, fb.GoogleAuthProvider.credential(r.idToken));
+      } else {
+        const anbieter = new fb.GoogleAuthProvider();
+        anbieter.setCustomParameters({ prompt: 'select_account' });
+        await fb.signInWithPopup(auth, anbieter);
+      }
       nutzer = auth.currentUser;
       return await verbinde();
     } catch (err) {
+      if (nativ) { if (err?.code !== 'abgebrochen') { console.error(err); return 'fehler'; } return 'anmelden'; }
       if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') console.error(err);
       return 'anmelden';
     }

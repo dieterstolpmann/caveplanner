@@ -11,6 +11,7 @@ import {
 } from './gemeinsam.js';
 import { zeichneEinstellungen, menueAktionen, menueAenderung } from './menue.js';
 import { einrichtung, ichAbfragen, anmeldeSeite, verbindePerson } from './anmeldung.js';
+import { starteMeldungen } from './meldungen.js';
 import { anleitungBeimStart } from './anleitung.js';
 import { zeigeSeitenhilfe } from './seitenhilfe.js';
 import { ICONS, BEREICHE } from './icons.js';
@@ -207,6 +208,7 @@ async function start() {
   verbindePerson(personenIds().includes(vorschlag) ? vorschlag : ich);
   zeichne();
   if (!einrichtung()) ichAbfragen();
+  starteMeldungen(); // nur in der Android-App
 }
 einkaufInit({ neuZeichnen: zeichne, bestaetige, meldung });
 start();
