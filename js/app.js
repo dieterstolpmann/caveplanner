@@ -12,6 +12,7 @@ import {
 import { zeichneEinstellungen, menueAktionen, menueAenderung } from './menue.js';
 import { einrichtung, ichAbfragen, anmeldeSeite, verbindePerson } from './anmeldung.js';
 import { starteMeldungen } from './meldungen.js';
+import { huelleVersion, updateHinweis, pruefeUpdate, setzeNeuMalen, huelleAktionen } from './huelle.js';
 import { anleitungBeimStart } from './anleitung.js';
 import { zeigeSeitenhilfe } from './seitenhilfe.js';
 import { ICONS, BEREICHE } from './icons.js';
@@ -35,7 +36,7 @@ const seitenwechsel = () => { for (const b of BAUSTEINE) b.seitenwechsel?.(); };
 
 // Hinweise der Bausteine (z. B. „morgen Gelber Sack“) über allen Seiten, auch über der eigenen
 function zeichneHinweise() {
-  $('#hinweise').innerHTML = BAUSTEINE.map(b => b.hinweis?.() ?? '').join('');
+  $('#hinweise').innerHTML = updateHinweis() + BAUSTEINE.map(b => b.hinweis?.() ?? '').join('');
 }
 
 function zeichne() {
@@ -141,7 +142,7 @@ setzeHuelle({ zeichne, geheZu, zeichneBeiDaten });
 
 // ---------- Ereignisse ----------
 
-const AKTIONEN = Object.assign({}, menueAktionen, testAktionen, ...BAUSTEINE.map(b => b.aktionen ?? {}));
+const AKTIONEN = Object.assign({}, menueAktionen, testAktionen, huelleAktionen, ...BAUSTEINE.map(b => b.aktionen ?? {}));
 const wechsle = (b, tb) => { geheZu(b, tb); seitenwechsel(); zeichne(); window.scrollTo(0, 0); };
 
 document.addEventListener('click', async ev => {
@@ -193,7 +194,7 @@ document.addEventListener('visibilitychange', () => {
 
 async function start() {
   uebersetzeSeite();
-  $('#fussVersion').textContent = 'v' + (self.APP_VERSION ?? '');
+  $('#fussVersion').textContent = 'v' + (self.APP_VERSION ?? '') + (huelleVersion() ? ' · Android ' + huelleVersion() : ''); // in der App auch die Nummer der Hülle
   baueLeiste();
   speicher.beiFehler(err => meldung(t('app.cloud.fehlerTitel'), `<p>${esc(t('app.cloud.fehlerText', { code: err?.code ?? '?' }))}</p>`));
   await anleitungBeimStart();
@@ -209,6 +210,8 @@ async function start() {
   zeichne();
   if (!einrichtung()) ichAbfragen();
   starteMeldungen(); // nur in der Android-App
+  setzeNeuMalen(zeichneHinweise);
+  pruefeUpdate(); // Android-App: gibt es eine neuere Hülle?
 }
 einkaufInit({ neuZeichnen: zeichne, bestaetige, meldung });
 start();

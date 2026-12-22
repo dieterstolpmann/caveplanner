@@ -8,5 +8,6 @@ import info from './info.js';
 import anleitung from './anleitung.js';
 import vorrat from './vorrat.js';
 import meldungen from './meldungen.js';
+import huelle from './huelle.js';
 
-export default { app, einkauf, hilfe, muell, todo, info, anleitung, vorrat, meldungen };
+export default { app, einkauf, hilfe, muell, todo, info, anleitung, vorrat, meldungen, huelle };

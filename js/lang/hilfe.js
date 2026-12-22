@@ -51,7 +51,7 @@ export default {
     'hilfe.text.androidApp': `
       <h3>Du nutzt die Android-App</h3>
       <p>Benachrichtigungen schaltest du im <b>Menü unter 🔔 Benachrichtigungen</b> ein und stellst dort die Uhrzeiten ein. „Test-Meldung“ zeigt, wie sie aussehen.</p>
-      <p>Die Seite aktualisiert sich selbst. Eine neue Android-Hülle (neue Funktionen von Android) holst du hier und installierst sie über die alte:</p>
+      <p>Die Seite aktualisiert sich selbst. Eine neue Android-Hülle (neue Funktionen von Android) holst du hier und installierst sie über die alte. Die App sagt von selbst Bescheid, wenn es eine gibt (oben ein Hinweis, höchstens einmal am Tag geprüft). Die Nummer der Hülle steht ganz unten neben der Version der Seite.</p>
       <a class="linkknopf" href="https://github.com/dieterstolpmann/caveplanner/releases/latest/download/CAVEplanner.apk" rel="noopener">CAVEplanner-App herunterladen</a>`,
     'hilfe.text.eigen': `
       <h3>Mit eigenem Konto einrichten</h3>
@@ -231,7 +231,7 @@ export default {
     'hilfe.text.androidApp': `
       <h3>You are using the Android app</h3>
       <p>Turn notifications on in the <b>menu under 🔔 Notifications</b> and set the times there. “Test notification” shows what they look like.</p>
-      <p>The page updates itself. A new Android shell (new Android features) you get here and install over the old one:</p>
+      <p>The page updates itself. A new Android shell (new Android features) you get here and install over the old one. The app tells you by itself when there is one (a notice at the top, checked at most once a day). The number of the shell is shown at the very bottom next to the version of the page.</p>
       <a class="linkknopf" href="https://github.com/dieterstolpmann/caveplanner/releases/latest/download/CAVEplanner.apk" rel="noopener">Download the CAVEplanner app</a>`,
     'hilfe.text.eigen': `
       <h3>Setting up with your own account</h3>

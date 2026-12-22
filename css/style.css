@@ -527,6 +527,9 @@ button.mu-wahl:active .mu-kreis { background: var(--haupt); }
 .mu-hinweis { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 4px; text-align: left; font-weight: 600;
   background: var(--karte); color: var(--text); border: 1px solid var(--akzent); border-left-width: 6px; }
 .mu-hinweis .mu-tonne svg { width: 20px; height: 20px; }
+.huelle-hinweis { display: flex; gap: 6px; align-items: stretch; margin: 0 0 4px; }
+.huelle-hinweis .mu-hinweis { flex: 1; margin: 0; }
+.huelle-hinweis .sek { margin: 0; white-space: nowrap; }
 
 /* Vor dem Einkauf: Kühlbox-Hinweis und „vorher prüfen“ */
 .ek-vorher { margin-bottom: 10px; }
