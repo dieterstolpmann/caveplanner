@@ -27,6 +27,7 @@ const speichere = () => S.speichere(Z); // schreibt nur, was sich geändert hat,
 export const einkaufTest = () => S !== echt;
 let H = null; // Helfer aus app.js: { neuZeichnen, bestaetige, meldung }
 const HAKEN_SEKUNDEN = 5; // so lange bleibt ein abgehakter Eintrag mit grünem Haken stehen
+const ROT_SEKUNDEN = 10; // so lange bleibt ein als rotiert erledigter Eintrag durchgestrichen im Abschnitt „In den Vorrat rotieren“
 const ui = { rotiert: [], nachklang: new Map(), text: '', suche: '', notiz: new Map(),block: null, frage: null, zu: new Set(), zeigeZuletzt: false, toastTimer: 0, kopfSig: '', erst: false, frisch: null, frischTimer: 0, keinKlick: false };
 
 // Wie man Neues einträgt (Menü → Einkaufen, je Gerät): „＋ Neuer Eintrag“ oben und/oder unten in jeder Gruppe/Abteilung,
@@ -232,7 +233,8 @@ function rotErledigt(listeId, id, vorrat) {
   const merker = {
     listeId, id, name: e.name, menge: e.menge,
     zurueck() {
-      if (!ui.rotiert.includes(merker)) return; // schon zurückgeholt
+      if (!ui.rotiert.includes(merker)) return; // schon zurückgeholt oder schon verschwunden
+      clearTimeout(merker.timer);
       ui.rotiert = ui.rotiert.filter(r => r !== merker);
       const vorratPasst = vorrat?.zurueck() ?? true;
       setzeRotieren(listeId, id, true);
@@ -240,6 +242,8 @@ function rotErledigt(listeId, id, vorrat) {
     },
   };
   ui.rotiert.push(merker);
+  // Die durchgestrichene Zeile verschwindet nach ein paar Sekunden von selbst (wie beim grünen Haken in der Liste)
+  merker.timer = setTimeout(() => { ui.rotiert = ui.rotiert.filter(r => r !== merker); neuListe(); }, ROT_SEKUNDEN * 1000);
   setzeRotieren(listeId, id, false);
   toast(vorrat?.text ?? t('einkauf.rotAbgehakt', { name: merker.name }), t('einkauf.rueckgaengig'), () => merker.zurueck());
 }
