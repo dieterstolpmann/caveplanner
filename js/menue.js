@@ -1,5 +1,5 @@
 // Menü-Seite als kompakte Liste (wie in der Wetter-App): oben Sprache und Hilfe, dann Allgemeines, je Baustein eine Zeile,
-// „Über die App“, ganz unten der Debug Mode. Nur wenn der an ist, erscheinen darunter die Optionen des Testkontos.
+// „Über die App“, „Weitere Apps“, ganz unten der Debug Mode. Nur wenn der an ist, erscheinen darunter die Optionen des Testkontos.
 import { t, SPRACHEN, sprache, setzeSprache, namenListe } from './i18n.js';
 import { speicher, modus } from './speicher.js';
 import { setzeDebug } from './debug.js';
@@ -13,6 +13,7 @@ import { einrichtung, verbindePerson } from './anmeldung.js';
 import { BAUSTEINE } from './bausteine.js';
 import { testGemerkt, testVerwerfen } from './testmodus.js';
 import { infoKarte } from './info.js';
+import { familieKarte } from './familie.js';
 import { nativ, meldungenKarte, meldungenAenderung, meldungenTest } from './meldungen.js';
 
 const blockTitel = schluessel => `<h2 class="menueblock">${esc(t(schluessel))}</h2>`;
@@ -74,6 +75,7 @@ export function zeichneEinstellungen() {
   }
 
   html += '<div class="mz-abstand"></div>' + zeile('info', 'ℹ️', t('info.block'), t('app.menu.info'), infoKarte());
+  html += zeile('familie', '🧩', t('familie.block'), t('familie.unter'), familieKarte());
 
   if (speicher.testkonto()) {
     const an = speicher.debug();

@@ -19,6 +19,8 @@ export default {
       <p>Im Menü unter <b>Bewohner</b> hat jede Person einen eigenen Kasten. Mit dem Stift änderst du die Angaben. Zum Einladen brauchst du die genaue Google-Adresse. Die App verschickt selbst nichts: Teile den Einladungstext, zum Beispiel per WhatsApp.</p>
       <h3>Sprache</h3>
       <p>Im Menü unter <b>Sprache</b> (Deutsch oder Englisch). Das gilt nur für dieses Gerät, jeder wählt selbst. Was ihr selbst eingetragen habt, bleibt, wie es ist.</p>
+      <h3>Weitere Apps</h3>
+      <p>Ganz unten im Menü führt „Weitere Apps“ zur Übersichtsseite mit allen unseren Apps.</p>
       <h3>Daten</h3>
       <p>„Sicherung speichern“ hebt eine Kopie von Finanzen und Haushalt auf. Einspielen und „Alle Daten löschen“ sind in der gemeinsamen Datenbank gesperrt. Einkaufslisten, Müllkalender, To-do-Liste und Vorrat sind bei beidem nicht dabei.</p>`,
     'hilfe.text.vorrat': `
@@ -140,6 +142,8 @@ export default {
       <p>In the menu under <b>residents</b> every person has their own box. Use the pencil to change the details. To invite someone you need the exact Google address. The app sends nothing itself: share the invitation text, for example by WhatsApp.</p>
       <h3>Language</h3>
       <p>In the menu under <b>Language</b>. It applies to this device only; everyone chooses their own. Entries you have typed stay as they are.</p>
+      <h3>More apps</h3>
+      <p>At the bottom of the menu, “More apps” leads to the overview page with all our apps.</p>
       <h3>Data</h3>
       <p>“Save a backup” keeps a copy of finances and household. Restoring and “Delete all data” are locked in the shared database. Shopping lists, waste calendar, to-do list and pantry are part of neither.</p>`,
     'hilfe.text.finanzen': `

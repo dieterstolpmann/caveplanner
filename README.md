@@ -32,7 +32,7 @@ Tabellen oder Felder werden nicht von Hand angelegt, das macht die App beim erst
 - **Müllkalender:** Termine aus der CSV-Datei des Abfallbetriebs, Haken „rausgestellt“ / „reingeholt“, Restmüll-Zähler
 - **To-do:** Fälligkeit, Zuständige, Wiederholungen, wichtig, privat
 - **Vorrat:** Soll und Bestand, Haltbarkeit, „Fehlt“ und „Bald“, Fehlendes auf die Einkaufsliste
-- Hilfe zu jeder Seite (**?** oben), Sicherung als Datei
+- Hilfe zu jeder Seite (**?** oben), Sicherung als Datei, im Menü unter „Weitere Apps“ ein Link zur Übersichtsseite aller Apps (https://dieterstolpmann.github.io/; die einzelnen Apps stehen bewusst nicht in der App, damit eine neue App hier nichts ändert)
 
 ## Sprachen
 
